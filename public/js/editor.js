@@ -701,16 +701,73 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /**
+   * Extrae de forma limpia el texto judicial, removiendo envoltorios JSON rotos,
+   * etiquetas <<<ESCRITO>>> o delimitadores residuales.
+   */
+  function desempacarTextoEscritoLimpio(rawTexto) {
+    if (!rawTexto) return '';
+    let str = String(rawTexto).trim();
+
+    // 1. Extraer entre delimitadores <<<ESCRITO>>> y <<<FIN_ESCRITO>>>
+    if (str.includes('<<<ESCRITO>>>')) {
+      const match = str.match(/<<<ESCRITO>>>([\s\S]*?)(?:<<<FIN_ESCRITO>>>|$)/i);
+      if (match && match[1].trim()) {
+        str = match[1].trim();
+      }
+    }
+
+    // 2. Si vino con JSON crudo que contiene "textoEscrito"
+    if (str.startsWith('{') && str.includes('"textoEscrito"')) {
+      try {
+        const parsed = JSON.parse(str);
+        if (parsed.textoEscrito) str = String(parsed.textoEscrito).trim();
+      } catch (_) {
+        const match = str.match(/"textoEscrito"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"estrategia"|"\s*,\s*"basesNormativas"|"\s*}\s*$|$)/i);
+        if (match && match[1]) {
+          str = match[1]
+            .replace(/\\n/g, '\n')
+            .replace(/\\"/g, '"')
+            .replace(/\\\\/g, '\\')
+            .trim();
+        }
+      }
+    }
+
+    // 3. Remover bloques de código markdown o delimitadores residuales
+    str = str
+      .replace(/^```json\s*/i, '')
+      .replace(/^```\s*/i, '')
+      .replace(/\s*```$/, '')
+      .replace(/<<<FIN_ESCRITO>>>/g, '')
+      .replace(/<<<META_JSON>>>[\s\S]*?<<<FIN_META_JSON>>>/g, '')
+      .trim();
+
+    return str;
+  }
+
+  /**
    * Reemplaza de forma atómica y completa el escrito de la foja,
    * eliminando cualquier plantilla inicial residual, texto previo o párrafos viejos,
    * preservando únicamente los marcadores visuales (.lo-corner-*, .lo-guide-box).
    */
-  function aplicarEscritoCompletoAFoja(parrafosHtml) {
+  function aplicarEscritoCompletoAFoja(contenidoTextoOHtml) {
     const elFoja = document.getElementById('hojaEditor') ||
                    document.getElementById('editor-content') ||
                    document.querySelector('.hoja-pagina-lo') ||
                    document.querySelector('.lo-page');
     if (!elFoja) return;
+
+    // Escudo: si el texto viene con JSON o delimitadores, desempacarlo
+    const textoLimpio = desempacarTextoEscritoLimpio(contenidoTextoOHtml);
+
+    let htmlInsertar = textoLimpio;
+    if (!textoLimpio.includes('<p>') && !textoLimpio.includes('<div')) {
+      htmlInsertar = textoLimpio
+        .split(/\n\s*\n/)
+        .filter((p) => p.trim())
+        .map((p) => `<p>${escapeHtml(p.trim()).replace(/\n/g, '<br>')}</p>`)
+        .join('');
+    }
 
     // 1. Identificar y resguardar marcadores visuales (.lo-corner-*, .lo-guide-box)
     const marcadores = Array.from(
@@ -742,7 +799,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // 4. Insertar los nuevos párrafos limpios generados (sin append ni prepend sobre texto previo)
     const contenedor = document.createElement('div');
-    contenedor.innerHTML = parrafosHtml || '<p>&nbsp;</p>';
+    contenedor.innerHTML = htmlInsertar || '<p>&nbsp;</p>';
     while (contenedor.firstChild) {
       elFoja.appendChild(contenedor.firstChild);
     }
@@ -846,7 +903,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       });
 
       const datos = res.datos || {};
-      const textoLimpio = datos.textoEscrito || '';
+      const textoLimpio = desempacarTextoEscritoLimpio(datos.textoEscrito || '');
 
       // PARTE A: Texto limpio del escrito judicial
       if (textoGeneradoDiv) {
@@ -903,9 +960,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Insertar/Reemplazar resultado de IA en la foja
   btnInsertarEnCursor?.addEventListener('click', () => {
     if (isApplying) return;
-    if (!textoGeneradoDiv) return;
-    const texto = textoGeneradoDiv.textContent;
-    if (!texto || texto.startsWith('Error generando')) return;
+    const rawTexto = textoGeneradoDiv.textContent;
+    if (!rawTexto || rawTexto.startsWith('Error generando')) return;
+    const texto = desempacarTextoEscritoLimpio(rawTexto);
 
     isApplying = true;
     btnInsertarEnCursor.disabled = true;

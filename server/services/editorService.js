@@ -203,7 +203,10 @@ CONTEXTO DE LA CAUSA:
   let promptEstrategico = '';
   if (esMejora && textoObjetivo) {
     promptEstrategico = `
-Mejora la redacción jurídica, ortografía, cohesión y técnica procesal paraguaya del escrito entregado. Respeta íntegros los nombres, cédulas, RUC, números de expediente, juzgado y hechos reales del texto. Devuelve ÚNICAMENTE el escrito mejorado listo para usar, sin repetir la instrucción del usuario ni agregar plantillas genéricas.
+Mejora la redacción jurídica, ortografía, cohesión y técnica procesal paraguaya del escrito entregado.
+
+DIRECTIVA OBLIGATORIA DE MEJORA SUSTANCIAL:
+NO devuelvas una copia literal ni cambies solo dos palabras. Reescribe y eleva sustancialmente la calidad forense del escrito: mejora la precisión terminológica del Derecho Procesal Paraguayo, la fuerza argumentativa en HECHOS y DERECHO, la claridad del PETITORIO y la cohesión entre párrafos, manteniendo intactos todos los datos reales (nombres, C.I., RUC, expediente, juzgado y hechos).
 
 ${seccionCausa}
 
@@ -220,10 +223,14 @@ TEXTO ORIGINAL DEL ESCRITO A MEJORAR:
 ${textoObjetivo}
 """
 
-REGLAS DE SALIDA EN FORMATO JSON ESTRICTO:
-Responde con un objeto JSON válido con los siguientes campos:
+FORMATO DE SALIDA OBLIGATORIO:
+Responde estrictamente utilizando los siguientes delimitadores (NO uses formato JSON para el escrito judicial):
+
+<<<ESCRITO>>>
+(Escribe aquí únicamente el escrito judicial completo mejorado en texto plano, listo para la foja, sin preámbulos, sin comillas envolventes ni formato JSON)
+<<<FIN_ESCRITO>>>
+<<<META_JSON>>>
 {
-  "textoEscrito": "Texto íntegro del escrito judicial mejorado, preservando todos los datos reales (partes, números, juzgado, patrocinios y firmas originales) y con la máxima solidez procesal según el CPC/Código Civil paraguayo.",
   "estrategia": "Breve explicación táctica de las mejoras de técnica jurídica y procesal aplicadas.",
   "basesNormativas": [
     {
@@ -237,6 +244,7 @@ Responde con un objeto JSON válido con los siguientes campos:
     "Riesgos procesales, cómputo de plazos hábiles o excepciones a prever"
   ]
 }
+<<<FIN_META_JSON>>>
 `;
   } else {
     promptEstrategico = `
@@ -248,10 +256,14 @@ ${!matriculaValida ? 'REGLA DE MATRÍCULA: No utilices números de matrícula fi
 INSTRUCCIÓN DE REDACCIÓN:
 ${instruccion || 'Redacta el escrito judicial correspondiente.'}
 
-REGLAS DE SALIDA EN FORMATO JSON ESTRICTO:
-Responde con un objeto JSON válido con los siguientes campos:
+FORMATO DE SALIDA OBLIGATORIO:
+Responde estrictamente utilizando los siguientes delimitadores (NO uses formato JSON para el escrito judicial):
+
+<<<ESCRITO>>>
+(Escribe aquí únicamente el texto completo y oficial del escrito judicial en formato forense paraguayo con OBJETO, ${vocativoJuez}, personería formal, HECHOS, DERECHO, PETITORIO y cierre PROVEER DE CONFORMIDAD Y SERÁ JUSTICIA.-, listo para la foja)
+<<<FIN_ESCRITO>>>
+<<<META_JSON>>>
 {
-  "textoEscrito": "Texto completo y oficial del escrito judicial en formato forense paraguayo con OBJETO, ${vocativoJuez}, personería formal, HECHOS, DERECHO, PETITORIO y cierre PROVEER DE CONFORMIDAD Y SERÁ JUSTICIA.-",
   "estrategia": "Explicación táctica profunda de por qué se plantea de esta forma la acción y qué beneficios procesales otorga al cliente.",
   "basesNormativas": [
     {
@@ -265,6 +277,7 @@ Responde con un objeto JSON válido con los siguientes campos:
     "Riesgo de caducidad según Art. 172 CPC / Excepciones / Plazos perentorios"
   ]
 }
+<<<FIN_META_JSON>>>
 `;
   }
 
@@ -288,38 +301,92 @@ Responde con un objeto JSON válido con los siguientes campos:
     throw new Error('El motor de IA (FreeLLMAPI/Gemini) no devolvió una respuesta válida.');
   }
 
-  let jsonLimpio = textoRespuesta.trim();
-  if (jsonLimpio.startsWith('```json')) {
-    jsonLimpio = jsonLimpio.replace(/^```json\s*/, '').replace(/\s*```$/, '');
-  } else if (jsonLimpio.startsWith('```')) {
-    jsonLimpio = jsonLimpio.replace(/^```\s*/, '').replace(/\s*```$/, '');
+  let textoEscrito = '';
+  let metaJson = null;
+
+  // 1. Extraer entre delimitadores <<<ESCRITO>>> y <<<FIN_ESCRITO>>>
+  const matchEscrito = textoRespuesta.match(/<<<ESCRITO>>>([\s\S]*?)(?:<<<FIN_ESCRITO>>>|$)/i);
+  if (matchEscrito && matchEscrito[1].trim()) {
+    textoEscrito = matchEscrito[1].trim();
   }
 
-  try {
-    const data = JSON.parse(jsonLimpio);
-    if (!data.textoEscrito) {
-      data.textoEscrito = jsonLimpio;
+  // 2. Extraer <<<META_JSON>>> ... <<<FIN_META_JSON>>>
+  const matchMeta = textoRespuesta.match(/<<<META_JSON>>>([\s\S]*?)(?:<<<FIN_META_JSON>>>|$)/i);
+  if (matchMeta && matchMeta[1].trim()) {
+    try {
+      const limpiaMeta = matchMeta[1].replace(/^```json\s*/i, '').replace(/\s*```$/, '').trim();
+      metaJson = JSON.parse(limpiaMeta);
+    } catch (e) {
+      console.warn('[EditorService] No se pudo parsear META_JSON:', e.message);
     }
-    return data;
-  } catch (parseErr) {
-    // Si el LLM devolvió texto plano o markdown directamente en vez de JSON
-    return {
-      textoEscrito: jsonLimpio,
-      estrategia: 'Escrito mejorado aplicando rigor procesal y técnica forense paraguaya.',
-      basesNormativas: [
+  }
+
+  // 3. Fallbacks si el LLM no usó delimitadores o devolvió JSON crudo
+  if (!textoEscrito) {
+    const raw = textoRespuesta.trim();
+    // Si vino como JSON completo { "textoEscrito": "..." }
+    if (raw.startsWith('{') && raw.includes('"textoEscrito"')) {
+      try {
+        const parsed = JSON.parse(raw);
+        textoEscrito = parsed.textoEscrito || '';
+        if (!metaJson) metaJson = parsed;
+      } catch (err) {
+        // Extracción regex por si el JSON estaba roto por saltos de línea o comillas
+        const matchRegex = raw.match(/"textoEscrito"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"estrategia"|"\s*,\s*"basesNormativas"|"\s*}\s*$|$)/i);
+        if (matchRegex && matchRegex[1]) {
+          textoEscrito = matchRegex[1]
+            .replace(/\\n/g, '\n')
+            .replace(/\\"/g, '"')
+            .replace(/\\\\/g, '\\')
+            .trim();
+        }
+      }
+    }
+
+    // Si aún no tenemos textoEscrito, limpiar bloques de código o metadatos
+    if (!textoEscrito) {
+      textoEscrito = raw
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/\s*```$/, '')
+        .replace(/<<<FIN_ESCRITO>>>/g, '')
+        .replace(/<<<META_JSON>>>[\s\S]*?<<<FIN_META_JSON>>>/g, '')
+        .trim();
+    }
+  }
+
+  // NUNCA devolver JSON crudo en textoEscrito
+  if (textoEscrito.startsWith('{') && textoEscrito.includes('"textoEscrito"')) {
+    const m = textoEscrito.match(/"textoEscrito"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"estrategia"|"\s*,\s*"basesNormativas"|"\s*}\s*$|$)/i);
+    if (m && m[1]) {
+      textoEscrito = m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\').trim();
+    }
+  }
+
+  const estrategia = metaJson?.estrategia || 'Escrito mejorado aplicando rigor procesal y técnica forense paraguaya.';
+  const basesNormativas = Array.isArray(metaJson?.basesNormativas) && metaJson.basesNormativas.length > 0
+    ? metaJson.basesNormativas
+    : [
         {
           fuente: 'Legislación Paraguaya Vigente',
           articulo: 'Normativa aplicable',
           procedencia: '[OTELAXWISDOM LOCAL]',
           resumen: 'Fundamentación adecuada a derecho positivo.',
         },
-      ],
-      checklistRiesgos: [
+      ];
+  const checklistRiesgos = Array.isArray(metaJson?.checklistRiesgos) && metaJson.checklistRiesgos.length > 0
+    ? metaJson.checklistRiesgos
+    : [
         'Verificar notificación procesal en plazo hábil.',
         'Computar términos conforme a las reglas del CPC.',
-      ],
-    };
-  }
+      ];
+
+  return {
+    textoEscrito: textoEscrito.trim(),
+    estrategia,
+    basesNormativas,
+    checklistRiesgos,
+  };
 }
 
 /**

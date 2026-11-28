@@ -16,14 +16,24 @@ async function generarRespuestaIA({
   usuarioId = null,
   rol = 'abogado',
 }) {
-  const geminiKey = process.env.GEMINI_API_KEY || (process.env.LEXPY_AI_PROVIDER === 'gemini' ? process.env.LEXPY_AI_API_KEY : null);
-  const defaultProvider = process.env.LEXPY_AI_BASE_URL ? 'freellmapi' : (geminiKey ? 'gemini' : 'none');
-  const proveedor = (process.env.LEXPY_AI_PROVIDER || defaultProvider).toLowerCase();
-  const apiKey = geminiKey || process.env.LEXPY_AI_API_KEY;
+  const envProvider = (process.env.LEXPY_AI_PROVIDER || '').toLowerCase().trim();
+  const rawBaseUrl = process.env.FREELMMAPI_BASE_URL || process.env.LEXPY_AI_BASE_URL;
+  const freeLlmApiKey = process.env.FREELMMAPI_API_KEY || process.env.LEXPY_AI_API_KEY || '';
+  const freeLlmModel = process.env.FREELMMAPI_MODEL || process.env.LEXPY_AI_MODEL || 'auto';
+  const geminiKey = process.env.GEMINI_API_KEY;
 
-  if (!apiKey && proveedor === 'none') {
-    return null;
+  let proveedor = envProvider;
+  if (!proveedor) {
+    if (rawBaseUrl || freeLlmApiKey) {
+      proveedor = 'freellmapi';
+    } else if (geminiKey) {
+      proveedor = 'gemini';
+    } else {
+      proveedor = 'freellmapi';
+    }
   }
+
+  const apiKey = freeLlmApiKey || geminiKey;
 
   const contenidoSistema =
     system ||
@@ -41,13 +51,25 @@ async function generarRespuestaIA({
 
   try {
     // Proveedor: FreeLLMAPI (Instancia Dokploy / OpenAI-compatible)
-    if (proveedor === 'freellmapi') {
-      modeloUsado = process.env.LEXPY_AI_MODEL || 'auto';
-      const baseUrl = (process.env.LEXPY_AI_BASE_URL || 'http://freellmapi:3001/v1').replace(/\/+$/, '');
+    if (proveedor === 'freellmapi' || proveedor === 'openai_compatible') {
+      modeloUsado = freeLlmModel;
+      const baseUrlRaw = (rawBaseUrl || 'http://freellmapi:3001/v1').trim().replace(/\/+$/, '');
+      let endpointUrl;
+      if (baseUrlRaw.endsWith('/chat/completions')) {
+        endpointUrl = baseUrlRaw;
+      } else if (baseUrlRaw.endsWith('/v1')) {
+        endpointUrl = `${baseUrlRaw}/chat/completions`;
+      } else {
+        endpointUrl = `${baseUrlRaw}/v1/chat/completions`;
+      }
+
       const headers = {
-        Authorization: `Bearer ${process.env.LEXPY_AI_API_KEY || ''}`,
         'Content-Type': 'application/json',
       };
+      if (freeLlmApiKey) {
+        headers['Authorization'] = `Bearer ${freeLlmApiKey}`;
+      }
+
       const payload = {
         model: modeloUsado,
         messages: [
@@ -58,21 +80,25 @@ async function generarRespuestaIA({
       };
 
       try {
-        const respuesta = await axios.post(`${baseUrl}/chat/completions`, payload, {
+        const respuesta = await axios.post(endpointUrl, payload, {
           headers,
           timeout: 90000,
         });
         textoResultado = respuesta.data?.choices?.[0]?.message?.content || null;
         const u = respuesta.data?.usage;
-        if (u) {
-          usageCapturado = {
-            promptTokens: u.prompt_tokens || 0,
-            completionTokens: u.completion_tokens || 0,
-            totalTokens: u.total_tokens || 0,
-          };
-        }
+        const pTokens = u?.prompt_tokens || Math.ceil(promptCompleto.length / 4);
+        const cTokens = u?.completion_tokens || Math.ceil(((textoResultado || '').length) / 4);
+        const totTokens = u?.total_tokens || (pTokens + cTokens);
+        usageCapturado = {
+          promptTokens: pTokens,
+          completionTokens: cTokens,
+          totalTokens: totTokens,
+        };
       } catch (error) {
         const status = error.response?.status;
+        const errorData = error.response?.data;
+        console.error(`[SysJuridico AI - FreeLLMAPI] Error HTTP ${status || error.code || 'UNKNOWN'}:`, JSON.stringify(errorData || error.message));
+
         const esErrorTransitorio =
           status === 429 ||
           status === 502 ||
@@ -88,19 +114,20 @@ async function generarRespuestaIA({
           modeloUsado = 'auto:fast';
 
           try {
-            const respuestaReintento = await axios.post(`${baseUrl}/chat/completions`, payload, {
+            const respuestaReintento = await axios.post(endpointUrl, payload, {
               headers,
               timeout: 90000,
             });
             textoResultado = respuestaReintento.data?.choices?.[0]?.message?.content || null;
             const u = respuestaReintento.data?.usage;
-            if (u) {
-              usageCapturado = {
-                promptTokens: u.prompt_tokens || 0,
-                completionTokens: u.completion_tokens || 0,
-                totalTokens: u.total_tokens || 0,
-              };
-            }
+            const pTokens = u?.prompt_tokens || Math.ceil(promptCompleto.length / 4);
+            const cTokens = u?.completion_tokens || Math.ceil(((textoResultado || '').length) / 4);
+            const totTokens = u?.total_tokens || (pTokens + cTokens);
+            usageCapturado = {
+              promptTokens: pTokens,
+              completionTokens: cTokens,
+              totalTokens: totTokens,
+            };
           } catch (reintentoError) {
             console.error('[Techapyrã IA - FreeLLMAPI] Falló reintento con auto:fast:', reintentoError.response?.data?.error?.message || reintentoError.message);
             textoResultado = 'En este momento el servicio inteligente de Techapyrã IA se encuentra con alta demanda. Por favor, reintenta tu consulta en unos segundos.';
@@ -289,4 +316,21 @@ async function generarRespuestaIA({
   }
 }
 
-module.exports = { generarRespuestaIA };
+/**
+ * Función compatible para módulos que esperan { texto, modeloUsado }
+ */
+async function ejecutarInferencia({ prompt, system, temperatura, maxTokens, usuarioId }) {
+  const detalle = await generarRespuestaIA({
+    prompt,
+    system,
+    retornarDetalle: true,
+    usuarioId,
+  });
+  return {
+    texto: detalle?.texto || '',
+    modeloUsado: detalle?.modelo || 'auto',
+    usage: detalle?.usage,
+  };
+}
+
+module.exports = { generarRespuestaIA, ejecutarInferencia };

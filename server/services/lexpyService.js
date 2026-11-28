@@ -278,24 +278,24 @@ async function procesarConsultaTecnica({ pregunta, usuarioId, expedienteId, clie
   if (archivosAdjuntos.length) fuenteRespuesta = 'archivo_adjunto_chat';
 
   // Detección si el usuario pide expresamente buscar en internet o verificar en fuentes en vivo
-  const pideWebExpreso = forzarWeb || /\b(internet|en la web|en vivo|en linea|noticias|cotizacion|jornal|salario minimo|reciente|hoy dia)\b/i.test(pregunta);
+  const regexWeb = /\b(internet|en la web|en vivo|en linea|noticia|noticias|cotizaci[oó]n|jornal|salario m[ií]nimo|reciente|hoy d[ií]a|actualizado|vigente 2026|resoluci[oó]n reciente|decreto reciente|busca en internet|verificar en internet)\b/i;
+  const pideWebExpreso = forzarWeb || regexWeb.test(pregunta);
 
   // 3. Fallback Web Institucional Auto-Aprendible:
-  // Se activa si el usuario pide web expresamente, O si el RAG local NO tiene un documento de alta relevancia (maxScore < 35)
-  // o si no se recuperaron documentos locales con score suficiente, y no es consulta puramente de causas.
-  const requiereFallbackWeb = pideWebExpreso || ((!esAltaRelevanciaOtelax || docsOtelax.length === 0) && !contextoExpedientes && !archivosAdjuntos.length);
+  // Se activa si el usuario pide web expresamente, O si el RAG local no tiene documentos suficientes (maxScore < 25 o docsOtelax.length === 0)
+  const requiereFallbackWeb = pideWebExpreso || ((maxScoreOtelax < 25 || docsOtelax.length === 0) && !contextoExpedientes && !archivosAdjuntos.length);
 
   if (requiereFallbackWeb) {
     try {
-      console.log(`[LexPY] ${pideWebExpreso ? 'Petición expresa de búsqueda web.' : `RAG local sin documento de alta relevancia (maxScore: ${maxScoreOtelax}).`} Disparando Búsqueda Web Institucional...`);
+      console.log(`[LexPY] ${pideWebExpreso ? 'Petición expresa de búsqueda web.' : `RAG local sin documento de alta relevancia (maxScore: ${maxScoreOtelax}).`} Disparando Búsqueda Web en vivo...`);
       const resWeb = await ejecutarFallbackInstitucional(pregunta);
       if (resWeb && resWeb.encontrado) {
         fallbackWeb = resWeb;
-        fuenteRespuesta = 'web_institucional_oficial';
+        fuenteRespuesta = resWeb.esInstitucional ? 'web_institucional_oficial' : 'web_en_vivo';
 
         // Si el RAG local solo tenía menciones tangenciales sin alta relevancia,
         // descartarlas para no contaminar el razonamiento del LLM ni las fuentes consultadas
-        if (!esAltaRelevanciaOtelax && !pideWebExpreso) {
+        if (maxScoreOtelax < 25 && !pideWebExpreso) {
           docsOtelax = [];
           baseLegal = [];
         }
@@ -307,9 +307,18 @@ async function procesarConsultaTecnica({ pregunta, usuarioId, expedienteId, clie
 
   const partesContexto = [];
 
-  // Inyección de documento oficial Web si fue disparado (limpio y compacto)
+  // Inyección de documento oficial / Web si fue disparado (limpio y compacto, máx ~3000 chars)
   if (fallbackWeb && fallbackWeb.encontrado) {
-    const bloqueWeb = `[DOCUMENTO OFICIAL DEL ESTADO PARAGUAYO (AUTO-APRENDIDO EN OTELAXWISDOM): ${fallbackWeb.titulo} (${fallbackWeb.tipo} - ${fallbackWeb.fuero})]\nFuente Oficial: ${fallbackWeb.fuente} (${fallbackWeb.url_fuente})\n${(fallbackWeb.fragmento || '').slice(0, 1500)}`;
+    const bloqueWeb = `=== RESULTADOS DE INTERNET EN VIVO ===
+AVISO AL SISTEMA Y AL MODELO: Dispones de acceso real a Internet para esta consulta mediante los siguientes resultados en vivo obtenidos del navegador. Responde fundamentándote en esta información actualizada y cita los enlaces fuente correspondientes de forma clara.
+
+Título de la Fuente: ${fallbackWeb.titulo}
+URL Oficial/Fuente: ${fallbackWeb.url_fuente}
+Origen: ${fallbackWeb.fuente}
+
+Contenido Extraído en Vivo:
+${(fallbackWeb.fragmento || '').slice(0, 3000)}
+=======================================`;
     partesContexto.push(bloqueWeb);
   }
 
