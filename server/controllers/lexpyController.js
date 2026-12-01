@@ -4,54 +4,101 @@ const SesionChat = require('../models/SesionChat');
 const AprendizajeSistema = require('../models/AprendizajeSistema');
 const { procesarConsultaLexPY, procesarAsistenteEditor } = require('../services/lexpyService');
 const { redactarBorrador } = require('../services/draftService');
-const { destilarYGuardarMemoria, obtenerNormaPorId, buscarNormas } = require('../services/agentMemoryService');
+const { obtenerNormaPorId } = require('../services/agentMemoryService');
+const {
+  esAdmin,
+  obtenerExpedienteAutorizado,
+  validarObjectId,
+} = require('../services/accessControlService');
+const { verificarDisponibilidadTokens, registrarConsumoArchivo } = require('../services/tokenAccountingService');
+
+const EXTENSIONES_ADJUNTOS_PERMITIDAS = new Set(['pdf', 'docx', 'doc', 'txt', 'html', 'png', 'jpg', 'jpeg', 'webp']);
+const MAX_ADJUNTOS_TURNO = 5;
+const MAX_BYTES_ADJUNTO = 12 * 1024 * 1024;
 
 // POST /api/lexpy/chat  { pregunta, sesionId?, cliente?, expediente?, modo?, archivosAdjuntos? }
 const chat = asyncHandler(async (req, res) => {
-  const { pregunta, sesionId, cliente, expediente, modo, archivosAdjuntos } = req.body;
-  if (!pregunta || !pregunta.trim()) {
+  const { pregunta, sesionId, cliente, expediente, modo, archivosAdjuntos, forzarWeb } = req.body;
+  if (!pregunta || typeof pregunta !== 'string' || !pregunta.trim()) {
     throw new ApiError(400, 'La pregunta es obligatoria.');
+  }
+
+  let expedienteAutorizado = null;
+  if (expediente && expediente !== 'sin_vincular' && expediente !== 'null') {
+    expedienteAutorizado = await obtenerExpedienteAutorizado(expediente, req.usuario);
+  }
+
+  let sesionExistente = null;
+  if (sesionId) {
+    validarObjectId(sesionId, 'ID de sesión');
+    sesionExistente = await SesionChat.findById(sesionId);
+    if (sesionExistente && !esAdmin(req.usuario) && String(sesionExistente.usuario) !== String(req.usuario._id)) {
+      throw new ApiError(403, 'No tiene permisos para continuar esta sesión de chat.');
+    }
   }
 
   const { extraerTextoDeBuffer, analizarYResumirDocumento } = require('../services/documentProcessorService');
   const DocumentoExpediente = require('../models/DocumentoExpediente');
   const { enrutarMemoriaTurno } = require('../services/memoriaRouterService');
 
-  // Procesamiento previo de archivos adjuntos (.docx, .pdf, .png/.jpg con OCR)
+  // Procesamiento previo de archivos adjuntos (.docx, .pdf, .png/.jpg con OCR) con límites seguros
   const archivosProcesados = [];
   if (Array.isArray(archivosAdjuntos) && archivosAdjuntos.length > 0) {
+    if (archivosAdjuntos.length > MAX_ADJUNTOS_TURNO) {
+      throw new ApiError(400, `Máximo ${MAX_ADJUNTOS_TURNO} archivos adjuntos por consulta.`);
+    }
+
     for (const arch of archivosAdjuntos) {
-      if (arch.bufferBase64) {
+      if (arch && arch.bufferBase64) {
+        const nombreLimpio = String(arch.nombre || 'archivo').split(/[\\/]/).pop();
+        const ext = nombreLimpio.split('.').pop().toLowerCase();
+        if (!EXTENSIONES_ADJUNTOS_PERMITIDAS.has(ext)) {
+          throw new ApiError(400, `Tipo de archivo no permitido en adjunto: ${nombreLimpio}`);
+        }
+
+        const buffer = Buffer.from(String(arch.bufferBase64), 'base64');
+        if (buffer.length > MAX_BYTES_ADJUNTO) {
+          throw new ApiError(400, `El archivo "${nombreLimpio}" supera el máximo de 12 MB.`);
+        }
+
         try {
-          const buffer = Buffer.from(arch.bufferBase64, 'base64');
           const { texto, esEscaneado, paginas } = await extraerTextoDeBuffer({
             buffer,
             tipo: arch.tipo || '',
-            nombre: arch.nombre || 'archivo',
+            nombre: nombreLimpio,
           });
 
-          arch.textoExtraido = texto;
+          const textoRecortado = String(texto || '').slice(0, 15000);
+          arch.textoExtraido = textoRecortado;
           archivosProcesados.push({
-            nombre: arch.nombre || 'archivo',
+            nombre: nombreLimpio,
             tipo: arch.tipo || '',
-            textoExtraido: texto,
+            textoExtraido: textoRecortado,
           });
 
-          // Si la consulta está vinculada a un expediente, guardar el archivo físicamente en la causa
-          if (expediente) {
+          await registrarConsumoArchivo(req.usuario._id).catch(() => {});
+
+          // Si la consulta está vinculada a un expediente autorizado, guardar el archivo en la causa
+          if (expedienteAutorizado) {
             const { resumenIA } = await analizarYResumirDocumento({
-              texto,
-              nombre: arch.nombre,
-            }).catch(() => ({ resumenIA: `Archivo adjunto: ${arch.nombre}` }));
+              texto: textoRecortado,
+              nombre: nombreLimpio,
+              caratulaExpediente: expedienteAutorizado.caratula,
+              usuarioId: req.usuario._id,
+              rol: req.usuario.rol || 'abogado',
+            }).catch((errRes) => {
+              console.warn('[LexPY] Fallo en resumen IA de adjunto:', errRes.message);
+              return { resumenIA: `Archivo adjunto: ${nombreLimpio}` };
+            });
 
             await DocumentoExpediente.create({
-              expediente,
-              nombre: arch.nombre,
+              expediente: expedienteAutorizado._id,
+              nombre: nombreLimpio,
               tipo: arch.tipo || '',
               tamano: buffer.length,
               datos: buffer,
               subidoPor: req.usuario._id,
-              textoExtraido: texto,
+              textoExtraido: textoRecortado,
               textoExtraidoAt: new Date(),
               resumenIA,
               esEscaneado: !!esEscaneado,
@@ -59,7 +106,7 @@ const chat = asyncHandler(async (req, res) => {
             }).catch((errDoc) => console.warn('[LexPY] Error guardando archivo en expediente:', errDoc.message));
           }
         } catch (errP) {
-          console.warn(`[LexPY] Error procesando archivo "${arch.nombre}":`, errP.message);
+          console.warn(`[LexPY] Error procesando archivo "${nombreLimpio}":`, errP.message);
         }
       }
     }
@@ -70,9 +117,10 @@ const chat = asyncHandler(async (req, res) => {
     usuarioId: req.usuario._id,
     usuarioRol: req.usuario.rol || 'abogado',
     clienteId: cliente || null,
-    expedienteId: expediente || null,
+    expedienteId: expedienteAutorizado ? expedienteAutorizado._id : null,
     modo: modo || 'MODO_CHAT',
     archivosAdjuntos: archivosProcesados,
+    forzarWeb: Boolean(forzarWeb),
   });
 
   if (resultado.bloqueado) {
@@ -86,13 +134,13 @@ const chat = asyncHandler(async (req, res) => {
 
   const { respuesta, fuente } = resultado;
 
-  let sesion = sesionId ? await SesionChat.findById(sesionId) : null;
+  let sesion = sesionExistente;
   if (!sesion) {
     sesion = await SesionChat.create({
       usuario: req.usuario._id,
       titulo: pregunta.slice(0, 60),
       cliente: cliente || null,
-      expediente: expediente || null,
+      expediente: expedienteAutorizado ? expedienteAutorizado._id : null,
       mensajes: [],
     });
   }
@@ -106,7 +154,7 @@ const chat = asyncHandler(async (req, res) => {
     pregunta,
     respuesta,
     usuarioId: req.usuario._id,
-    expedienteId: expediente || sesion.expediente || null,
+    expedienteId: expedienteAutorizado ? expedienteAutorizado._id : (sesion.expediente || null),
     fuenteRespuesta: fuente,
     archivosAdjuntos: archivosProcesados.map((a) => a.nombre),
     tipoHito: archivosProcesados.length ? 'ANALISIS_ARCHIVO' : 'CONSULTA_CHAT',
@@ -128,20 +176,25 @@ const chat = asyncHandler(async (req, res) => {
 
 // GET /api/lexpy/sesiones  (historial del usuario autenticado)
 const listarSesiones = asyncHandler(async (req, res) => {
-  const sesiones = await SesionChat.find({ usuario: req.usuario._id }).sort({ updatedAt: -1 });
+  const sesiones = await SesionChat.find({ usuario: req.usuario._id }).sort({ updatedAt: -1 }).lean();
   res.json({ success: true, data: sesiones });
 });
 
-// GET /api/lexpy/sesiones/:id
+// GET /api/lexpy/sesiones/:id (con ACL estricto por dueño o admin)
 const obtenerSesion = asyncHandler(async (req, res) => {
-  const sesion = await SesionChat.findById(req.params.id);
+  validarObjectId(req.params.id, 'ID de sesión');
+  const sesion = await SesionChat.findById(req.params.id).lean();
   if (!sesion) throw new ApiError(404, 'Sesión no encontrada.');
+  if (!esAdmin(req.usuario) && String(sesion.usuario) !== String(req.usuario._id)) {
+    throw new ApiError(403, 'No tiene permisos para ver esta sesión de chat.');
+  }
   res.json({ success: true, data: sesion });
 });
 
-// POST /api/lexpy/validar  { aprendizajeId }  -> marca una respuesta como validada por un humano
+// POST /api/lexpy/validar  { aprendizajeId }  -> solo admin (compuerta humana)
 const validarAprendizaje = asyncHandler(async (req, res) => {
   const { aprendizajeId } = req.body;
+  validarObjectId(aprendizajeId, 'ID de aprendizaje');
   const aprendizaje = await AprendizajeSistema.findByIdAndUpdate(
     aprendizajeId,
     { validado: true, validadoPor: req.usuario._id },
@@ -158,6 +211,19 @@ const redactar = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'El tipo de documento o las instrucciones/texto son obligatorios.');
   }
 
+  if (expedienteId && expedienteId !== 'sin_vincular' && expedienteId !== 'null') {
+    await obtenerExpedienteAutorizado(expedienteId, req.usuario);
+  }
+
+  const checkTokens = await verificarDisponibilidadTokens({
+    usuarioId: req.usuario._id,
+    rol: req.usuario.rol || 'abogado',
+    tokensEstimados: 1500,
+  });
+  if (!checkTokens.permitido) {
+    throw new ApiError(checkTokens.status || 429, checkTokens.mensaje);
+  }
+
   const resultado = await redactarBorrador({
     tipoDocumento: tipoDocumento || 'escrito_judicial',
     clienteId,
@@ -166,6 +232,7 @@ const redactar = asyncHandler(async (req, res) => {
     textoExistente: textoExistente || textoSeleccionado,
     accion,
     usuarioId: req.usuario?._id || req.usuario?.id,
+    rol: req.usuario?.rol || 'abogado',
   });
 
   if (!resultado || !resultado.borrador) {
@@ -178,6 +245,9 @@ const redactar = asyncHandler(async (req, res) => {
 // POST /api/lexpy/editor-ai -> Asistente de redacción rápida para el Editor Judicial
 const asistenteEditor = asyncHandler(async (req, res) => {
   const { accion, textoSeleccionado, instrucciones, expedienteId, incluirCSJ } = req.body;
+  if (expedienteId && expedienteId !== 'sin_vincular' && expedienteId !== 'null') {
+    await obtenerExpedienteAutorizado(expedienteId, req.usuario);
+  }
   const resultado = await procesarAsistenteEditor({
     accion,
     textoSeleccionado,
@@ -185,6 +255,7 @@ const asistenteEditor = asyncHandler(async (req, res) => {
     expedienteId,
     incluirCSJ,
     usuarioId: req.usuario._id,
+    usuarioRol: req.usuario.rol || 'abogado',
   });
   res.json({ success: true, data: resultado });
 });

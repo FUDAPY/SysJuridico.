@@ -5,39 +5,78 @@ const Cliente = require('../models/Cliente');
 const Credito = require('../models/Credito');
 const DocumentoExpediente = require('../models/DocumentoExpediente');
 const { generarPlanPagos } = require('../services/creditoService');
+const {
+  esAdmin,
+  construirFiltroExpedientesUsuario,
+  obtenerExpedienteAutorizado,
+  validarObjectId,
+  escaparRegex,
+  filtrarCamposPermitidos,
+} = require('../services/accessControlService');
+const { registrarConsumoArchivo } = require('../services/tokenAccountingService');
+
+const CAMPOS_EDITABLES_EXPEDIENTE = [
+  'caratula',
+  'fuero',
+  'juzgado',
+  'turno',
+  'secretaria',
+  'juezNombre',
+  'juezGenero',
+  'actuarioNombre',
+  'numero',
+  'ano',
+  'circunscripcion',
+  'materia',
+  'tipoProceso',
+  'fase',
+  'montoCuantia',
+  'descripcion',
+  'enlaceDocumento',
+  'fechaInicio',
+  'fechaFin',
+  'estado',
+  'visto',
+  'ultimaActuacionTexto',
+];
+
+const CAMPOS_EDITABLES_ADMIN_O_TITULAR = [
+  ...CAMPOS_EDITABLES_EXPEDIENTE,
+  'honorariosTotales',
+  'creditoAutomatico',
+  'entregaInicial',
+  'cantidadCuotas',
+  'frecuenciaCuotas',
+];
+
+const MAX_ARCHIVO_BYTES = 12 * 1024 * 1024; // 12 MB seguro dentro del límite BSON de 16 MB
 
 // GET /api/expedientes?abogado=&cliente=&estado=&buscar=&juzgado=
 const listarExpedientes = asyncHandler(async (req, res) => {
   const { abogado, cliente, estado, buscar, juzgado } = req.query;
   const filtro = {};
-  if (abogado) filtro.abogadoAsignado = abogado;
+  if (abogado && esAdmin(req.usuario)) filtro.abogadoAsignado = abogado;
   if (cliente) filtro.cliente = cliente;
-  if (estado && estado !== 'todos') filtro.estado = estado;
-  if (juzgado) filtro.juzgado = { $regex: juzgado, $options: 'i' };
+  if (estado && estado !== 'todos') filtro.estado = String(estado);
+  if (juzgado) filtro.juzgado = { $regex: escaparRegex(juzgado), $options: 'i' };
   if (buscar) {
+    const rx = escaparRegex(buscar);
     filtro.$or = [
-      { caratula: { $regex: buscar, $options: 'i' } },
-      { numero: { $regex: buscar, $options: 'i' } },
-      { juzgado: { $regex: buscar, $options: 'i' } },
-      { materia: { $regex: buscar, $options: 'i' } },
+      { caratula: { $regex: rx, $options: 'i' } },
+      { numero: { $regex: rx, $options: 'i' } },
+      { juzgado: { $regex: rx, $options: 'i' } },
+      { materia: { $regex: rx, $options: 'i' } },
     ];
   }
 
-  // El rol 'abogado' solo puede ver expedientes que tiene asignados, creados o compartidos por el admin
-  if (req.usuario.rol === 'abogado') {
-    const condicionUsuario = {
-      $or: [
-        { abogadoAsignado: req.usuario._id },
-        { creadoPor: req.usuario._id },
-        { compartidoCon: req.usuario._id },
-      ],
-    };
-
+  // Aislamiento estricto para cualquier rol distinto de 'admin' (incluye 'abogado' y 'asistente')
+  if (!esAdmin(req.usuario)) {
+    const condicionUsuario = construirFiltroExpedientesUsuario(req.usuario);
     if (filtro.$or) {
       filtro.$and = [{ $or: filtro.$or }, condicionUsuario];
       delete filtro.$or;
     } else {
-      filtro.$or = condicionUsuario.$or;
+      Object.assign(filtro, condicionUsuario);
     }
   }
 
@@ -45,29 +84,21 @@ const listarExpedientes = asyncHandler(async (req, res) => {
     .populate('cliente', 'nombreCompleto cedula telefono')
     .populate('abogadoAsignado', 'nombre email')
     .populate('compartidoCon', 'nombre email rol')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
 
   res.json({ success: true, data: expedientes });
 });
 
 // GET /api/expedientes/:id
 const obtenerExpediente = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id)
-    .populate('cliente')
-    .populate('abogadoAsignado', 'nombre email rol')
-    .populate('compartidoCon', 'nombre email rol');
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
-
-  if (req.usuario.rol === 'abogado') {
-    const esAsignado = String(expediente.abogadoAsignado?._id || expediente.abogadoAsignado) === String(req.usuario._id);
-    const esCreador = String(expediente.creadoPor?._id || expediente.creadoPor) === String(req.usuario._id);
-    const esCompartido = (expediente.compartidoCon || []).some(
-      (u) => String(u._id || u) === String(req.usuario._id)
-    );
-    if (!esAsignado && !esCreador && !esCompartido) {
-      throw new ApiError(403, 'No tiene permisos para ver este expediente.');
-    }
-  }
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario, {
+    populate: [
+      'cliente',
+      { path: 'abogadoAsignado', select: 'nombre email rol' },
+      { path: 'compartidoCon', select: 'nombre email rol' },
+    ],
+  });
 
   res.json({ success: true, data: expediente });
 });
@@ -99,12 +130,12 @@ const crearExpediente = asyncHandler(async (req, res) => {
     frecuenciaCuotas = 'mensual',
   } = req.body;
 
-  if (!caratula) {
+  if (!caratula || typeof caratula !== 'string' || !caratula.trim()) {
     throw new ApiError(400, 'La carátula del expediente es obligatoria.');
   }
 
-  // Si no se asignó abogado, asignamos al usuario en sesión
-  if (!abogadoAsignado) {
+  // Solo un admin puede asignar a otro abogado al crear
+  if (!abogadoAsignado || !esAdmin(req.usuario)) {
     abogadoAsignado = req.usuario?._id;
   }
 
@@ -128,8 +159,11 @@ const crearExpediente = asyncHandler(async (req, res) => {
     honorariosTotales = montoNumerico;
   }
 
+  const cuotasNum = Number(cantidadCuotas);
+  const cantidadCuotasFinal = Number.isFinite(cuotasNum) && cuotasNum >= 0 ? cuotasNum : 1;
+
   const datosExpediente = {
-    caratula,
+    caratula: caratula.trim(),
     cliente,
     abogadoAsignado,
     fuero: fuero || materia || '',
@@ -149,14 +183,14 @@ const crearExpediente = asyncHandler(async (req, res) => {
     honorariosTotales,
     creditoAutomatico: Boolean(creditoAutomatico),
     entregaInicial: Number(entregaInicial) || 0,
-    cantidadCuotas: Number(cantidadCuotas) || 1,
+    cantidadCuotas: cantidadCuotasFinal,
     frecuenciaCuotas: frecuenciaCuotas || 'mensual',
     visto: false,
     ultimaActuacionTexto: 'Causa iniciada en el sistema',
     creadoPor: req.usuario?._id,
   };
 
-  if (creditoAutomatico && honorariosTotales > 0) {
+  if (creditoAutomatico && honorariosTotales > 0 && cantidadCuotasFinal > 0) {
     const { planPagos, saldoPendiente } = generarPlanPagos({
       honorariosTotales,
       entregaInicial: datosExpediente.entregaInicial,
@@ -174,7 +208,7 @@ const crearExpediente = asyncHandler(async (req, res) => {
 
   // Crear crédito automático en la cartera de cobranzas si corresponde
   if (creditoAutomatico && honorariosTotales > 0) {
-    const clienteDoc = await Cliente.findById(cliente);
+    const clienteDoc = await Cliente.findById(cliente).lean();
     await Credito.create({
       cliente,
       clienteNombre: clienteDoc ? clienteDoc.nombreCompleto : 'Cliente Titular',
@@ -188,19 +222,31 @@ const crearExpediente = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: expediente });
 });
 
-// PUT /api/expedientes/:id
+// PUT /api/expedientes/:id (ACL + Whitelist anti-Mass Assignment)
 const actualizarExpediente = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id);
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+
+  const esAdminOTitular =
+    esAdmin(req.usuario) ||
+    String(expediente.abogadoAsignado) === String(req.usuario._id) ||
+    String(expediente.creadoPor) === String(req.usuario._id);
+
+  const camposPermitidos = esAdmin(req.usuario)
+    ? [...CAMPOS_EDITABLES_ADMIN_O_TITULAR, 'abogadoAsignado', 'cliente']
+    : esAdminOTitular
+      ? CAMPOS_EDITABLES_ADMIN_O_TITULAR
+      : CAMPOS_EDITABLES_EXPEDIENTE;
+
+  const cambiosSeguros = filtrarCamposPermitidos(req.body, camposPermitidos);
 
   const camposFinancierosCambiaron =
     ['honorariosTotales', 'entregaInicial', 'cantidadCuotas', 'frecuenciaCuotas', 'creditoAutomatico'].some(
-      (campo) => campo in req.body
+      (campo) => campo in cambiosSeguros
     );
 
-  Object.assign(expediente, req.body);
+  Object.assign(expediente, cambiosSeguros);
 
-  if (camposFinancierosCambiaron && expediente.creditoAutomatico && expediente.honorariosTotales > 0) {
+  if (camposFinancierosCambiaron && expediente.creditoAutomatico && expediente.honorariosTotales > 0 && expediente.cantidadCuotas > 0) {
     const { planPagos, saldoPendiente } = generarPlanPagos({
       honorariosTotales: expediente.honorariosTotales,
       entregaInicial: expediente.entregaInicial,
@@ -218,19 +264,8 @@ const actualizarExpediente = asyncHandler(async (req, res) => {
 
 // DELETE /api/expedientes/:id
 const eliminarExpediente = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id);
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario, { soloTitular: true });
 
-  const esAdmin = req.usuario.rol === 'admin';
-  const esTitular =
-    String(expediente.abogadoAsignado) === String(req.usuario._id) ||
-    String(expediente.creadoPor) === String(req.usuario._id);
-
-  if (!esAdmin && !esTitular) {
-    throw new ApiError(403, 'No tienes permisos para eliminar este expediente.');
-  }
-
-  // Eliminar documentos adjuntos del expediente
   await DocumentoExpediente.deleteMany({ expediente: expediente._id });
   await expediente.deleteOne();
 
@@ -239,8 +274,7 @@ const eliminarExpediente = asyncHandler(async (req, res) => {
 
 // POST /api/expedientes/:id/documentos  { nombre, tipo, datos/base64 }
 const subirDocumento = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id);
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
 
   const { nombre, tipo } = req.body;
   const contenidoBase64 = req.body.datos || req.body.base64;
@@ -254,11 +288,10 @@ const subirDocumento = asyncHandler(async (req, res) => {
   }
 
   const buffer = Buffer.from(String(contenidoBase64), 'base64');
-  if (buffer.length > 25 * 1024 * 1024) {
-    throw new ApiError(400, 'El archivo supera el tamaño máximo de 25 MB.');
+  if (buffer.length > MAX_ARCHIVO_BYTES) {
+    throw new ApiError(400, 'El archivo supera el tamaño máximo permitido de 12 MB.');
   }
 
-  // Extracción inteligente de texto y resumen forense
   const { extraerTextoDeBuffer, analizarYResumirDocumento } = require('../services/documentProcessorService');
   const { texto, esEscaneado, paginas } = await extraerTextoDeBuffer({ buffer, tipo, nombre: nombreLimpio });
 
@@ -266,6 +299,8 @@ const subirDocumento = asyncHandler(async (req, res) => {
     texto,
     nombre: nombreLimpio,
     caratulaExpediente: expediente.caratula,
+    usuarioId: req.usuario._id,
+    rol: req.usuario.rol || 'abogado',
   });
 
   const documento = await DocumentoExpediente.create({
@@ -283,25 +318,33 @@ const subirDocumento = asyncHandler(async (req, res) => {
     paginas,
   });
 
+  await registrarConsumoArchivo(req.usuario._id).catch(() => {});
+
   const datosRespuesta = documento.toObject();
   delete datosRespuesta.datos;
   res.status(201).json({ success: true, data: datosRespuesta });
 });
 
-// GET /api/expedientes/:id/documentos  (solo metadatos)
+// GET /api/expedientes/:id/documentos  (solo metadatos, con ACL)
 const listarDocumentos = asyncHandler(async (req, res) => {
+  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+
   const documentos = await DocumentoExpediente.find({ expediente: req.params.id })
     .select('-datos')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
   res.json({ success: true, data: documentos });
 });
 
-// GET /api/expedientes/:id/documentos/:docId/descargar -> { base64 }
+// GET /api/expedientes/:id/documentos/:docId/descargar -> { base64 } (con ACL)
 const descargarDocumento = asyncHandler(async (req, res) => {
+  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  validarObjectId(req.params.docId, 'ID de documento');
+
   const documento = await DocumentoExpediente.findOne({
     _id: req.params.docId,
     expediente: req.params.id,
-  });
+  }).select('+datos');
   if (!documento) throw new ApiError(404, 'Documento no encontrado.');
   res.json({
     success: true,
@@ -313,8 +356,11 @@ const descargarDocumento = asyncHandler(async (req, res) => {
   });
 });
 
-// DELETE /api/expedientes/:id/documentos/:docId
+// DELETE /api/expedientes/:id/documentos/:docId (con ACL)
 const eliminarDocumento = asyncHandler(async (req, res) => {
+  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  validarObjectId(req.params.docId, 'ID de documento');
+
   const documento = await DocumentoExpediente.findOne({
     _id: req.params.docId,
     expediente: req.params.id,
@@ -326,18 +372,7 @@ const eliminarDocumento = asyncHandler(async (req, res) => {
 
 // POST /api/expedientes/:id/compartir
 const compartirExpediente = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id);
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
-
-  // Solo el administrador o el titular/abogado asignado pueden compartir
-  const esAdmin = req.usuario.rol === 'admin';
-  const esTitular =
-    String(expediente.abogadoAsignado) === String(req.usuario._id) ||
-    String(expediente.creadoPor) === String(req.usuario._id);
-
-  if (!esAdmin && !esTitular) {
-    throw new ApiError(403, 'Solo el administrador o el abogado titular pueden compartir este expediente.');
-  }
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario, { soloTitular: true });
 
   const { usuariosIds, usuarioId } = req.body;
   const idsAAgregar = Array.isArray(usuariosIds) ? usuariosIds : usuarioId ? [usuarioId] : [];
@@ -348,8 +383,9 @@ const compartirExpediente = asyncHandler(async (req, res) => {
 
   const actuales = (expediente.compartidoCon || []).map((id) => String(id));
   idsAAgregar.forEach((id) => {
-    if (id && !actuales.includes(String(id))) {
-      actuales.push(String(id));
+    const idStr = validarObjectId(id, 'ID de usuario a compartir');
+    if (!actuales.includes(idStr)) {
+      actuales.push(idStr);
     }
   });
 
@@ -359,7 +395,8 @@ const compartirExpediente = asyncHandler(async (req, res) => {
   const expActualizado = await Expediente.findById(expediente._id)
     .populate('cliente', 'nombreCompleto cedula telefono')
     .populate('abogadoAsignado', 'nombre email rol')
-    .populate('compartidoCon', 'nombre email rol');
+    .populate('compartidoCon', 'nombre email rol')
+    .lean();
 
   res.json({
     success: true,
@@ -370,19 +407,9 @@ const compartirExpediente = asyncHandler(async (req, res) => {
 
 // DELETE /api/expedientes/:id/compartir/:usuarioId
 const desasociarExpedienteCompartido = asyncHandler(async (req, res) => {
-  const expediente = await Expediente.findById(req.params.id);
-  if (!expediente) throw new ApiError(404, 'Expediente no encontrado.');
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario, { soloTitular: true });
 
-  const esAdmin = req.usuario.rol === 'admin';
-  const esTitular =
-    String(expediente.abogadoAsignado) === String(req.usuario._id) ||
-    String(expediente.creadoPor) === String(req.usuario._id);
-
-  if (!esAdmin && !esTitular) {
-    throw new ApiError(403, 'Solo el administrador o el titular pueden revocar la compartición.');
-  }
-
-  const usuarioIdRevocar = req.params.usuarioId;
+  const usuarioIdRevocar = validarObjectId(req.params.usuarioId, 'ID de usuario');
   expediente.compartidoCon = (expediente.compartidoCon || []).filter(
     (u) => String(u._id || u) !== String(usuarioIdRevocar)
   );

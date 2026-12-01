@@ -1,44 +1,61 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const Usuario = require('../models/Usuario');
+const crypto = require('crypto');
+const { protect } = require('../middleware/auth');
 const { procesarConsultaLexPY } = require('../services/lexpyService');
 const { destilarYGuardarMemoria, obtenerRedDeConocimiento, obtenerNormaPorId, buscarNormas } = require('../services/agentMemoryService');
 
 const router = express.Router();
 
 /**
- * Middleware opcional de autenticación para Obsidian:
- * Si viene Bearer token válido, extrae el usuario; si no, usa el primer admin activo.
+ * Comparación en tiempo constante para evitar timing attacks en OBSIDIAN_API_KEY.
  */
-async function authObsidianOpcional(req, res, next) {
-  let usuario = null;
-  const authHeader = req.headers.authorization || '';
-
-  if (authHeader.startsWith('Bearer ')) {
-    const token = authHeader.split(' ')[1];
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      usuario = await Usuario.findById(decoded.id).select('-password');
-    } catch {
-      // Token inválido o de prueba: continuamos con usuario por defecto
-    }
-  }
-
-  if (!usuario) {
-    usuario = await Usuario.findOne({ rol: 'admin' }).select('-password') || {
-      _id: '000000000000000000000001',
-      nombre: 'Usuario Obsidian',
-      rol: 'admin',
-    };
-  }
-
-  req.usuario = usuario;
-  next();
+function compararClaveSegura(recibida, esperada) {
+  const a = Buffer.from(String(recibida || ''), 'utf8');
+  const b = Buffer.from(String(esperada || ''), 'utf8');
+  if (a.length !== b.length || a.length === 0) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 /**
+ * Segunda barrera opcional para integraciones Obsidian:
+ * Si OBSIDIAN_API_KEY está configurada en entorno, exige su envío vía header
+ * `x-obsidian-api-key` o `x-api-key`, adicionalmente al JWT verificado por `protect`.
+ */
+function verificarObsidianApiKey(req, res, next) {
+  const claveConfigurada = (process.env.OBSIDIAN_API_KEY || '').trim();
+  if (!claveConfigurada) {
+    return next();
+  }
+
+  const claveHeader = req.headers['x-obsidian-api-key'] || req.headers['x-api-key'] || '';
+  if (!compararClaveSegura(claveHeader, claveConfigurada)) {
+    console.warn(
+      `[SEGURIDAD Obsidian] Intento de acceso no autorizado (API Key ausente o inválida) | usuario=${req.usuario?._id || 'desconocido'} | ip=${req.ip || 'unknown'} | ruta=${req.originalUrl}`
+    );
+    return res.status(403).json({
+      success: false,
+      error: { message: 'Acceso denegado: clave de integración Obsidian inválida o ausente.' },
+    });
+  }
+
+  return next();
+}
+
+// Exigir JWT válido en TODAS las rutas (sin fallback anónimo a admin) + segunda barrera si OBSIDIAN_API_KEY está activa
+router.use((req, res, next) => {
+  protect(req, res, (err) => {
+    if (err) {
+      console.warn(
+        `[SEGURIDAD Obsidian] Intento sin autenticación válida | ip=${req.ip || 'unknown'} | ruta=${req.originalUrl}`
+      );
+      return next(err);
+    }
+    return verificarObsidianApiKey(req, res, next);
+  });
+});
+
+/**
  * GET /api/v1/models (Compatible con OpenAI)
- * Usado por Smart Connections y Text Generator para descubrir modelos disponibles.
  */
 router.get('/models', (req, res) => {
   res.json({
@@ -53,33 +70,39 @@ router.get('/models', (req, res) => {
 
 /**
  * POST /api/v1/chat/completions (Compatible con OpenAI)
- * Procesa la solicitud a través del motor LexPY inyectando legislación paraguaya y memoria agéntica.
+ * Respeta el rol y cuotas del usuario autenticado; nunca asume privilegios de admin.
  */
-router.post('/chat/completions', authObsidianOpcional, async (req, res) => {
+router.post('/chat/completions', async (req, res) => {
   try {
     const { messages, model = 'deepseek-chat' } = req.body;
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return res.status(400).json({ error: { message: 'El array de messages es requerido.' } });
     }
 
-    // Extraer el último mensaje del usuario
     const ultimoMensaje = [...messages].reverse().find((m) => m.role === 'user');
     const pregunta = ultimoMensaje ? ultimoMensaje.content : messages[messages.length - 1].content;
 
-    // Ejecutar pipeline LexPY con memoria agéntica y conectores
-    const { respuesta, fuente } = await procesarConsultaLexPY({
+    const resultado = await procesarConsultaLexPY({
       pregunta,
       usuarioId: req.usuario._id,
+      usuarioRol: req.usuario.rol || 'abogado',
     });
 
-    // Guardar memoria atómica asíncrona
+    if (resultado.bloqueado) {
+      return res.status(resultado.status || 429).json({
+        error: { message: resultado.respuesta, code: resultado.codigo || 'LIMITE_EXCEDIDO' },
+      });
+    }
+
+    const { respuesta, fuente } = resultado;
+
     destilarYGuardarMemoria({
       usuarioId: req.usuario._id,
       pregunta,
       respuesta,
     }).catch((e) => console.warn('[ObsidianAPI] Error memoria:', e.message));
 
-    const promptTokens = Math.round(pregunta.length / 4);
+    const promptTokens = Math.round(String(pregunta || '').length / 4);
     const completionTokens = Math.round((respuesta || '').length / 4);
 
     res.json({
@@ -102,18 +125,16 @@ router.post('/chat/completions', authObsidianOpcional, async (req, res) => {
         completion_tokens: completionTokens,
         total_tokens: promptTokens + completionTokens,
       },
-      lexpy_meta: {
+      sysjuridico_meta: {
         fuente,
-        pais: 'Paraguay',
-        estudio: 'LIN GROUP & Asociados',
       },
     });
   } catch (error) {
-    console.error('[ObsidianAPI] Error en chat/completions:', error);
+    console.error('[ObsidianAPI] Error en /chat/completions:', error.message);
     res.status(500).json({
       error: {
-        message: error.message || 'Error procesando la consulta en SysJuridico.',
-        type: 'api_error',
+        message: 'Error interno procesando consulta en LexPY.',
+        type: 'server_error',
       },
     });
   }
@@ -121,41 +142,45 @@ router.post('/chat/completions', authObsidianOpcional, async (req, res) => {
 
 /**
  * GET /api/v1/grafo
- * Retorna la estructura de la red de conocimiento (Obsidian Graph JSON)
+ * Devuelve la red de conocimiento del usuario autenticado.
  */
-router.get('/grafo', authObsidianOpcional, async (req, res) => {
+router.get('/grafo', async (req, res) => {
   try {
-    const red = await obtenerRedDeConocimiento({ usuarioId: req.usuario._id });
+    const red = await obtenerRedDeConocimiento(req.usuario._id);
     res.json({ success: true, data: red });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[ObsidianAPI] Error en /grafo:', error.message);
+    res.status(500).json({ success: false, message: 'Error construyendo la red de conocimiento.' });
   }
 });
 
 /**
  * GET /api/v1/norma/:id
- * Retorna el articulado completo de una ley específica
  */
-router.get('/norma/:id', authObsidianOpcional, async (req, res) => {
+router.get('/norma/:id', async (req, res) => {
   try {
     const norma = await obtenerNormaPorId(req.params.id);
-    if (!norma) return res.status(404).json({ success: false, message: 'Norma no encontrada' });
+    if (!norma) {
+      return res.status(404).json({ success: false, message: 'Norma no encontrada en la biblioteca legal.' });
+    }
     res.json({ success: true, data: norma });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[ObsidianAPI] Error en /norma/:id:', error.message);
+    res.status(500).json({ success: false, message: 'Error recuperando la norma legal.' });
   }
 });
 
 /**
- * GET /api/v1/buscar-norma
- * Búsqueda de leyes en el catálogo BACN
+ * GET /api/v1/buscar-norma?q=...
  */
-router.get('/buscar-norma', authObsidianOpcional, async (req, res) => {
+router.get('/buscar-norma', async (req, res) => {
   try {
-    const resultados = await buscarNormas(req.query.q);
+    const { q = '' } = req.query;
+    const resultados = await buscarNormas(q);
     res.json({ success: true, data: resultados });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[ObsidianAPI] Error en /buscar-norma:', error.message);
+    res.status(500).json({ success: false, message: 'Error buscando normas.' });
   }
 });
 

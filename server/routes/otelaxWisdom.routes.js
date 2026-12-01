@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const {
@@ -20,6 +20,14 @@ const { sincronizarRepoZetti } = require('../services/otelaxwisdomGithubSync');
 // Todas las rutas de gestión de conocimiento requieren autenticación
 router.use(protect);
 
+function esFichaExpedientePrivada(doc) {
+  if (!doc) return false;
+  return (
+    doc.subtipo === 'FICHA_EXPEDIENTE' ||
+    String(doc.relPath || doc.filename || '').startsWith('memoria-estudio/expedientes/')
+  );
+}
+
 /**
  * GET /api/otelaxwisdom/docs
  * Lista documentos .md con filtros por fuero, tipo, visibilidad, subtipo, origen y búsqueda
@@ -28,7 +36,10 @@ router.get(
   '/docs',
   asyncHandler(async (req, res) => {
     const { fuero, tipo, visibilidad, subtipo, origen, busqueda } = req.query;
-    const docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda });
+    let docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda });
+    if (req.usuario.rol !== 'admin') {
+      docs = docs.filter((d) => !esFichaExpedientePrivada(d));
+    }
     res.json({
       ok: true,
       tiposValidos: TIPOS_VALIDOS,
@@ -41,10 +52,11 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/sync-github
- * Ejecuta la sincronización oficial desde el repositorio GitHub ZETTI
+ * Ejecuta la sincronización oficial desde el repositorio GitHub ZETTI (solo admin)
  */
 router.post(
   '/sync-github',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     try {
       const { forzar } = req.body || {};
@@ -57,7 +69,7 @@ router.post(
         resultado,
       });
     } catch (err) {
-      console.error('[OtelaxWisdom Sync Route] Error al sincronizar:', err);
+      console.error('[OtelaxWisdom Sync Route] Error al sincronizar:', err.message);
       res.status(500).json({
         ok: false,
         mensaje: `Error al sincronizar con GitHub: ${err.message}`,
@@ -84,13 +96,14 @@ router.get(
 
 /**
  * PUT /api/otelaxwisdom/estilo-forense
- * Actualiza el manual de Estilo Forense del Estudio
+ * Actualiza el manual de Estilo Forense del Estudio (solo admin)
  */
 router.put(
   '/estilo-forense',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const { contenido } = req.body;
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del estilo forense no puede estar vacío.');
     }
     const resultado = guardarEstiloForense(contenido);
@@ -100,17 +113,20 @@ router.put(
 
 /**
  * GET /api/otelaxwisdom/memoria-estudio
- * Lista exclusivamente los documentos de la memoria privada del estudio
+ * Lista exclusivamente los documentos de la memoria privada del estudio (excluyendo expedientes ajenos)
  */
 router.get(
   '/memoria-estudio',
   asyncHandler(async (req, res) => {
     const { subtipo, busqueda } = req.query;
-    const docs = listarDocumentos({
+    let docs = listarDocumentos({
       visibilidad: 'PRIVADO_ESTUDIO',
       subtipo,
       busqueda,
     });
+    if (req.usuario.rol !== 'admin') {
+      docs = docs.filter((d) => !esFichaExpedientePrivada(d));
+    }
     res.json({
       ok: true,
       total: docs.length,
@@ -121,16 +137,17 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/memoria-estudio
- * Guarda un escrito modelo o ficha de expediente en la memoria privada
+ * Guarda un escrito modelo en la memoria privada (solo admin)
  */
 router.post(
   '/memoria-estudio',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const { titulo, subtipo, contenido, fuero } = req.body;
-    if (!titulo || !titulo.trim()) {
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido no puede estar vacío.');
     }
 
@@ -165,6 +182,9 @@ router.get(
     if (!doc) {
       throw new ApiError(404, 'Documento no encontrado en OtelaxWisdom.');
     }
+    if (req.usuario.rol !== 'admin' && esFichaExpedientePrivada(doc)) {
+      throw new ApiError(403, 'No tiene permisos para acceder a fichas privadas de expedientes desde este visor.');
+    }
     res.json({
       ok: true,
       doc,
@@ -174,10 +194,11 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/docs
- * Crea un nuevo documento .md y actualiza el índice en memoria al instante
+ * Crea un nuevo documento .md y actualiza el índice en memoria al instante (solo admin)
  */
 router.post(
   '/docs',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const {
       titulo,
@@ -193,10 +214,10 @@ router.post(
       origen,
     } = req.body;
 
-    if (!titulo || !titulo.trim()) {
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título del documento es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del documento no puede estar vacío.');
     }
 
@@ -224,10 +245,11 @@ router.post(
 
 /**
  * PUT /api/otelaxwisdom/docs/:filename/aprobar
- * Aprueba un documento auto-aprendido
+ * Aprueba un documento auto-aprendido (solo admin — compuerta de validación humana)
  */
 router.put(
   '/docs/:filename(*)/aprobar',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
     const aprobado = aprobarDocumento(filename);
@@ -244,10 +266,11 @@ router.put(
 
 /**
  * PUT /api/otelaxwisdom/docs/:filename
- * Actualiza un documento .md existente y reindexa
+ * Actualiza un documento .md existente y reindexa (solo admin)
  */
 router.put(
   '/docs/:filename(*)',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
     const {
@@ -264,10 +287,10 @@ router.put(
       origen,
     } = req.body;
 
-    if (!titulo || !titulo.trim()) {
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título del documento es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del documento no puede estar vacío.');
     }
 
@@ -301,10 +324,11 @@ router.put(
 
 /**
  * DELETE /api/otelaxwisdom/docs/:filename
- * Elimina el archivo .md y reindexa
+ * Elimina el archivo .md y reindexa (solo admin)
  */
 router.delete(
   '/docs/:filename(*)',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
     const eliminado = eliminarDocumento(filename);

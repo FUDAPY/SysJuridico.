@@ -2,24 +2,35 @@ const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const Usuario = require('../models/Usuario');
 
-// GET /api/usuarios
+const ROLES_VALIDOS = ['admin', 'abogado', 'asistente'];
+
+// GET /api/usuarios (solo admin)
 const listarUsuarios = asyncHandler(async (req, res) => {
-  const usuarios = await Usuario.find().sort({ createdAt: -1 });
+  const usuarios = await Usuario.find().sort({ createdAt: -1 }).lean();
   res.json({ success: true, data: usuarios });
 });
 
-// POST /api/usuarios  (solo admin)
+// GET /api/usuarios/compartibles (usuarios autenticados: solo identidad mínima para compartir expedientes)
+const listarUsuariosCompartibles = asyncHandler(async (req, res) => {
+  const usuarios = await Usuario.find({ activo: true })
+    .select('_id nombre nombreCompleto email rol')
+    .sort({ nombre: 1 })
+    .lean();
+  res.json({ success: true, data: usuarios });
+});
+
+// POST /api/usuarios (solo admin)
 const crearUsuario = asyncHandler(async (req, res) => {
   const { nombre, email, password, rol } = req.body;
 
   if (!nombre || !email || !password) {
     throw new ApiError(400, 'Nombre, email y contraseña son obligatorios.');
   }
-  if (password.length < 6) {
+  if (typeof password !== 'string' || password.length < 6) {
     throw new ApiError(400, 'La contraseña debe tener al menos 6 caracteres.');
   }
-  if (rol && !['admin', 'abogado'].includes(rol)) {
-    throw new ApiError(400, 'El rol debe ser "admin" o "abogado".');
+  if (rol && !ROLES_VALIDOS.includes(rol)) {
+    throw new ApiError(400, 'El rol debe ser "admin", "abogado" o "asistente".');
   }
 
   const usuario = await Usuario.create({ nombre, email, password, rol: rol || 'abogado' });
@@ -29,17 +40,24 @@ const crearUsuario = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: usuarioSinPassword });
 });
 
-// PUT /api/usuarios/:id  (solo admin)
+// PUT /api/usuarios/:id (solo admin)
 const actualizarUsuario = asyncHandler(async (req, res) => {
   const { nombre, rol, activo, password } = req.body;
   const usuario = await Usuario.findById(req.params.id);
   if (!usuario) throw new ApiError(404, 'Usuario no encontrado.');
 
   if (nombre) usuario.nombre = nombre;
-  if (rol) usuario.rol = rol;
+  if (rol) {
+    if (!ROLES_VALIDOS.includes(rol)) {
+      throw new ApiError(400, 'El rol debe ser "admin", "abogado" o "asistente".');
+    }
+    usuario.rol = rol;
+  }
   if (typeof activo === 'boolean') usuario.activo = activo;
   if (password) {
-    if (password.length < 6) throw new ApiError(400, 'La contraseña debe tener al menos 6 caracteres.');
+    if (typeof password !== 'string' || password.length < 6) {
+      throw new ApiError(400, 'La contraseña debe tener al menos 6 caracteres.');
+    }
     usuario.password = password;
   }
 
@@ -59,4 +77,10 @@ const eliminarUsuario = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Usuario eliminado correctamente.' });
 });
 
-module.exports = { listarUsuarios, crearUsuario, actualizarUsuario, eliminarUsuario };
+module.exports = {
+  listarUsuarios,
+  listarUsuariosCompartibles,
+  crearUsuario,
+  actualizarUsuario,
+  eliminarUsuario,
+};

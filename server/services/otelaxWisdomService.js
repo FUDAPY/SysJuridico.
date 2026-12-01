@@ -725,7 +725,17 @@ function guardarEstiloForense(nuevoContenido) {
 /**
  * RAG Inteligente sobre el acervo curado de OtelaxWisdom con umbral de relevancia elevado
  */
-function buscarEnOtelaxWisdom(consulta, { maxDocs = 3, minScore = 25, fuero = null, tipo = null, visibilidad = null } = {}) {
+function buscarEnOtelaxWisdom(
+  consulta,
+  {
+    maxDocs = 3,
+    minScore = 25,
+    fuero = null,
+    tipo = null,
+    visibilidad = null,
+    incluirPendientes = false,
+  } = {}
+) {
   if (!indiceMemoria.length) {
     recargarIndice();
   }
@@ -771,7 +781,18 @@ function buscarEnOtelaxWisdom(consulta, { maxDocs = 3, minScore = 25, fuero = nu
     bigramas.push(`${todasLasPalabras[i]} ${todasLasPalabras[i + 1]}`);
   }
 
-  let poolDocs = indiceMemoria;
+  // Aislamiento estricto:
+  // 1) Nunca exponer fichas privadas de expedientes en búsquedas globales (evita fuga entre abogados).
+  // 2) Exigir validación humana (estado_revision === 'APROBADO') salvo solicitud administrativa explícita.
+  let poolDocs = indiceMemoria.filter((d) => {
+    const esFichaExpediente =
+      d.subtipo === 'FICHA_EXPEDIENTE' ||
+      String(d.relPath || '').startsWith('memoria-estudio/expedientes/');
+    if (esFichaExpediente) return false;
+    if (!incluirPendientes && d.estado_revision !== 'APROBADO') return false;
+    return true;
+  });
+
   if (visibilidad) poolDocs = poolDocs.filter((d) => d.visibilidad === visibilidad);
   if (fuero && fuero !== 'TODOS') poolDocs = poolDocs.filter((d) => d.fuero === fuero);
   if (tipo && tipo !== 'TODOS') poolDocs = poolDocs.filter((d) => d.tipo === tipo);

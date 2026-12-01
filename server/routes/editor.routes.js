@@ -9,16 +9,20 @@
 const express = require('express');
 const router = express.Router();
 const editorService = require('../services/editorService');
-const Expediente = require('../models/Expediente');
 const Usuario = require('../models/Usuario');
 const { protect } = require('../middleware/auth');
+const { obtenerExpedienteAutorizado } = require('../services/accessControlService');
+const { verificarDisponibilidadTokens } = require('../services/tokenAccountingService');
 
-// Exportación nativa a .docx
-router.post('/export-docx', async (req, res, next) => {
+// Exportación nativa a .docx (requiere autenticación)
+router.post('/export-docx', protect, async (req, res, next) => {
   try {
     const { titulo, html, caratula } = req.body;
-    if (!html) {
+    if (!html || typeof html !== 'string') {
       return res.status(400).json({ error: 'Contenido HTML requerido para exportar a .docx' });
+    }
+    if (html.length > 2 * 1024 * 1024) {
+      return res.status(413).json({ error: 'El documento excede el límite permitido para exportación.' });
     }
 
     const bufferDocx = await editorService.generarDocxForense({
@@ -50,24 +54,36 @@ router.post('/razonamiento', protect, async (req, res, next) => {
       return res.status(400).json({ ok: false, error: 'Instrucción o texto requerido para procesar con IA.' });
     }
 
+    const usuario = req.usuario;
+    const checkTokens = await verificarDisponibilidadTokens({
+      usuarioId: usuario._id,
+      rol: usuario.rol || 'abogado',
+      tokensEstimados: 1500,
+    });
+    if (!checkTokens.permitido) {
+      return res.status(checkTokens.status || 429).json({
+        ok: false,
+        success: false,
+        codigo: checkTokens.codigo,
+        error: checkTokens.mensaje,
+      });
+    }
+
     let contextoCausa = {};
     if (expedienteId && expedienteId !== 'sin_vincular' && expedienteId !== 'null' && String(expedienteId).trim() !== '') {
-      const exp = await Expediente.findById(expedienteId);
-      if (exp) {
-        contextoCausa = {
-          caratula: exp.caratula,
-          numero: exp.numero,
-          ano: exp.ano,
-          juzgado: exp.juzgado,
-          turno: exp.turno,
-          juezNombre: exp.juezNombre,
-          juezGenero: exp.juezGenero,
-        };
-      }
+      const exp = await obtenerExpedienteAutorizado(expedienteId, usuario);
+      contextoCausa = {
+        caratula: exp.caratula,
+        numero: exp.numero,
+        ano: exp.ano,
+        juzgado: exp.juzgado,
+        turno: exp.turno,
+        juezNombre: exp.juezNombre,
+        juezGenero: exp.juezGenero,
+      };
     }
 
     // Datos del abogado en sesión (omitiendo matrículas placeholder de prueba)
-    const usuario = req.usuario || (await Usuario.findById(req.usuario?._id || req.usuario?.id));
     const rawMatricula = usuario?.matriculaCSJ || '';
     const limpiaMatricula = String(rawMatricula).replace(/[\s\.\-_]/g, '').trim();
     const esPlaceholder = !limpiaMatricula ||
@@ -89,6 +105,7 @@ router.post('/razonamiento', protect, async (req, res, next) => {
       contextoCausa,
       usuarioForense,
       usuarioId: usuario?._id || usuario?.id,
+      rol: usuario?.rol || 'abogado',
     });
 
     res.json({
@@ -97,6 +114,7 @@ router.post('/razonamiento', protect, async (req, res, next) => {
       datos: resultado,
     });
   } catch (err) {
+    if (err.statusCode) return next(err);
     console.error('[editor.routes] Error en /razonamiento:', err.message);
     res.status(502).json({
       ok: false,
@@ -109,10 +127,48 @@ router.post('/razonamiento', protect, async (req, res, next) => {
 // Análisis multimodal de PDF de expediente
 router.post('/analizar-pdf', protect, async (req, res, next) => {
   try {
-    const { textoExtraido, expedienteId } = req.body;
+    const { textoExtraido, expedienteId, bufferBase64, nombreArchivo } = req.body;
+
+    if (expedienteId && expedienteId !== 'sin_vincular' && expedienteId !== 'null') {
+      await obtenerExpedienteAutorizado(expedienteId, req.usuario);
+    }
+
+    const checkTokens = await verificarDisponibilidadTokens({
+      usuarioId: req.usuario._id,
+      rol: req.usuario.rol || 'abogado',
+      tokensEstimados: 1500,
+    });
+    if (!checkTokens.permitido) {
+      return res.status(checkTokens.status || 429).json({
+        success: false,
+        codigo: checkTokens.codigo,
+        message: checkTokens.mensaje,
+      });
+    }
+
+    let textoAnalizar = textoExtraido || '';
+    if (!textoAnalizar && bufferBase64) {
+      const { extraerTextoDeBuffer } = require('../services/documentProcessorService');
+      const buffer = Buffer.from(String(bufferBase64), 'base64');
+      if (buffer.length > 12 * 1024 * 1024) {
+        return res.status(400).json({ success: false, message: 'El archivo excede el máximo permitido de 12 MB.' });
+      }
+      const ext = await extraerTextoDeBuffer({
+        buffer,
+        tipo: 'application/pdf',
+        nombre: nombreArchivo || 'documento.pdf',
+      });
+      textoAnalizar = ext.texto || '';
+    }
+
+    if (!textoAnalizar || !textoAnalizar.trim()) {
+      return res.status(400).json({ success: false, message: 'Se requiere textoExtraido o bufferBase64 para analizar.' });
+    }
 
     const resultado = await editorService.analizarExpedientePDF({
-      textoExtraido,
+      textoExtraido: textoAnalizar,
+      usuarioId: req.usuario._id,
+      rol: req.usuario.rol || 'abogado',
     });
 
     res.json({
@@ -130,8 +186,12 @@ router.post('/guardar', protect, async (req, res, next) => {
     const { borradorId, expedienteId, titulo, contenidoHtml, contenidoTexto } = req.body;
     const BorradorEditor = require('../models/BorradorEditor');
     const DocumentoExpediente = require('../models/DocumentoExpediente');
-    const Expediente = require('../models/Expediente');
     const { actualizarRespaldoMdExpediente } = require('../services/memoriaRouterService');
+
+    let expAutorizado = null;
+    if (expedienteId && expedienteId !== 'sin_vincular' && expedienteId !== 'null') {
+      expAutorizado = await obtenerExpedienteAutorizado(expedienteId, req.usuario);
+    }
 
     let borrador = null;
     if (borradorId) {
@@ -156,12 +216,12 @@ router.post('/guardar', protect, async (req, res, next) => {
       borrador.titulo = tituloFinal;
       borrador.contenidoHtml = contenidoHtml || '';
       borrador.contenidoTexto = textoLimpio;
-      if (expedienteId) borrador.expediente = expedienteId;
+      if (expAutorizado) borrador.expediente = expAutorizado._id;
       await borrador.save();
     } else {
       borrador = await BorradorEditor.create({
         usuario: req.usuario._id,
-        expediente: expedienteId || null,
+        expediente: expAutorizado ? expAutorizado._id : null,
         titulo: tituloFinal,
         contenidoHtml: contenidoHtml || '',
         contenidoTexto: textoLimpio,
@@ -170,10 +230,10 @@ router.post('/guardar', protect, async (req, res, next) => {
       });
     }
 
-    // Si está vinculado a un expediente, registrar en DocumentoExpediente y cronología de la causa
+    // Si está vinculado a un expediente autorizado, registrar en DocumentoExpediente y cronología de la causa
     let documentoExpedienteId = null;
-    if (expedienteId) {
-      const exp = await Expediente.findById(expedienteId);
+    if (expAutorizado) {
+      const exp = expAutorizado;
       if (exp) {
         const bufferHtml = Buffer.from(contenidoHtml || '', 'utf8');
         const nombreArchivo = `${tituloFinal.replace(/[^a-zA-Z0-9_\-\s]/g, '')}_v${borrador.versionActual}.html`;
