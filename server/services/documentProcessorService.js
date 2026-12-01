@@ -1,4 +1,4 @@
-const pdfParse = require('pdf-parse');
+const { PDFParse } = require('pdf-parse');
 const { generarRespuestaIA } = require('./aiProviderService');
 const { extraerNormasDeTexto } = require('./agentMemoryService');
 
@@ -12,15 +12,17 @@ async function extraerTextoDeBuffer({ buffer, tipo = '', nombre = '' }) {
     return { texto: '', esEscaneado: false, paginas: 1 };
   }
 
-  const nombreLower = nombre.toLowerCase();
-  const tipoLower = tipo.toLowerCase();
+  const nombreLower = String(nombre || '').toLowerCase();
+  const tipoLower = String(tipo || '').toLowerCase();
 
-  // 1. Archivo PDF
+  // 1. Archivo PDF (pdf-parse v2 API: PDFParse)
   if (tipoLower.includes('pdf') || nombreLower.endsWith('.pdf')) {
+    let parser = null;
     try {
-      const data = await pdfParse(buffer);
-      const textoLimpio = (data.text || '').replace(/\s+/g, ' ').trim();
-      const paginas = data.numpages || 1;
+      parser = new PDFParse({ data: buffer });
+      const data = await parser.getText();
+      const textoLimpio = String(data?.text || '').replace(/\s+/g, ' ').trim();
+      const paginas = Number(data?.total) || (Array.isArray(data?.pages) ? data.pages.length : 1) || 1;
 
       // Si el texto es mínimo o vacío, es un PDF escaneado sin capa de texto seleccionable
       const esEscaneado = textoLimpio.length < 20;
@@ -35,7 +37,16 @@ async function extraerTextoDeBuffer({ buffer, tipo = '', nombre = '' }) {
       };
     } catch (err) {
       console.warn('[DocProcessor] Error extrayendo texto de PDF:', err.message);
-      return { texto: '[PDF sin capa de texto seleccionable — requiere OCR]', esEscaneado: true, paginas: 1 };
+      return {
+        texto: '[PDF sin capa de texto seleccionable — requiere OCR]',
+        esEscaneado: true,
+        paginas: 1,
+        errorExtraccion: err.message,
+      };
+    } finally {
+      if (parser && typeof parser.destroy === 'function') {
+        await parser.destroy().catch(() => {});
+      }
     }
   }
 
@@ -51,19 +62,23 @@ async function extraerTextoDeBuffer({ buffer, tipo = '', nombre = '' }) {
         paginas: 1,
       };
     } catch (err) {
-      console.warn('[DocProcessor] Error extrayendo texto de Word (.docx):', err.message);
-      const fallback = buffer.toString('utf8').slice(0, 3000).replace(/[^\x20-\x7E\xA0-\xFF\n]/g, ' ').trim();
-      return { texto: fallback || `[Documento Word: ${nombre}]`, esEscaneado: false, paginas: 1 };
+      console.warn('[DocProcessor] Error extrayendo texto de Word:', err.message);
+      return {
+        texto: `[Documento Word "${nombre}" en formato heredado o dañado: conviértalo a .docx o .pdf para lectura completa]`,
+        esEscaneado: false,
+        paginas: 1,
+        errorExtraccion: err.message,
+      };
     }
   }
 
   // 3. Imágenes (.png, .jpg, .jpeg, .webp) con OCR Tesseract en español
   if (tipoLower.includes('image') || /\.(png|jpe?g|webp|bmp|tiff?)$/i.test(nombreLower)) {
+    let worker = null;
     try {
       const { createWorker } = require('tesseract.js');
-      const worker = await createWorker('spa');
+      worker = await createWorker('spa');
       const ret = await worker.recognize(buffer);
-      await worker.terminate();
       const textoOcr = (ret.data?.text || '').replace(/\s+/g, ' ').trim();
       const esVacio = textoOcr.length < 10;
       return {
@@ -79,7 +94,12 @@ async function extraerTextoDeBuffer({ buffer, tipo = '', nombre = '' }) {
         texto: `[DOCUMENTO ESCANEADO: ${nombre}] Imagen judicial adjunta.`,
         esEscaneado: true,
         paginas: 1,
+        errorExtraccion: err.message,
       };
+    } finally {
+      if (worker && typeof worker.terminate === 'function') {
+        await worker.terminate().catch(() => {});
+      }
     }
   }
 

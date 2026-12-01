@@ -229,7 +229,16 @@ async function procesarConsultaMeta(pregunta) {
   };
 }
 
-async function procesarConsultaTecnica({ pregunta, usuarioId, expedienteId, clienteId, modo = 'MODO_CHAT', archivosAdjuntos = [] }) {
+async function procesarConsultaTecnica({
+  pregunta,
+  usuarioId,
+  usuarioRol = 'abogado',
+  expedienteId,
+  clienteId,
+  modo = 'MODO_CHAT',
+  archivosAdjuntos = [],
+  forzarWeb = false,
+}) {
   // 0. Búsqueda y Lectura Profunda de Expedientes, Memoria Persistente y Documentos PDF/Word/PNG
   let contextoExpedientes = null;
   try {
@@ -484,13 +493,14 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
     forzarWeb,
   });
 
-  // Guardar en caché normativa si fue exitosa y es normativa pura
+  // Guardar en caché normativa únicamente si hubo respaldo documental verificable y no es error
+  const fuentesCacheables = new Set(['otelaxwisdom', 'base_local', 'web_institucional_oficial']);
   if (
     esConsultaNormativaPura &&
     hashPregunta &&
     resultado.respuesta &&
-    resultado.fuente !== 'limite_tokens_excedido' &&
-    resultado.fuente !== 'temporalmente_no_disponible'
+    fuentesCacheables.has(resultado.fuente) &&
+    !resultado.bloqueado
   ) {
     NormativaCache.create({
       hashPregunta,
@@ -502,12 +512,32 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
     }).catch((errC) => console.debug('[LexPY Cache] Error guardando en caché:', errC.message));
   }
 
-  // Auto-aprendizaje para retroalimentar el RAG local (pendiente de validación humana).
-  if (resultado.respuesta && resultado.fuente && !resultado.bloqueado) {
+  // Auto-aprendizaje para retroalimentar cola de revisión (siempre pendiente de validación humana).
+  if (
+    resultado.respuesta &&
+    resultado.fuente &&
+    resultado.fuente !== 'temporalmente_no_disponible' &&
+    resultado.fuente !== 'limite_tokens_excedido' &&
+    !resultado.bloqueado
+  ) {
+    const mapaOrigen = {
+      base_local: 'local',
+      otelaxwisdom: 'local',
+      externo_csj: 'externo_csj',
+      externo_baselegal: 'externo_baselegal',
+      web_institucional_oficial: 'externo_baselegal',
+      web_en_vivo: 'ia_generativa',
+      ia_generativa: 'ia_generativa',
+      expedientes_y_documentos: 'local',
+      archivo_adjunto_chat: 'local',
+      memoria_agente: 'local',
+      documentos_expediente: 'local',
+    };
+    const origenValido = mapaOrigen[resultado.fuente] || 'ia_generativa';
     await AprendizajeSistema.create({
       pregunta,
       respuesta: resultado.respuesta,
-      origen: resultado.fuente === 'base_local' ? 'local' : resultado.fuente,
+      origen: origenValido,
       validado: false,
       tags: [],
     }).catch((err) => console.warn('[LexPY] No se pudo registrar el aprendizaje:', err.message));

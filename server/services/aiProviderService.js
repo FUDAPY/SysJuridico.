@@ -15,11 +15,24 @@ async function generarRespuestaIA({
   retornarDetalle = false,
   usuarioId = null,
   rol = 'abogado',
+  temperatura = 0.2,
+  maxTokens = null,
 }) {
   const envProvider = (process.env.LEXPY_AI_PROVIDER || '').toLowerCase().trim();
-  const rawBaseUrl = process.env.FREELMMAPI_BASE_URL || process.env.LEXPY_AI_BASE_URL;
-  const freeLlmApiKey = process.env.FREELMMAPI_API_KEY || process.env.LEXPY_AI_API_KEY || '';
-  const freeLlmModel = process.env.FREELMMAPI_MODEL || process.env.LEXPY_AI_MODEL || 'auto';
+  const rawBaseUrl =
+    process.env.FREELMMAPI_BASE_URL ||
+    process.env.FREELLMAPI_BASE_URL ||
+    process.env.LEXPY_AI_BASE_URL;
+  const freeLlmApiKey =
+    process.env.FREELMMAPI_API_KEY ||
+    process.env.FREELLMAPI_API_KEY ||
+    process.env.LEXPY_AI_API_KEY ||
+    '';
+  const freeLlmModel =
+    process.env.FREELMMAPI_MODEL ||
+    process.env.FREELLMAPI_MODEL ||
+    process.env.LEXPY_AI_MODEL ||
+    'auto';
   const geminiKey = process.env.GEMINI_API_KEY;
 
   let proveedor = envProvider;
@@ -76,13 +89,21 @@ async function generarRespuestaIA({
           { role: 'system', content: contenidoSistema },
           { role: 'user', content: promptCompleto },
         ],
-        temperature: 0.2,
+        temperature: typeof temperatura === 'number' ? temperatura : 0.2,
       };
+      if (Number.isFinite(Number(maxTokens)) && Number(maxTokens) > 0) {
+        payload.max_tokens = Number(maxTokens);
+      }
+
+      const timeoutMs = Number(process.env.FREELMMAPI_TIMEOUT_MS || process.env.FREELLMAPI_TIMEOUT_MS) || 60000;
+      const retryDelayMs = Number(process.env.FREELMMAPI_RETRY_DELAY_MS) >= 0 && process.env.FREELMMAPI_RETRY_DELAY_MS !== undefined
+        ? Number(process.env.FREELMMAPI_RETRY_DELAY_MS)
+        : 1500;
 
       try {
         const respuesta = await axios.post(endpointUrl, payload, {
           headers,
-          timeout: 90000,
+          timeout: timeoutMs,
         });
         textoResultado = respuesta.data?.choices?.[0]?.message?.content || null;
         const u = respuesta.data?.usage;
@@ -100,23 +121,29 @@ async function generarRespuestaIA({
         console.error(`[SysJuridico AI - FreeLLMAPI] Error HTTP ${status || error.code || 'UNKNOWN'}:`, JSON.stringify(errorData || error.message));
 
         const esErrorTransitorio =
+          status === 408 ||
           status === 429 ||
+          status === 500 ||
           status === 502 ||
           status === 503 ||
           status === 504 ||
+          error.code === 'ECONNABORTED' ||
           error.code === 'ECONNRESET' ||
+          error.code === 'ECONNREFUSED' ||
           error.code === 'ETIMEDOUT';
 
         if (esErrorTransitorio) {
-          console.warn(`[Techapyrã IA - FreeLLMAPI] Error transitorio (${status || error.code}). Reintentando tras 1.5s con model auto:fast...`);
-          await new Promise((resolve) => setTimeout(resolve, 1500));
+          console.warn(`[Techapyrã IA - FreeLLMAPI] Error transitorio (${status || error.code}). Reintentando tras ${retryDelayMs}ms con model auto:fast...`);
+          if (retryDelayMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+          }
           payload.model = 'auto:fast';
           modeloUsado = 'auto:fast';
 
           try {
             const respuestaReintento = await axios.post(endpointUrl, payload, {
               headers,
-              timeout: 90000,
+              timeout: timeoutMs,
             });
             textoResultado = respuestaReintento.data?.choices?.[0]?.message?.content || null;
             const u = respuestaReintento.data?.usage;
@@ -130,7 +157,7 @@ async function generarRespuestaIA({
             };
           } catch (reintentoError) {
             console.error('[Techapyrã IA - FreeLLMAPI] Falló reintento con auto:fast:', reintentoError.response?.data?.error?.message || reintentoError.message);
-            textoResultado = 'En este momento el servicio inteligente de Techapyrã IA se encuentra con alta demanda. Por favor, reintenta tu consulta en unos segundos.';
+            return null;
           }
         } else {
           throw error;
@@ -319,12 +346,16 @@ async function generarRespuestaIA({
 /**
  * Función compatible para módulos que esperan { texto, modeloUsado }
  */
-async function ejecutarInferencia({ prompt, system, temperatura, maxTokens, usuarioId }) {
+async function ejecutarInferencia({ prompt, contexto = null, system, temperatura, maxTokens, usuarioId, rol = 'abogado' }) {
   const detalle = await generarRespuestaIA({
     prompt,
+    contexto,
     system,
     retornarDetalle: true,
     usuarioId,
+    rol,
+    temperatura,
+    maxTokens,
   });
   return {
     texto: detalle?.texto || '',
