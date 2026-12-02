@@ -284,6 +284,15 @@ function fragmentarDocumentoJuridico(
   function volcarActual() {
     const cuerpo = actual.lineas.join('\n').trim();
     if (!cuerpo || cuerpo.length < 15) return;
+    // Evitar fragmentos "huérfanos" que solo contienen un encabezado sin cuerpo sustantivo
+    const lineasNoVacias = actual.lineas.map((l) => l.trim()).filter(Boolean);
+    if (
+      actual.esSeccionIntro &&
+      lineasNoVacias.length === 1 &&
+      (regexHeading.test(lineasNoVacias[0]) || regexJerarquia.test(lineasNoVacias[0]))
+    ) {
+      return;
+    }
     bloques.push({
       jerarquiaSeccion: actual.jerarquiaSeccion || construirJerarquia(),
       capitulo: actual.capitulo || jerarquia.capitulo || jerarquia.h3 || jerarquia.h2 || '',
