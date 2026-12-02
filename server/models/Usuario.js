@@ -46,8 +46,8 @@ const usuarioSchema = new mongoose.Schema(
       default: '',
     },
     csjCredentialsEncrypted: {
-      iv: { type: String, default: '' },
-      tag: { type: String, default: '' },
+      iv: { type: String, default: '', select: false },
+      tag: { type: String, default: '', select: false },
       encryptedData: { type: String, default: '', select: false },
       updatedAt: { type: Date, default: null },
     },

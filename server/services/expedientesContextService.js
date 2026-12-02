@@ -32,11 +32,17 @@ async function asegurarTextoDocumento(doc) {
   const tieneTexto = doc.textoExtraido && doc.textoExtraido.trim().length > 0;
   if (tieneTexto) return;
 
-  // Si no tiene texto pero tiene el Buffer de datos original, extraemos al vuelo
-  if (doc.datos && Buffer.isBuffer(doc.datos)) {
+  // Si no tiene texto, cargar el Buffer original bajo demanda (datos tiene select:false)
+  let bufferDatos = doc.datos;
+  if ((!bufferDatos || !Buffer.isBuffer(bufferDatos)) && doc._id) {
+    const docConDatos = await DocumentoExpediente.findById(doc._id).select('+datos').lean();
+    bufferDatos = docConDatos?.datos || null;
+  }
+
+  if (bufferDatos && Buffer.isBuffer(bufferDatos)) {
     try {
       const { texto, esEscaneado } = await extraerTextoDeBuffer({
-        buffer: doc.datos,
+        buffer: bufferDatos,
         tipo: doc.tipo || '',
         nombre: doc.nombre || 'documento.pdf',
       });

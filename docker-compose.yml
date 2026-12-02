@@ -19,6 +19,8 @@ services:
       LEXPY_APP_URL: ${LEXPY_APP_URL:-https://sysjuridico.local}
       LEXPY_CSJ_URL: ${LEXPY_CSJ_URL:-https://www.csj.gov.py}
       LEXPY_BASELEGAL_URL: ${LEXPY_BASELEGAL_URL:-https://www.baselegal.com.py}
+    volumes:
+      - app_data:/app/data
     depends_on:
       mongo:
         condition: service_healthy
@@ -31,7 +33,7 @@ services:
     image: mongo:7
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: sysjur
+      MONGO_INITDB_ROOT_USERNAME: sysjuridico
       MONGO_INITDB_ROOT_PASSWORD: sysjuridico_secret
       MONGO_INITDB_DATABASE: sysjuridico
     volumes:
@@ -49,3 +51,4 @@ services:
 
 volumes:
   mongo_data:
+  app_data:

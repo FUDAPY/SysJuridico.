@@ -26,4 +26,6 @@ const sesionChatSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+sesionChatSchema.index({ usuario: 1, updatedAt: -1 });
+
 module.exports = mongoose.model('SesionChat', sesionChatSchema, 'sesiones_chat');

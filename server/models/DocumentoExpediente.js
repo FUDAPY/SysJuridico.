@@ -12,7 +12,7 @@ const documentoSchema = new mongoose.Schema(
     nombre: { type: String, required: true, trim: true },
     tipo: { type: String, default: '' },
     tamano: { type: Number, default: 0 },
-    datos: { type: Buffer, required: true },
+    datos: { type: Buffer, required: true, select: false },
     subidoPor: { type: mongoose.Schema.Types.ObjectId, ref: 'Usuario', default: null },
 
     // ---- Campos de Inteligencia Documental & RAG ----
@@ -38,6 +38,7 @@ const documentoSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+documentoSchema.index({ expediente: 1, createdAt: -1 });
 documentoSchema.index({ nombre: 'text', textoExtraido: 'text', resumenIA: 'text' });
 
 module.exports = mongoose.model('DocumentoExpediente', documentoSchema, 'documentos_expedientes');

@@ -15,6 +15,20 @@ function errorHandler(err, req, res, next) {
     return res.status(400).json({ success: false, message: err.message });
   }
 
+  if (err.name === 'CastError') {
+    return res.status(400).json({
+      success: false,
+      message: `Identificador o formato inválido para el campo "${err.path || 'id'}".`,
+    });
+  }
+
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({
+      success: false,
+      message: 'El cuerpo JSON enviado está malformado.',
+    });
+  }
+
   if (err.code === 11000) {
     const field = Object.keys(err.keyValue || {})[0];
     return res.status(409).json({
