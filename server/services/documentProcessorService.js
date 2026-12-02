@@ -117,7 +117,13 @@ async function extraerTextoDeBuffer({ buffer, tipo = '', nombre = '' }) {
 /**
  * Analiza el documento con DeepSeek para generar un resumen ejecutivo forense y entidades.
  */
-async function analizarYResumirDocumento({ texto, nombre, caratulaExpediente = '' }) {
+async function analizarYResumirDocumento({
+  texto,
+  nombre,
+  caratulaExpediente = '',
+  usuarioId = null,
+  rol = 'abogado',
+}) {
   if (!texto || texto.trim().length < 30) {
     return {
       resumenIA: `Documento "${nombre}" adjunto a la causa.`,
@@ -128,6 +134,17 @@ async function analizarYResumirDocumento({ texto, nombre, caratulaExpediente = '
   const normas = extraerNormasDeTexto(texto);
 
   try {
+    if (usuarioId) {
+      const { verificarDisponibilidadTokens } = require('./tokenAccountingService');
+      const disp = await verificarDisponibilidadTokens(usuarioId, 600, rol);
+      if (!disp.permitido) {
+        return {
+          resumenIA: `Documento adjunto: ${nombre} (resumen IA omitido por límite de cuota).`,
+          entidadesClave: normas.slice(0, 8),
+        };
+      }
+    }
+
     const prompt =
       `Analiza el siguiente texto de un documento judicial paraguayo perteneciente a la causa: "${caratulaExpediente}".\n\n` +
       `NOMBRE DEL ARCHIVO: ${nombre}\n` +
@@ -141,6 +158,9 @@ async function analizarYResumirDocumento({ texto, nombre, caratulaExpediente = '
       prompt,
       contexto: null,
       system: 'Sos un analista jurídico forense paraguayo. Sé conciso y directo.',
+      usuarioId,
+      rol,
+      origen: 'documento_resumen',
     });
 
     const entidades = Array.from(new Set([...normas]));

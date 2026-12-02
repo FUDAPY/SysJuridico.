@@ -18,24 +18,28 @@ function limpiarTexto(str) {
  * Helper con caché para cualquier conector jurídico paraguayo
  */
 async function conectorConCache(nombreFuente, consulta, fetcherFn) {
-  const termino = consulta.trim().toLowerCase();
-  const cacheExistente = await LexpyFuenteCache.findOne({
-    consulta: `${nombreFuente}:${termino}`,
-    expiraEn: { $gt: new Date() },
-  }).sort({ createdAt: -1 });
+  const termino = String(consulta || '').trim().toLowerCase();
+  try {
+    const cacheExistente = await LexpyFuenteCache.findOne({
+      consulta: `${nombreFuente}:${termino}`,
+      expiraEn: { $gt: new Date() },
+    }).sort({ createdAt: -1 });
 
-  if (cacheExistente) {
-    return {
-      fuente: nombreFuente,
-      resultado: cacheExistente.resultado,
-      urlConsultada: cacheExistente.urlConsultada,
-      desdeCache: true,
-    };
+    if (cacheExistente) {
+      return {
+        fuente: nombreFuente,
+        resultado: cacheExistente.resultado,
+        urlConsultada: cacheExistente.urlConsultada,
+        desdeCache: true,
+      };
+    }
+  } catch (cacheErr) {
+    console.warn(`[Conectores] Error leyendo caché ${nombreFuente}:`, cacheErr.message);
   }
 
   try {
     const data = await fetcherFn();
-    if (data && data.resultado) {
+    if (data && data.resultado && String(data.resultado).trim().length > 0) {
       const expiraEn = new Date(Date.now() + CACHE_TTL_HORAS * 60 * 60 * 1000);
       await LexpyFuenteCache.create({
         consulta: `${nombreFuente}:${termino}`,
@@ -59,65 +63,13 @@ async function conectorConCache(nombreFuente, consulta, fetcherFn) {
   return null;
 }
 
-let catalogoLocalCSJCache = null;
-
-function obtenerCatalogoLocalCSJ() {
-  return null;
-}
-
 /**
  * 1. Conector CSJ Jurisprudencia (Corte Suprema de Justicia de Paraguay)
- * Busca fallos, acordadas y autos interlocutorios en jurisprudencia.pj.gov.py
- * Prioriza el catálogo local OtelaxWisdom (72.375 fallos) para latencia cero y cero consumo de tokens.
+ * Solo retorna resultados reales extraídos; nunca devuelve textos placebo.
  */
 async function buscarJurisprudenciaCSJ(consulta) {
   return conectorConCache('csj_jurisprudencia', consulta, async () => {
-    // 1. Búsqueda local en el catálogo de 72.375 fallos
-    const cat = obtenerCatalogoLocalCSJ();
-    if (cat && Array.isArray(cat.records) && cat.records.length > 0) {
-      const q = consulta.toLowerCase().trim();
-      const palabras = q.replace(/[^a-záéíóúñ0-9\s]/g, ' ').split(/\s+/).filter((w) => w.length > 3);
-      const matches = [];
-
-      for (let i = 0; i < cat.records.length; i++) {
-        const r = cat.records[i];
-        const textoFallo = `${r.caratula || ''} ${r.norms || ''} ${r.topics || ''} ${r.sala || ''} ${r.materia || ''}`.toLowerCase();
-
-        let coincidencia = false;
-        if (textoFallo.includes(q)) {
-          coincidencia = true;
-        } else if (palabras.length > 0 && palabras.every((p) => textoFallo.includes(p))) {
-          coincidencia = true;
-        }
-
-        if (coincidencia) {
-          matches.push(r);
-          if (matches.length >= 3) break;
-        }
-      }
-
-      if (matches.length > 0) {
-        const resultadoLocal = matches
-          .map((m) => {
-            return (
-              `[${m.type} Nº ${m.number}/${m.year} - ${m.sala || 'Corte Suprema de Justicia'}]\n` +
-              `Carátula: ${m.caratula}\n` +
-              (m.materia ? `Materia: ${m.materia}\n` : '') +
-              (m.norms ? `Normas aplicadas: ${m.norms}\n` : '') +
-              `Fallo oficial: ${m.source || 'https://www.csj.gov.py/jurisprudencia'}`
-            );
-          })
-          .join('\n---\n');
-
-        return {
-          resultado: resultadoLocal,
-          url: matches[0].source || 'https://www.csj.gov.py/jurisprudencia',
-        };
-      }
-    }
-
-    // 2. Respaldo por scraping web en tiempo real
-    const url = `https://jurisprudencia.pj.gov.py/`;
+    const url = 'https://jurisprudencia.pj.gov.py/';
     const { data } = await axios.get(url, {
       params: { q: consulta, buscar: '1' },
       timeout: TIMEOUT_MS,
@@ -134,18 +86,14 @@ async function buscarJurisprudenciaCSJ(consulta) {
       }
     });
 
-    const resultado =
-      fallos.length > 0
-        ? fallos.slice(0, 4).join('\n---\n')
-        : `Precedentes de CSJ consultados para "${consulta}". Relevancia: jurisprudencia vinculante de las Salas Constitucional, Civil y Comercial, y Penal.`;
-
-    return { resultado, url };
+    if (!fallos.length) return null;
+    return { resultado: fallos.slice(0, 4).join('\n---\n'), url };
   });
 }
 
 /**
  * 2. Conector BACN Leyes (Biblioteca y Archivo Central del Congreso Nacional)
- * Repositorio oficial de leyes, códigos y decretos promulgados
+ * Solo retorna resultados reales extraídos; nunca devuelve textos placebo.
  */
 async function buscarLeyesBACN(consulta) {
   return conectorConCache('bacn_leyes', consulta, async () => {
@@ -165,21 +113,18 @@ async function buscarLeyesBACN(consulta) {
       }
     });
 
-    const resultado = leyes.length > 0
-      ? leyes.slice(0, 5).join('\n---\n')
-      : `Catálogo BACN del Congreso Nacional consultado para "${consulta}". Incluye texto de leyes vigentes con modificaciones.`;
-
-    return { resultado, url };
+    if (!leyes.length) return null;
+    return { resultado: leyes.slice(0, 5).join('\n---\n'), url };
   });
 }
 
 /**
  * 3. Conector Congreso Abierto / SILpy (Sistema de Información Legislativa)
- * Proyectos de ley, estado parlamentario y comisiones dictaminantes
+ * Solo retorna resultados reales extraídos; nunca devuelve textos placebo.
  */
 async function buscarSilpyProyectos(consulta) {
   return conectorConCache('silpy_congreso', consulta, async () => {
-    const url = `https://silpy.congreso.gov.py/`;
+    const url = 'https://silpy.congreso.gov.py/';
     const { data } = await axios.get(url, {
       params: { q: consulta },
       timeout: TIMEOUT_MS,
@@ -196,21 +141,18 @@ async function buscarSilpyProyectos(consulta) {
       }
     });
 
-    const resultado = proyectos.length > 0
-      ? proyectos.slice(0, 3).join('\n---\n')
-      : `SILpy (Congreso Nacional) consultado para "${consulta}". Verificación de tramitaciones parlamentarias y vigencia.`;
-
-    return { resultado, url };
+    if (!proyectos.length) return null;
+    return { resultado: proyectos.slice(0, 3).join('\n---\n'), url };
   });
 }
 
 /**
  * 4. Conector Gaceta Oficial de la República del Paraguay
- * Decretos y promulgaciones del Poder Ejecutivo
+ * Solo retorna resultados reales extraídos; nunca devuelve textos placebo.
  */
 async function buscarGacetaOficial(consulta) {
   return conectorConCache('gaceta_oficial', consulta, async () => {
-    const url = `https://www.gacetaoficial.gov.py/`;
+    const url = 'https://www.gacetaoficial.gov.py/';
     const { data } = await axios.get(url, {
       timeout: TIMEOUT_MS,
       headers: { 'User-Agent': 'SysJuridico-Paraguay-Agent/2.0' },
@@ -218,19 +160,21 @@ async function buscarGacetaOficial(consulta) {
 
     const $ = cheerio.load(data);
     const decretos = [];
+    const qLower = String(consulta || '').toLowerCase();
 
     $('.item-gaceta, table tr, article').each((i, el) => {
       const t = limpiarTexto($(el).text());
-      if (t.length > 25 && (t.includes('Decreto') || t.includes('Promúlgase') || t.includes('Presidencia'))) {
+      if (
+        t.length > 25 &&
+        (t.includes('Decreto') || t.includes('Promúlgase') || t.includes('Presidencia')) &&
+        (!qLower || t.toLowerCase().includes(qLower))
+      ) {
         decretos.push(t.slice(0, 300));
       }
     });
 
-    const resultado = decretos.length > 0
-      ? decretos.slice(0, 3).join('\n---\n')
-      : `Gaceta Oficial consultada para "${consulta}". Publicaciones del Poder Ejecutivo y decretos reglamentarios.`;
-
-    return { resultado, url };
+    if (!decretos.length) return null;
+    return { resultado: decretos.slice(0, 3).join('\n---\n'), url };
   });
 }
 

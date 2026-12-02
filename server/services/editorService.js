@@ -363,22 +363,15 @@ Responde estrictamente utilizando los siguientes delimitadores (NO uses formato 
     }
   }
 
-  const estrategia = metaJson?.estrategia || 'Escrito mejorado aplicando rigor procesal y técnica forense paraguaya.';
+  const estrategia = metaJson?.estrategia || 'Escrito procesado aplicando técnica forense paraguaya. Verifique todas las citas antes de presentar.';
   const basesNormativas = Array.isArray(metaJson?.basesNormativas) && metaJson.basesNormativas.length > 0
     ? metaJson.basesNormativas
-    : [
-        {
-          fuente: 'Legislación Paraguaya Vigente',
-          articulo: 'Normativa aplicable',
-          procedencia: '[OTELAXWISDOM LOCAL]',
-          resumen: 'Fundamentación adecuada a derecho positivo.',
-        },
-      ];
+    : [];
   const checklistRiesgos = Array.isArray(metaJson?.checklistRiesgos) && metaJson.checklistRiesgos.length > 0
     ? metaJson.checklistRiesgos
     : [
         'Verificar notificación procesal en plazo hábil.',
-        'Computar términos conforme a las reglas del CPC.',
+        'Contrastar toda cita normativa y jurisprudencial con su fuente oficial vigente.',
       ];
 
   return {
@@ -392,23 +385,25 @@ Responde estrictamente utilizando los siguientes delimitadores (NO uses formato 
 /**
  * Analiza un expediente en formato PDF o texto extraído
  */
-async function analizarExpedientePDF({ archivoId, rutaLocal, textoExtraido }) {
+async function analizarExpedientePDF({ archivoId, rutaLocal, textoExtraido, usuarioId = null, rol = 'abogado' }) {
   let contenido = textoExtraido || '';
 
   if (!contenido && rutaLocal && fs.existsSync(rutaLocal)) {
-    // Si hay archivo local y aún no se extrajo texto plano
     try {
-      contenido = fs.readFileSync(rutaLocal, 'utf8');
+      const { extraerTextoDeBuffer } = require('./documentProcessorService');
+      const buf = fs.readFileSync(rutaLocal);
+      const ext = await extraerTextoDeBuffer({ buffer: buf, nombre: path.basename(rutaLocal) });
+      contenido = ext.texto || '';
     } catch (_) {}
   }
 
   const promptAnalisis = `
-Eres Techapyrã IA con Gemini 2.5 Pro. Analiza el siguiente expediente judicial paraguayo:
+Eres Techapyrã IA. Analiza el siguiente expediente judicial paraguayo utilizando exclusivamente la información provista:
 
 CONTENIDO EXTRAÍDO DEL EXPEDIENTE:
 ${(contenido || 'Sin texto extraído').slice(0, 15000)}
 
-Extrae y resume:
+Extrae y resume (si algún dato no aparece en el texto, indica explícitamente "No consta en el documento"):
 1. Carátula, número de causa y juzgado/turno interviniente.
 2. Identidad del Juez/a y Actuario/a.
 3. Última providencia o resolución notificada.
@@ -420,6 +415,8 @@ Extrae y resume:
     prompt: promptAnalisis,
     temperatura: 0.2,
     maxTokens: 2000,
+    usuarioId,
+    rol,
   });
 
   return {

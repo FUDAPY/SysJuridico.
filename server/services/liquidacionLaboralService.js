@@ -4,10 +4,25 @@ function redondear(n) {
   return Math.round(n);
 }
 
-/** Parsea "YYYY-MM-DD" como fecha local (evita el corrimiento de UTC). */
+/** Parsea "YYYY-MM-DD" como fecha local (evita el corrimiento de UTC) con validación estricta. */
 function parseFechaLocal(s) {
-  const [y, m, d] = String(s).split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1);
+  if (!s) throw new Error('Fecha laboral obligatoria o inválida.');
+  const match = String(s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (!match) {
+    const parsed = new Date(s);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new Error(`Formato de fecha inválido: "${s}".`);
+    }
+    return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  const fecha = new Date(y, m - 1, d);
+  if (Number.isNaN(fecha.getTime()) || fecha.getFullYear() !== y || fecha.getMonth() !== m - 1 || fecha.getDate() !== d) {
+    throw new Error(`Fecha inválida: "${s}".`);
+  }
+  return fecha;
 }
 
 const fmtGs = (n) => new Intl.NumberFormat('es-PY').format(Math.round(n));
