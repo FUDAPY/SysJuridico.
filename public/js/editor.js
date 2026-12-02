@@ -1082,7 +1082,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.insertarJurisprudenciaCSJ = async function(id) {
     try {
       const res = await apiFetch('/obsidian/grafo');
-      const nodo = (res?.data?.nodos || []).find((n) => n.id === id);
+      const nodos = res?.nodos || res?.data?.nodos || [];
+      const nodo = nodos.find((n) => n.id === id);
       if (!nodo) return;
 
       const cita = `
@@ -1210,12 +1211,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         },
       });
 
-      if (resp?.data?.borradorId) {
-        borradorActualId = resp.data.borradorId;
+      const nuevoId = resp?.borradorId || resp?.data?.borradorId;
+      const nuevaVer = resp?.versionActual || resp?.data?.versionActual;
+      if (nuevoId) {
+        borradorActualId = nuevoId;
       }
-      if (resp?.data?.versionActual) {
+      if (nuevaVer) {
         const elVer = document.getElementById('statusVersionDoc');
-        if (elVer) elVer.textContent = `v${resp.data.versionActual} · Guardado`;
+        if (elVer) elVer.textContent = `v${nuevaVer} · Guardado`;
       }
       return resp;
     } catch (err) {
@@ -1270,11 +1273,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         },
       });
 
-      if (resp?.data?.borradorId) {
-        borradorActualId = resp.data.borradorId;
+      const nuevoId = resp?.borradorId || resp?.data?.borradorId;
+      const nuevaVer = resp?.versionActual || resp?.data?.versionActual || 1;
+      if (nuevoId) {
+        borradorActualId = nuevoId;
       }
 
-      alert(`¡Escrito judicial guardado con éxito en el expediente! (Versión v${resp?.data?.versionActual || 1})`);
+      alert(`¡Escrito judicial guardado con éxito en el expediente! (Versión v${nuevaVer})`);
       modalGuardarCaso?.classList.add('oculto');
     } catch (e) {
       alert('Error guardando en el expediente: ' + e.message);
@@ -1371,7 +1376,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.alternarMicrofonoCopilot = function() {
     const btn = document.getElementById('btnMicCopilot');
     const input = document.getElementById('copilotPrompt');
-    if (!window.voiceAssistant || !window.voiceAssistant.soportaReconocimiento()) {
+    if (!window.voiceAssistant || !window.voiceAssistant.estaSoportadoDictado()) {
       alert('Tu navegador no admite reconocimiento de voz por micrófono.');
       return;
     }
@@ -1380,16 +1385,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       dictandoCopilot = true;
       if (btn) btn.style.color = '#ef4444';
       window.voiceAssistant.iniciarDictado({
-        alRecibirTexto: (txt, esFinal) => {
-          if (input && esFinal) {
+        onResultado: (txt) => {
+          if (input && txt) {
             input.value = (input.value ? input.value + ' ' : '') + txt;
           }
         },
-        alTerminar: () => {
+        onFin: () => {
           dictandoCopilot = false;
           if (btn) btn.style.color = '#60a5fa';
         },
-        alError: () => {
+        onError: () => {
           dictandoCopilot = false;
           if (btn) btn.style.color = '#60a5fa';
         },
@@ -1401,23 +1406,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Lectura de Archivo PDF de Expediente
+  // Lectura de Archivo PDF / Documento de Expediente
   let textoPdfCargado = '';
+  let archivoPdfCargado = null;
   window.leerArchivoExpedienteLocal = function(input) {
     const file = input.files?.[0];
     if (!file) return;
+    if (file.size > 12 * 1024 * 1024) {
+      alert('El archivo supera el límite máximo de 12 MB.');
+      return;
+    }
+    const nombreLower = (file.name || '').toLowerCase();
+    const esTextoPlano = nombreLower.endsWith('.txt') || nombreLower.endsWith('.md') || file.type.startsWith('text/');
     const reader = new FileReader();
-    reader.onload = (e) => {
-      textoPdfCargado = e.target.result || '';
-      alert(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa con Gemini 2.5 Pro".`);
-    };
-    reader.readAsText(file);
+    if (esTextoPlano) {
+      reader.onload = (e) => {
+        textoPdfCargado = e.target.result || '';
+        archivoPdfCargado = null;
+        alert(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
+      };
+      reader.readAsText(file);
+    } else {
+      reader.onload = (e) => {
+        const dataUrl = String(e.target.result || '');
+        const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+        archivoPdfCargado = {
+          nombreArchivo: file.name,
+          tipoArchivo: file.type || 'application/pdf',
+          bufferBase64: base64,
+        };
+        textoPdfCargado = '';
+        alert(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   window.analizarExpedienteConGemini = async function() {
     const resDiv = document.getElementById('resultadoAnalisisPdf');
     const btn = document.getElementById('btnAnalizarPdfGemini');
-    if (!textoPdfCargado && !expedienteActivo) {
+    if (!textoPdfCargado && !archivoPdfCargado && !expedienteActivo) {
       alert('Por favor selecciona un archivo PDF o vincula un expediente.');
       return;
     }
@@ -1425,23 +1453,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       if (btn) {
         btn.disabled = true;
-        btn.textContent = '⚡ Analizando con Gemini 2.5 Pro...';
+        btn.textContent = '⚡ Analizando documento...';
       }
       if (resDiv) {
         resDiv.style.display = 'block';
-        resDiv.textContent = 'Procesando expediente judicial con Gemini 2.5 Pro...';
+        resDiv.textContent = 'Procesando expediente judicial...';
       }
 
-      const res = await apiFetch('/api/v1/editor/analizar-pdf', {
+      const payload = {
+        expedienteId: expedienteActivo?._id,
+      };
+      if (archivoPdfCargado) {
+        payload.bufferBase64 = archivoPdfCargado.bufferBase64;
+        payload.nombreArchivo = archivoPdfCargado.nombreArchivo;
+        payload.tipoArchivo = archivoPdfCargado.tipoArchivo;
+      } else {
+        payload.textoExtraido =
+          textoPdfCargado ||
+          `Expediente: ${expedienteActivo?.caratula}. Juzgado: ${expedienteActivo?.juzgado}. Última actuación: ${expedienteActivo?.ultimaActuacionTexto || ''}`;
+      }
+
+      const res = await apiFetch('/v1/editor/analizar-pdf', {
         method: 'POST',
-        body: {
-          textoExtraido: textoPdfCargado || `Expediente: ${expedienteActivo?.caratula}. Juzgado: ${expedienteActivo?.juzgado}. Última actuación: ${expedienteActivo?.ultimaActuacionTexto || ''}`,
-          expedienteId: expedienteActivo?._id,
-        },
+        body: payload,
       });
 
       if (resDiv) {
-        resDiv.textContent = res.datos?.analisis || 'Análisis completado sin observaciones.';
+        resDiv.textContent = res?.analisis || res?.datos?.analisis || res?.data?.analisis || 'Análisis completado sin observaciones.';
       }
     } catch (err) {
       if (resDiv) resDiv.textContent = `Error en análisis: ${err.message}`;
@@ -1473,11 +1511,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const fuenteUrl = urlParams.get('fuente');
-  if (fuenteUrl) {
-    if (selPromptRapido) selPromptRapido.value = 'fundamentar';
-    if (inputPromptAi) {
-      inputPromptAi.value = `Fundamentar jurídicamente aplicando la doctrina y jurisprudencia de: ${fuenteUrl}`;
-    }
+  if (fuenteUrl && promptInput) {
+    promptInput.value = `Fundamentar jurídicamente aplicando la doctrina y jurisprudencia de: ${fuenteUrl}`;
   }
 
   const insertarTipo = urlParams.get('insertar');
@@ -1490,7 +1525,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       p.style.fontStyle = 'italic';
       p.textContent = `[Transcripción Legal / OtelaxWisdom]:\n${artText}`;
       hoja.appendChild(p);
-      actualizarEstructuraOutline();
+      actualizarMetricas();
     }
   }
 
@@ -1514,88 +1549,87 @@ document.addEventListener('DOMContentLoaded', async () => {
       selectExpediente.dispatchEvent(new Event('change'));
     }
   }
-});
 
-// Funciones de gestión de versiones y restauración
-window.abrirModalVersiones = async function () {
-  const modal = document.getElementById('modalVersionesBorrador');
-  const lista = document.getElementById('listaVersionesEscrito');
-  if (!modal || !lista) return;
+  // Funciones de gestión de versiones y restauración (dentro del scope del editor)
+  window.abrirModalVersiones = async function () {
+    const modal = document.getElementById('modalVersionesBorrador');
+    const lista = document.getElementById('listaVersionesEscrito');
+    if (!modal || !lista) return;
 
-  modal.classList.remove('oculto');
-  lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--texto-muted);">Cargando historial de versiones...</div>';
+    modal.classList.remove('oculto');
+    lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--texto-muted);">Cargando historial de versiones...</div>';
 
-  if (!borradorActualId) {
-    lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--texto-muted);">Este escrito es nuevo y aún no tiene versiones previas archivadas. Escribe y guarda para comenzar a generar versiones.</div>';
-    return;
-  }
-
-  try {
-    const resp = await apiFetch(`/v1/editor/borradores/${borradorActualId}`);
-    const borrador = resp.data || resp;
-    const versiones = borrador.versiones || [];
-
-    if (!versiones.length) {
-      lista.innerHTML = `<div style="text-align:center; padding:20px; color:var(--texto-muted);">Versión actual: <strong>v${borrador.versionActual || 1}</strong>. Aún no se han guardado versiones previas.</div>`;
+    if (!borradorActualId) {
+      lista.innerHTML = '<div style="text-align:center; padding:20px; color:var(--texto-muted);">Este escrito es nuevo y aún no tiene versiones previas archivadas. Escribe y guarda para comenzar a generar versiones.</div>';
       return;
     }
 
-    // Ordenar de la más reciente a la más antigua
-    const ordenadas = [...versiones].reverse();
-    lista.innerHTML = ordenadas
-      .map(
-        (v) => `
-      <div style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <strong style="color:var(--azul-accent); font-size:0.9rem;">Versión v${v.version}</strong>
-          <div style="font-size:0.75rem; color:var(--texto-muted); margin-top:2px;">
-            ${new Date(v.fecha).toLocaleString('es-PY')} &bull; ${escapeHtml(v.autorNombre || 'Abogado')}
+    try {
+      const resp = await apiFetch(`/v1/editor/borradores/${borradorActualId}`);
+      const borrador = resp?.data || resp || {};
+      const versiones = borrador.versiones || [];
+
+      if (!versiones.length) {
+        lista.innerHTML = `<div style="text-align:center; padding:20px; color:var(--texto-muted);">Versión actual: <strong>v${borrador.versionActual || 1}</strong>. Aún no se han guardado versiones previas.</div>`;
+        return;
+      }
+
+      const ordenadas = [...versiones].reverse();
+      lista.innerHTML = ordenadas
+        .map(
+          (v) => `
+        <div style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:8px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong style="color:var(--azul-accent); font-size:0.9rem;">Versión v${v.version}</strong>
+            <div style="font-size:0.75rem; color:var(--texto-muted); margin-top:2px;">
+              ${new Date(v.fecha).toLocaleString('es-PY')} &bull; ${escapeHtml(v.autorNombre || 'Abogado')}
+            </div>
+            <div style="font-size:0.75rem; color:var(--texto); margin-top:2px;">
+              ${escapeHtml(v.titulo || 'Escrito')} &bull; ${(v.contenidoTexto || '').split(/\s+/).filter(Boolean).length} palabras
+            </div>
           </div>
-          <div style="font-size:0.75rem; color:var(--texto); margin-top:2px;">
-            ${escapeHtml(v.titulo || 'Escrito')} &bull; ${(v.contenidoTexto || '').split(/\s+/).filter(Boolean).length} palabras
-          </div>
-        </div>
-        <button class="boton btn-primario btn-sm" onclick="restaurarVersion(${v.version})">
-          Restaurar
-        </button>
-      </div>`
-      )
-      .join('');
-  } catch (err) {
-    lista.innerHTML = `<div style="text-align:center; padding:20px; color:var(--rojo);">Error al obtener historial: ${err.message}</div>`;
-  }
-};
-
-window.cerrarModalVersiones = function () {
-  document.getElementById('modalVersionesBorrador')?.classList.add('oculto');
-};
-
-window.restaurarVersion = async function (versionNum) {
-  if (!borradorActualId) return;
-  if (!confirm(`¿Deseas restaurar la versión v${versionNum}? La versión actual se guardará como nuevo resguardo.`)) return;
-
-  try {
-    const resp = await apiFetch(`/v1/editor/borradores/${borradorActualId}/restaurar/${versionNum}`, {
-      method: 'POST',
-    });
-    const datos = resp.data || resp;
-    if (datos.contenidoHtml && hoja) {
-      hoja.innerHTML = datos.contenidoHtml;
+          <button class="boton btn-primario btn-sm" onclick="restaurarVersion(${v.version})">
+            Restaurar
+          </button>
+        </div>`
+        )
+        .join('');
+    } catch (err) {
+      lista.innerHTML = `<div style="text-align:center; padding:20px; color:var(--rojo);">Error al obtener historial: ${escapeHtml(err.message)}</div>`;
     }
-    if (datos.titulo && tituloDocInput) {
-      tituloDocInput.value = datos.titulo;
+  };
+
+  window.cerrarModalVersiones = function () {
+    document.getElementById('modalVersionesBorrador')?.classList.add('oculto');
+  };
+
+  window.restaurarVersion = async function (versionNum) {
+    if (!borradorActualId) return;
+    if (!confirm(`¿Deseas restaurar la versión v${versionNum}? La versión actual se guardará como nuevo resguardo.`)) return;
+
+    try {
+      const resp = await apiFetch(`/v1/editor/borradores/${borradorActualId}/restaurar/${versionNum}`, {
+        method: 'POST',
+      });
+      const datos = resp?.data || resp || {};
+      if (datos.contenidoHtml && hoja) {
+        hoja.innerHTML = datos.contenidoHtml;
+      }
+      if (datos.titulo && tituloDocInput) {
+        tituloDocInput.value = datos.titulo;
+      }
+      const elVer = document.getElementById('statusVersionDoc');
+      if (elVer && datos.versionActual) {
+        elVer.textContent = `v${datos.versionActual} · Guardado`;
+      }
+      actualizarMetricas();
+      window.cerrarModalVersiones();
+      alert(`¡Versión v${versionNum} restaurada con éxito! (Ahora activa como v${datos.versionActual})`);
+    } catch (err) {
+      alert('Error al restaurar versión: ' + err.message);
     }
-    const elVer = document.getElementById('statusVersionDoc');
-    if (elVer && datos.versionActual) {
-      elVer.textContent = `v${datos.versionActual} · Guardado`;
-    }
-    actualizarMetricas();
-    cerrarModalVersiones();
-    alert(`¡Versión v${versionNum} restaurada con éxito! (Ahora activa como v${datos.versionActual})`);
-  } catch (err) {
-    alert('Error al restaurar versión: ' + err.message);
-  }
-};
+  };
+});
 
 // Control de paneles laterales (Drawer y Bottom Sheet) en dispositivos móviles (< 768px)
 window.alternarCopilotoMovil = function () {
