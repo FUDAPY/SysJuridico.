@@ -12,6 +12,7 @@
     "seed:admin": "node scripts/seed-admin.js",
     "seed:wisdom": "node scripts/seed-otelax-wisdom.js",
     "seed:mongo-wisdom": "node scripts/ingest-otelaxwisdom-to-mongo.js",
+    "ingest:otelax-hybrid": "node scripts/ingest-otelax-hybrid.js",
     "sync:legislacion": "node scripts/sync-legislacion-py.js"
   },
   "engines": {

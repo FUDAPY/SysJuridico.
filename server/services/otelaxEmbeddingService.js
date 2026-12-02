@@ -1,7 +1,7 @@
 const axios = require('axios');
 const { normalizarTexto } = require('./otelaxChunkerService');
 
-const DEFAULT_DIM = 256;
+const DEFAULT_DIM = 512;
 const MODELO_LOCAL = 'local_semantic_v1';
 
 // Red de conceptos y sinónimos jurídicos paraguayos para recuperación semántica real sin costos externos

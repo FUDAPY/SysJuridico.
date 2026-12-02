@@ -167,17 +167,19 @@ function recuperarLexico(intencion, fragmentosPermitidos, topK = 30) {
       }
     }
 
-    // Coincidencia exacta de artículo
+    // Coincidencia exacta de artículo (alta prioridad si además coincide temáticamente)
     let matchArticulo = false;
     if (artFragNorm && articulosBuscados.includes(artFragNorm)) {
       matchArticulo = true;
-      score += 5.0;
+      score += hitsTexto > 0 || matchNorma ? 18.0 : 8.0;
     }
 
     if (score > 0 && (hitsTexto > 0 || matchNorma || matchArticulo)) {
+      const coberturaTokens = tokens.length > 0 ? hitsTexto / tokens.length : 0;
       puntuados.push({
         frag: f,
         scoreLexico: Number(score.toFixed(4)),
+        coberturaTokens: Number(coberturaTokens.toFixed(4)),
         matchArticulo,
         matchNorma,
       });
@@ -218,6 +220,7 @@ function fusionarRRF(rankLexico, rankSemantico, { k = 60, pesoLexico = 0.55, pes
     mapa.set(id, {
       frag: item.frag,
       scoreLexico: item.scoreLexico,
+      coberturaTokens: item.coberturaTokens || 0,
       scoreSemantico: 0,
       rankLexico: idx + 1,
       rankSemantico: null,
@@ -239,6 +242,7 @@ function fusionarRRF(rankLexico, rankSemantico, { k = 60, pesoLexico = 0.55, pes
       mapa.set(id, {
         frag: item.frag,
         scoreLexico: 0,
+        coberturaTokens: 0,
         scoreSemantico: item.scoreSemantico,
         rankLexico: null,
         rankSemantico: idx + 1,
@@ -410,9 +414,43 @@ async function buscarHibrido(
   } else if (mongoose.connection.readyState === 1) {
     modoAlmacen = 'mongodb';
     const filtro = construirFiltroACL({ usuarioId, estudioId, rol, incluirPendientes, materia, tipoInstrumento });
-    const docsMongo = await OtelaxFragmento.find(filtro).limit(2500).lean();
-    // Segunda barrera ACL defensiva
-    fragmentosPermitidos = docsMongo.filter((f) =>
+    const mapaCandidatos = new Map();
+
+    // A. Recuperación léxica nativa MongoDB ($text) bajo ACL
+    try {
+      const porTexto = await OtelaxFragmento.find(
+        { ...filtro, $text: { $search: intencion.raw } },
+        { scoreText: { $meta: 'textScore' } }
+      )
+        .sort({ scoreText: { $meta: 'textScore' } })
+        .limit(250)
+        .lean();
+      for (const d of porTexto) mapaCandidatos.set(String(d._id), d);
+    } catch {
+      // Si el índice $text aún no existe en la colección, continuamos con los demás canales
+    }
+
+    // B. Coincidencia exacta por artículo solicitado bajo ACL
+    if (intencion.articulosBuscados.length > 0) {
+      const porArt = await OtelaxFragmento.find({
+        ...filtro,
+        articuloNumero: { $in: intencion.articulosBuscados },
+      })
+        .limit(150)
+        .lean();
+      for (const d of porArt) mapaCandidatos.set(String(d._id), d);
+    }
+
+    // C. Base vectorial bajo ACL (hasta 4000 fragmentos) para cobertura semántica aunque no compartan palabras exactas
+    if (mapaCandidatos.size < 4000) {
+      const restantes = await OtelaxFragmento.find(filtro).limit(4000 - mapaCandidatos.size).lean();
+      for (const d of restantes) {
+        if (!mapaCandidatos.has(String(d._id))) mapaCandidatos.set(String(d._id), d);
+      }
+    }
+
+    // Segunda barrera ACL defensiva antes de calcular similitud coseno
+    fragmentosPermitidos = Array.from(mapaCandidatos.values()).filter((f) =>
       cumpleACLFragmento(f, { usuarioId, estudioId, rol, incluirPendientes })
     );
   }
@@ -443,8 +481,10 @@ async function buscarHibrido(
 
   // Evaluar evidencia real: evitar devolver ruido cuando ningún candidato tiene respaldo real
   const filtrados = rerankeados.filter((c) => {
-    const tieneLexicoReal = c.scoreLexico >= 1.2 || c.matchArticulo || c.matchNorma;
-    const tieneSemanticoReal = c.scoreSemantico >= 0.30;
+    const tieneMatchExacto = c.matchArticulo || c.matchNorma;
+    const coberturaSuficiente = intencion.tokens.length < 3 || (c.coberturaTokens || 0) >= 0.34;
+    const tieneLexicoReal = (c.scoreLexico >= 1.2 && coberturaSuficiente) || tieneMatchExacto;
+    const tieneSemanticoReal = c.scoreSemantico >= 0.45;
     return c.scoreFinal >= umbralEvidencia && (tieneLexicoReal || tieneSemanticoReal);
   });
 

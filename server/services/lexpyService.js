@@ -6,7 +6,11 @@ const NormativaCache = require('../models/NormativaCache');
 const { buscarEnFuentesExternas } = require('./scraperService');
 const { generarRespuestaIA } = require('./aiProviderService');
 const { recuperarMemoriaContextual } = require('./agentMemoryService');
-const { buscarEnOtelaxWisdom, obtenerEstiloForense } = require('./otelaxWisdomService');
+const {
+  buscarEnOtelaxWisdom,
+  buscarHibridoOtelaxWisdom,
+  obtenerEstiloForense,
+} = require('./otelaxWisdomService');
 const { ejecutarFallbackInstitucional } = require('./institutionalWebFallback');
 const { buildTechapyraPrompt } = require('../config/techapyraSystemPrompt');
 const { buscarContextoExpedientesYPDFs } = require('./expedientesContextService');
@@ -262,16 +266,33 @@ async function procesarConsultaTecnica({
     textoArchivosAdjuntos = `\n\n=== ARCHIVOS ADJUNTOS AL MENSAJE ACTUAL ===\n${bloquesArchivos.join('\n\n---\n\n')}`;
   }
 
-  // 1. Búsqueda en OtelaxWisdom (documentos curados .md) con umbral minScore = 25
+  // 1. Búsqueda Híbrida en OtelaxWisdom (léxica + semántica + RRF + re-ranking jurídico + ACL)
   let docsOtelax = [];
   let esAltaRelevanciaOtelax = false;
   let maxScoreOtelax = 0;
+  let otelaxHibrido = null;
 
   try {
-    const resOtelax = await buscarEnOtelaxWisdom(pregunta, { maxDocs: 3, minScore: 25 });
-    docsOtelax = Array.isArray(resOtelax) ? resOtelax : (resOtelax?.resultados || []);
-    maxScoreOtelax = resOtelax?.maxScore || (docsOtelax[0] ? docsOtelax[0].score : 0);
-    esAltaRelevanciaOtelax = !!resOtelax?.esAltaRelevancia;
+    otelaxHibrido = await buscarHibridoOtelaxWisdom(pregunta, {
+      maxResultados: 3,
+      usuarioId,
+      rol: usuarioRol,
+    });
+    if (otelaxHibrido?.evidenciaSuficiente && Array.isArray(otelaxHibrido.resultados) && otelaxHibrido.resultados.length > 0) {
+      docsOtelax = otelaxHibrido.resultados.map((r) => ({
+        ...r,
+        tipo: r.tipoInstrumento,
+        fuero: r.materiaJuridica,
+        score: Math.round((r.scores?.final || 0) * 100),
+      }));
+      maxScoreOtelax = docsOtelax[0]?.score || 0;
+      esAltaRelevanciaOtelax = maxScoreOtelax >= 45;
+    } else {
+      const resOtelax = await buscarEnOtelaxWisdom(pregunta, { maxDocs: 3, minScore: 25 });
+      docsOtelax = Array.isArray(resOtelax) ? resOtelax : (resOtelax?.resultados || []);
+      maxScoreOtelax = resOtelax?.maxScore || (docsOtelax[0] ? docsOtelax[0].score : 0);
+      esAltaRelevanciaOtelax = !!resOtelax?.esAltaRelevancia;
+    }
   } catch (err) {
     console.warn('[LexPY] Error al buscar en OtelaxWisdom:', err.message);
   }
@@ -331,16 +352,37 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
     partesContexto.push(bloqueWeb);
   }
 
-  // Inyección de documentos OtelaxWisdom quirúrgica (máx 3 chunks, ~1100 caracteres por chunk)
+  // Inyección de documentos OtelaxWisdom estructurados (máx 3 chunks con trazabilidad completa)
   if (docsOtelax.length > 0) {
     docsOtelax.slice(0, 3).forEach((d) => {
       let fragmentos =
         d.fragmento ||
         (d.parrafosRelevantes && d.parrafosRelevantes.length ? d.parrafosRelevantes.join('\n\n') : '') ||
         (d.contenido || '');
-      if (fragmentos.length > 1100) fragmentos = fragmentos.slice(0, 1100) + '...';
-      partesContexto.push(`[DOCUMENTO OTELAXWISDOM: ${d.titulo} (${d.tipo})]\n${fragmentos}`);
+      if (fragmentos.length > 1300) fragmentos = fragmentos.slice(0, 1300) + '...';
+      const cabecera = d.citaTrazable
+        ? `[OTELAXWISDOM | ${d.citaTrazable}${d.urlProcedencia ? ` | URL: ${d.urlProcedencia}` : ''}]`
+        : `[DOCUMENTO OTELAXWISDOM: ${d.titulo} (${d.tipo})]`;
+      partesContexto.push(`${cabecera}\n${fragmentos}`);
     });
+
+    if (otelaxHibrido?.normasRelacionadas?.length) {
+      const relStr = otelaxHibrido.normasRelacionadas
+        .map((n) => `- ${n.titulo} (${n.numeroNorma || n.tipoInstrumento}) [Vigencia: ${n.estadoVigencia}]`)
+        .join('\n');
+      partesContexto.push(`[NORMAS RELACIONADAS DETECTADAS]\n${relStr}`);
+    }
+
+    if (otelaxHibrido?.advertenciasVigencia?.length) {
+      const advStr = otelaxHibrido.advertenciasVigencia
+        .map((a) => `- ${a.titulo} ${a.articulo}: ${a.nota}`)
+        .join('\n');
+      partesContexto.push(`[ADVERTENCIAS DE VIGENCIA — INFORMAR AL ABOGADO]\n${advStr}`);
+    }
+  } else if (otelaxHibrido && otelaxHibrido.evidenciaSuficiente === false && !fallbackWeb && !contextoExpedientes && totalLocal === 0) {
+    partesContexto.push(
+      `[AVISO DE EVIDENCIA INSUFICIENTE]\n${otelaxHibrido.motivoInsuficiencia}\nREGLA ESTRICTA: No completes artículos, no inventes jurisprudencia ni atribuyas texto a normas que no fueron recuperadas.`
+    );
   }
 
   // Inyección de Base Legal interna

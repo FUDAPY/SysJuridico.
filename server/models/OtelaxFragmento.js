@@ -75,7 +75,7 @@ const otelaxFragmentoSchema = new mongoose.Schema(
     // ---- Capa Vectorial (compatible MongoDB local y Atlas Vector Search) ----
     embedding: { type: [Number], default: [] },
     embeddingModel: { type: String, default: 'local_semantic_v1' },
-    embeddingDim: { type: Number, default: 256 },
+    embeddingDim: { type: Number, default: 512 },
   },
   { timestamps: true }
 );

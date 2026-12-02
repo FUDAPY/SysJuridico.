@@ -63,7 +63,7 @@ test('T3.1.2 OtelaxFragmento: incluye estructura jurídica, ACL replicada, embed
   assert.equal(frag.estadoVerificacion, 'PENDIENTE_REVISION');
   assert.equal(frag.estadoVigencia, 'NO_VERIFICADA');
   assert.equal(frag.esFichaExpediente, false);
-  assert.equal(frag.embeddingDim, 256);
+  assert.equal(frag.embeddingDim, 512);
 
   const indexes = OtelaxFragmento.schema.indexes();
   assert.ok(

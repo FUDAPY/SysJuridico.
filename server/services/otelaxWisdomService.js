@@ -918,6 +918,82 @@ function buscarEnOtelaxWisdom(
   };
 }
 
+let storeHibridoCache = null;
+let ultimaCargaHibrida = 0;
+
+async function obtenerStoreHibridoDesdeAcervo() {
+  if (indiceMemoria.length === 0) {
+    recargarIndice();
+  }
+  if (storeHibridoCache && ultimaCargaHibrida === ultimaCarga) {
+    return storeHibridoCache;
+  }
+
+  const { crearStoreMemoria, ingestarDocumentoOtelax } = require('./otelaxIngestionService');
+  const store = crearStoreMemoria();
+
+  for (const doc of indiceMemoria) {
+    // Regla estricta de seguridad: las fichas de expedientes jamás ingresan al índice global
+    const esFicha =
+      String(doc.subtipo || '').toUpperCase() === 'FICHA_EXPEDIENTE' ||
+      String(doc.relPath || '').includes('memoria-estudio/expedientes/');
+    if (esFicha) continue;
+
+    await ingestarDocumentoOtelax({
+      store,
+      claveCanon: doc.relPath,
+      contenido: doc.contenido,
+      relPath: doc.relPath,
+      metadata: {
+        titulo: doc.titulo,
+        tipo: doc.tipo,
+        fuero: doc.fuero,
+        numero_norma: doc.numero_norma,
+        fuente: doc.fuente,
+        url_fuente: doc.url_fuente,
+        vigencia: doc.vigencia,
+        actualizado: doc.actualizado,
+        visibilidad: doc.visibilidad,
+        subtipo: doc.subtipo,
+        origen: doc.origen,
+        estado_revision: doc.estado_revision,
+      },
+    }).catch(() => {});
+  }
+
+  storeHibridoCache = store;
+  ultimaCargaHibrida = ultimaCarga;
+  return store;
+}
+
+/**
+ * Búsqueda RAG Híbrida (léxica + semántica + RRF + re-ranking jurídico + normas relacionadas + ACL).
+ * Usa MongoDB (otelax_fragmentos) si está conectado y poblado; de lo contrario usa el índice híbrido
+ * generado desde el acervo curado local sin afectar colecciones existentes.
+ */
+async function buscarHibridoOtelaxWisdom(consulta, opciones = {}) {
+  const mongoose = require('mongoose');
+  const { buscarHibrido } = require('./otelaxHybridRagService');
+
+  let usarMongo = false;
+  if (!opciones.store && mongoose.connection.readyState === 1) {
+    try {
+      const OtelaxFragmento = require('../models/OtelaxFragmento');
+      const count = await OtelaxFragmento.estimatedDocumentCount();
+      usarMongo = count > 0;
+    } catch {
+      usarMongo = false;
+    }
+  }
+
+  if (usarMongo || opciones.store) {
+    return buscarHibrido(consulta, opciones);
+  }
+
+  const store = await obtenerStoreHibridoDesdeAcervo();
+  return buscarHibrido(consulta, { ...opciones, store });
+}
+
 module.exports = {
   TIPOS_VALIDOS,
   FUEROS_VALIDOS,
@@ -931,6 +1007,7 @@ module.exports = {
   obtenerEstiloForense,
   guardarEstiloForense,
   buscarEnOtelaxWisdom,
+  buscarHibridoOtelaxWisdom,
   calcularContentHash,
   normalizarTipo,
   normalizarFuero,
