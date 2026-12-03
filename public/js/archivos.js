@@ -19,8 +19,8 @@ function pintarTabla() {
             <td data-label="Fecha de registro">${formatoFecha(a.createdAt)}</td>
             <td data-label="Acciones">
               ${esAdmin
-                ? `<button class="btn-secundario" onclick='editarArchivo(${JSON.stringify(a)})'>Editar</button>
-                   <button class="btn-peligro" onclick="eliminarArchivo('${a._id}')">Eliminar</button>`
+                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarArchivo', a)}>Editar</button>
+                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarArchivo', a._id)}>Eliminar</button>`
                 : '—'}
             </td>
           </tr>`

@@ -16,8 +16,8 @@ async function cargarClientes(buscar = '') {
             <td>${c.direccion || '-'}</td>
             <td>
               ${esAdmin
-                ? `<button class="btn-secundario" onclick='editarCliente(${JSON.stringify(c)})'>Editar</button>
-                   <button class="btn-peligro" onclick="eliminarCliente('${c._id}')">Eliminar</button>`
+                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarCliente', c)}>Editar</button>
+                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarCliente', c._id)}>Eliminar</button>`
                 : '—'}
             </td>
           </tr>`

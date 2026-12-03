@@ -18,7 +18,7 @@ let ultimoResultado = null;
 function pintarIndicador() {
   document.getElementById('indicadorPasos').innerHTML = PASOS.map(
     (p) =>
-      `<div class="paso-boton ${p.n === pasoActual ? 'activo' : p.n < pasoActual ? 'completado' : ''}" onclick="irPaso(${p.n})">${p.n}. ${p.titulo}</div>`
+      `<div class="paso-boton ${p.n === pasoActual ? 'activo' : p.n < pasoActual ? 'completado' : ''}" ${atributosAccionDelegada('irPaso', p.n)}>${p.n}. ${p.titulo}</div>`
   ).join('');
 }
 
@@ -279,4 +279,3 @@ async function guardar() {
 
 cambiarTipoTrabajador();
 pintarIndicador();
-

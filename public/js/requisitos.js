@@ -20,8 +20,8 @@ function pintarTabla() {
             <td style="white-space:pre-line; font-size:.85rem; max-width:420px">${r.requisitos || '—'}</td>
             <td>
               ${esAdmin
-                ? `<button class="btn-secundario" onclick='editarRequisito(${JSON.stringify(r)})'>Editar</button>
-                   <button class="btn-peligro" onclick="eliminarRequisito('${r._id}')">Eliminar</button>`
+                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarRequisito', r)}>Editar</button>
+                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarRequisito', r._id)}>Eliminar</button>`
                 : '—'}
             </td>
           </tr>`

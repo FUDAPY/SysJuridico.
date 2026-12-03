@@ -75,9 +75,7 @@ function configurarAutocompletadoClientes() {
         <div 
           class="item-sugerencia-cliente" 
           style="padding:10px 14px; border-bottom:1px solid #334155; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:background 0.15s;"
-          onmouseover="this.style.background='#334155'"
-          onmouseout="this.style.background='transparent'"
-          onclick="seleccionarClienteCRM('${c._id}')"
+          ${atributosAccionDelegada('seleccionarClienteCRM', c._id)}
         >
           <div>
             <div style="font-weight:600; color:#fff; font-size:0.88rem;">${c.nombreCompleto}</div>
@@ -269,7 +267,7 @@ async function cargarExpedientes() {
     tabla.innerHTML = expedientes
       .map(
         (e) => `
-        <tr class="exp-fila-tarjeta" style="border-bottom:1px solid var(--borde); transition:background 0.2s;" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
+        <tr class="exp-fila-tarjeta" style="border-bottom:1px solid var(--borde); transition:background 0.2s;">
           <td class="exp-col-nro" data-label="Expediente" style="padding:16px 18px; font-weight:700; color:var(--azul-accent); font-size:0.9rem;">
             ${e.numero || 'S/N'}/${e.ano || '2026'}
           </td>
@@ -297,19 +295,19 @@ async function cargarExpedientes() {
           </td>
           <td class="exp-col-acciones" data-label="Acciones" style="padding:16px 18px; text-align:right;">
             <div class="exp-acciones-btns" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
-              <button class="boton btn-secundario btn-sm" onclick='verDetalleExpediente(${JSON.stringify(e)})' title="Ver detalles y documentación">
+              <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('verDetalleExpediente', e)} title="Ver detalles y documentación">
                 👁️ Ver
               </button>
-              <button class="boton btn-secundario btn-sm" onclick='abrirModalGestionPDF("${e._id}", "${(e.caratula || '').replace(/'/g, "\\'")}")' title="Subir y gestionar PDFs">
+              <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('abrirModalGestionPDF', e._id, e.caratula || '')} title="Subir y gestionar PDFs">
                 📎 PDFs / Docs
               </button>
               ${
                 esAdmin || (usuario && String(e.abogadoAsignado?._id || e.abogadoAsignado) === String(usuario._id || usuario.id))
-                  ? `<button class="boton btn-secundario btn-sm" onclick='abrirModalCompartir("${e._id}", "${(e.caratula || '').replace(/'/g, "\\'")}")' title="Compartir causa con abogados">🔗 Compartir</button>`
+                  ? `<button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('abrirModalCompartir', e._id, e.caratula || '')} title="Compartir causa con abogados">🔗 Compartir</button>`
                   : ''
               }
               ${Number(e.saldoPendiente) > 0 ? `<a href="/creditos.html" class="boton btn-primario btn-sm" title="Registrar cobranza">💰 Cobro</a>` : ''}
-              <button class="boton btn-sm" style="background:#dc2626; color:#fff; border:none; padding:5px 9px; border-radius:6px; cursor:pointer;" onclick="eliminarExpediente('${e._id}', '${(e.caratula || '').replace(/'/g, "\\'")}')" title="Eliminar expediente">
+              <button class="boton btn-sm" ${atributosAccionDelegada('eliminarExpediente', e._id, e.caratula || '')} style="background:#dc2626; color:#fff; border:none; padding:5px 9px; border-radius:6px; cursor:pointer;" title="Eliminar expediente">
                 🗑️ Eliminar
               </button>
             </div>
@@ -406,7 +404,7 @@ function verDetalleExpediente(expediente) {
               <td>${formatoGs(c.montoEsperado)}</td>
               <td>${formatoFecha(c.fechaVencimiento)}</td>
               <td>${badgeCuota(c)}</td>
-              <td><button class="btn-secundario" onclick='imprimirTicketCuota(${JSON.stringify(c)})'>🖨️ Comprobante</button></td>
+              <td><button class="btn-secundario" ${atributosAccionDelegada('imprimirTicketCuota', c)}>🖨️ Comprobante</button></td>
             </tr>`).join('')}
         </tbody>
       </table>`
@@ -664,8 +662,8 @@ async function cargarDocumentosExpediente(id) {
             (d) => `<div style="display:flex; align-items:center; gap:8px; padding:6px 8px; border:1px solid var(--borde); border-radius:8px; margin-bottom:6px; flex-wrap:wrap">
               <span style="font-size:1.1rem">${iconoDocumento(d.nombre)}</span>
               <span style="flex:1; min-width:120px"><strong>${d.nombre}</strong><br /><small style="color:var(--texto-suave)">${tamanoArchivo(d.tamano)} · ${formatoFecha(d.createdAt)}</small></span>
-              <button class="btn-secundario" style="padding:5px 8px;font-size:.75rem" onclick="descargarDocumentoExpediente('${d._id}')">⬇ Descargar</button>
-              ${esAdmin ? `<button class="btn-peligro" style="padding:5px 8px;font-size:.75rem" onclick="eliminarDocumentoExpediente('${d._id}')">🗑 Eliminar</button>` : ''}
+              <button class="btn-secundario" ${atributosAccionDelegada('descargarDocumentoExpediente', d._id)} style="padding:5px 8px;font-size:.75rem">⬇ Descargar</button>
+              ${esAdmin ? `<button class="btn-peligro" ${atributosAccionDelegada('eliminarDocumentoExpediente', d._id)} style="padding:5px 8px;font-size:.75rem">🗑 Eliminar</button>` : ''}
             </div>`
           )
           .join('')
@@ -785,10 +783,10 @@ async function cargarPDFsModal(expId) {
             ${d.resumenIA ? `<p style="margin:4px 0 0; font-size:0.75rem; color:var(--azul-primary); line-height:1.3">💡 ${d.resumenIA.slice(0, 160)}...</p>` : ''}
           </div>
           <div style="display:flex; gap:6px; align-items:center">
-            <button class="boton btn-secundario btn-sm" onclick="descargarDocumentoExpedienteDirecto('${expId}', '${d._id}', '${d.nombre.replace(/'/g, "\\'")}')">
+            <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('descargarDocumentoExpedienteDirecto', expId, d._id, d.nombre)}>
               ⬇ Descargar
             </button>
-            <button class="boton btn-sm" style="background:#dc2626; color:#fff; border:none; padding:5px 8px; border-radius:6px; cursor:pointer;" onclick="eliminarPDFModal('${expId}', '${d._id}')">
+            <button class="boton btn-sm" ${atributosAccionDelegada('eliminarPDFModal', expId, d._id)} style="background:#dc2626; color:#fff; border:none; padding:5px 8px; border-radius:6px; cursor:pointer;">
               🗑️
             </button>
           </div>
@@ -1047,7 +1045,7 @@ async function recargarListaUsuariosCompartidos(expedienteId) {
             <span style="font-weight:600; font-size:0.88rem; color:var(--texto);">${escapeHtml(nombre)}</span>
             <span style="font-size:0.78rem; color:var(--texto-muted); margin-left:4px;">${escapeHtml(email)}</span>
           </div>
-          <button class="boton btn-sm" style="background:#dc2626; color:#fff; border:none; padding:3px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;" onclick="ejecutarRevocarComparticion('${uId}')" title="Revocar acceso">
+          <button class="boton btn-sm" ${atributosAccionDelegada('ejecutarRevocarComparticion', uId)} style="background:#dc2626; color:#fff; border:none; padding:3px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer;" title="Revocar acceso">
             ✕ Quitar
           </button>
         </div>`;

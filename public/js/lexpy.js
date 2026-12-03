@@ -135,13 +135,13 @@ function agregarBurbuja(texto, esUsuario, fuente, metadatos) {
     const barraAcciones = document.createElement('div');
     barraAcciones.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px solid var(--borde);';
     barraAcciones.innerHTML = `
-      <button type="button" class="btn-chip" style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" onclick="copiarTextoRespuesta(this)" title="Copiar respuesta completa">
+      <button type="button" class="btn-chip" ${atributosAccionDelegada('copiarTextoRespuesta', elementoAccionDelegada())} style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" title="Copiar respuesta completa">
         📋 Copiar
       </button>
-      <button type="button" class="btn-chip" style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" onclick="enviarRespuestaAlEditor(this)" title="Abrir y continuar redactando en el Editor Judicial">
+      <button type="button" class="btn-chip" ${atributosAccionDelegada('enviarRespuestaAlEditor', elementoAccionDelegada())} style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" title="Abrir y continuar redactando en el Editor Judicial">
         ✍️ Enviar al Editor Judicial
       </button>
-      <button type="button" class="btn-chip" style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" onclick="guardarRespuestaEnCronologia(this)" title="Guardar informe en la memoria del expediente activo">
+      <button type="button" class="btn-chip" ${atributosAccionDelegada('guardarRespuestaEnCronologia', elementoAccionDelegada())} style="font-size:0.75rem; padding:3px 8px; cursor:pointer;" title="Guardar informe en la memoria del expediente activo">
         📌 Guardar en Cronología
       </button>
     `;
@@ -233,7 +233,7 @@ function renderChipsArchivos() {
       (a, idx) => `
     <div style="display:inline-flex; align-items:center; gap:6px; background:#EFF6FF; border:1px solid #BFDBFE; color:#1D4ED8; padding:3px 10px; border-radius:12px; font-size:0.78rem;">
       <span>📎 ${escaparHtml(a.nombre)}</span>
-      <button type="button" onclick="quitarArchivoAdjunto(${idx})" style="background:transparent; border:none; cursor:pointer; font-weight:bold; color:#DC2626;">&times;</button>
+      <button type="button" ${atributosAccionDelegada('quitarArchivoAdjunto', idx)} style="background:transparent; border:none; cursor:pointer; font-weight:bold; color:#DC2626;">&times;</button>
     </div>`
     )
     .join('');
@@ -459,4 +459,3 @@ cargarSelectExpedientesChat();
     }
   }
 })();
-
