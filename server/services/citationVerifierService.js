@@ -144,27 +144,90 @@ function removeUnsupportedCitationClaims(generatedText, verification) {
   const unsupported = new Set([...verification.unverified, ...verification.partiallyIncorrect].map((item) => normalizeText(item.raw)));
   if (!unsupported.size) return String(generatedText || '');
 
-  const paragraphs = String(generatedText || '').split(/(?<=[.!?])\s+/);
-  return paragraphs.filter((sentence) => {
-    const lower = normalizeText(sentence);
-    for (const unsupportedCitation of unsupported) {
-      if (unsupportedCitation && lower.includes(unsupportedCitation)) return false;
-    }
-    return true;
-  }).join(' ').trim();
+  const abbreviationPattern = /\b(?:arts?|incs?|ej|n|c(?:\s*\.\s*[cpnt]){1,2})\s*[.°º]?/gi;
+  const protectedDot = '\uE000';
+  const lines = String(generatedText || '').split('\n');
+
+  const cleanedLines = lines.map((line) => {
+    const numberedListPrefix = /^(\s*\d+)\.([ \t]+)/;
+    const lineWithProtectedNumber = line.replace(numberedListPrefix, (prefix) =>
+      prefix.replace('.', protectedDot)
+    );
+    const protectedLine = lineWithProtectedNumber.replace(abbreviationPattern, (abbreviation, offset) => {
+      const sentenceEndingPeriod = abbreviation.endsWith('.')
+        && /^\s+[A-ZÁÉÍÓÚÑ¿¡]/.test(line.slice(offset + abbreviation.length));
+      const protectedAbbreviation = sentenceEndingPeriod
+        ? `${abbreviation.slice(0, -1).replace(/\./g, protectedDot)}.`
+        : abbreviation.replace(/\./g, protectedDot);
+      return protectedAbbreviation;
+    });
+    const sentences = protectedLine.split(/(?<=[.!?])\s+/);
+    const kept = sentences.filter((sentence) => {
+      const lower = normalizeText(sentence.replaceAll(protectedDot, '.'));
+      for (const unsupportedCitation of unsupported) {
+        if (unsupportedCitation && lower.includes(unsupportedCitation)) return false;
+      }
+      return true;
+    });
+
+    const cleanedLine = kept.join(' ').replaceAll(protectedDot, '.');
+    return line.trim() && !cleanedLine.trim() ? null : cleanedLine;
+  });
+
+  return cleanedLines
+    .filter((line) => line !== null)
+    .map((line) => line
+      .replace(/\(\s*\)/g, '')
+      .replace(/\(\s*([,.;:])/g, '$1')
+      .replace(/([,;:])\s*\)/g, '$1')
+      .replace(/^\s*\)\s*/, '')
+      .replace(/\s+\(\s*$/, '')
+      .trimEnd())
+    .join('\n')
+    .trim();
+}
+
+function citationKey(citation) {
+  const raw = normalizeText(citation.raw)
+    .replace(/\b(ley|decreto|acordada)\s+(?:n|no|numero)\s+/g, '$1 ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const articles = [...new Set((citation.articles || []).map((article) => normalizeText(article)))].sort();
+  return `${raw}|${articles.join(',')}`;
 }
 
 function buildCitationAuditBlock(verification) {
   if (!verification.citations.length) return '\n\n**Control posterior de citas:** Sin citas jurídicas explícitas detectadas; no se declara procedencia verificable adicional.';
-  const lines = verification.citations.map((citation) => {
-    const found = verification.verified.find((item) => item.raw === citation.raw && item.articles.join(',') === citation.articles.join(','));
-    const bad = verification.partiallyIncorrect.find((item) => item.raw === citation.raw);
-    const missing = verification.unverified.find((item) => item.raw === citation.raw);
-    if (found) return `- ✅ ${citation.raw}${citation.articles.length ? `, artículo(s) ${citation.articles.join(', ')}` : ''}: respaldada por evidencia recuperada.`;
-    if (bad) return `- ⚠️ ${citation.raw}: parcialmente incorrecta; no confirmar como comprobada.`;
-    if (missing) return `- ❌ ${citation.raw}: no encontrada en la evidencia recuperada; no debe presentarse como comprobada.`;
-    return `- ⚪ ${citation.raw}: pendiente de verificación.`;
-  });
+
+  const statusByKey = new Map();
+  const rank = { VERIFICADA: 3, PARCIALMENTE_INCORRECTA: 2, NO_RESPALDADA: 1 };
+  for (const citation of verification.verified) {
+    statusByKey.set(citationKey(citation), { citation, status: 'VERIFICADA' });
+  }
+  for (const citation of verification.partiallyIncorrect) {
+    const key = citationKey(citation);
+    if ((rank[statusByKey.get(key)?.status] || 0) < rank.PARCIALMENTE_INCORRECTA) {
+      statusByKey.set(key, { citation, status: 'PARCIALMENTE_INCORRECTA' });
+    }
+  }
+  for (const citation of verification.unverified) {
+    const key = citationKey(citation);
+    if (!statusByKey.has(key)) statusByKey.set(key, { citation, status: 'NO_RESPALDADA' });
+  }
+
+  const verified = [...statusByKey.values()].filter((item) => item.status === 'VERIFICADA');
+  const partial = [...statusByKey.values()].filter((item) => item.status === 'PARCIALMENTE_INCORRECTA');
+  const unsupportedCount = [...statusByKey.values()].filter((item) => item.status === 'NO_RESPALDADA').length;
+  const lines = [
+    ...verified.map(({ citation }) =>
+      `- ✅ ${citation.raw}${citation.articles.length ? `, artículo(s) ${citation.articles.join(', ')}` : ''}: respaldada por evidencia recuperada.`
+    ),
+    ...partial.map(({ citation }) => `- ⚠️ ${citation.raw}: parcialmente incorrecta; no confirmar como comprobada.`),
+  ];
+  if (unsupportedCount) {
+    lines.push(`- Se omitieron ${unsupportedCount} cita(s) sin respaldo suficiente en la evidencia recuperada.`);
+  }
+  if (!lines.length) lines.push('- No se pudo verificar ninguna cita con la evidencia recuperada.');
   return `\n\n**Control posterior de citas:**\n${lines.join('\n')}`;
 }
 
