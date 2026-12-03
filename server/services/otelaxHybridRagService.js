@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const OtelaxFragmento = require('../models/OtelaxFragmento');
 const { normalizarTexto } = require('./otelaxChunkerService');
 const { generarEmbedding, similitudCoseno } = require('./otelaxEmbeddingService');
+const { expandirConsultaJuridica } = require('./legalQueryService');
 
 const STOPWORDS = new Set([
   'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas', 'de', 'del', 'al', 'a', 'en', 'y', 'o', 'u',
@@ -388,7 +389,8 @@ async function buscarHibrido(
   } = {}
 ) {
   const t0 = Date.now();
-  const intencion = extraerIntencionConsulta(consulta);
+  const consultaExpandida = expandirConsultaJuridica(consulta);
+  const intencion = extraerIntencionConsulta(consultaExpandida);
 
   if (!intencion.norm || intencion.norm.length < 2) {
     return {
@@ -474,7 +476,7 @@ async function buscarHibrido(
     };
   }
 
-  const { vector: embeddingConsulta } = await generarEmbedding(consulta, {
+  const { vector: embeddingConsulta } = await generarEmbedding(consultaExpandida, {
     forceLocal: embeddingLocalOnly,
   });
   const rankLexico = recuperarLexico(intencion, fragmentosPermitidos, 30);
@@ -600,6 +602,7 @@ module.exports = {
   construirFiltroACL,
   cumpleACLFragmento,
   extraerIntencionConsulta,
+  expandirConsultaJuridica,
   recuperarLexico,
   recuperarSemantico,
   fusionarRRF,

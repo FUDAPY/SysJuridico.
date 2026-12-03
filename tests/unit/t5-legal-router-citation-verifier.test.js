@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 
 const { classifyLegalTask, buildRouterRules } = require('../../server/services/legalTaskRouterService');
 const { extractCitations, verifyGeneratedCitations, removeUnsupportedCitationClaims, buildCitationAuditBlock } = require('../../server/services/citationVerifierService');
+const { expandirConsultaJuridica, esMismoSubtemaJuridico } = require('../../server/services/legalQueryService');
 
 test('T5.1 clasifica legislación, jurisprudencia y expedientes', () => {
   assert.equal(classifyLegalTask({ pregunta: '¿Está vigente la Ley 1183/1985?' }).task, 'LEGISLACION');
@@ -97,4 +98,54 @@ test('T5.12 integración con LexPY conserva trazabilidad y no expone caché priv
 
   const citations = extractCitations('Ley 1183/1985, artículo 2');
   assert.ok(citations.length >= 1);
+});
+
+test('T5.13 elimina citas no respaldadas completas sin mutilar abreviaturas ni formato', () => {
+  const text = [
+    'Introducción válida.',
+    '1. Numeración conservada.',
+    'La Ley 9999/2028, Arts. 86, 88 y concordantes (C.C.), establece esta regla.',
+    'Título conservado',
+    '- Según Arts. 5 y 6 del C.P.C., corresponde revisar el trámite.',
+    'Referencia: Art. 2, Arts. 5 y 6, N° 3 y Nº 4; C.C., C.P.C., C.N., Inc. 1, ej. demostrativo.',
+    '¿Se invocó el art. 134?',
+  ].join('\n');
+  const verification = verifyGeneratedCitations(text, []);
+  const cleaned = removeUnsupportedCitationClaims(text, verification);
+
+  assert.equal(cleaned, [
+    'Introducción válida.',
+    '1. Numeración conservada.',
+    'Título conservado',
+    '- Según Arts. 5 y 6 del C.P.C., corresponde revisar el trámite.',
+    'Referencia: Art. 2, Arts. 5 y 6, N° 3 y Nº 4; C.C., C.P.C., C.N., Inc. 1, ej. demostrativo.',
+    '¿Se invocó el art. 134?',
+  ].join('\n'));
+  assert.doesNotMatch(cleaned, /86, 88 y concordantes|\(\)|\)\s*$/);
+});
+
+test('T5.14 consolida variantes de una misma ley en el control posterior', () => {
+  const verification = {
+    citations: [{ raw: 'Ley 609/1995', articles: [] }],
+    verified: [{ raw: 'Ley Nº 609/1995', articles: [] }],
+    partiallyIncorrect: [],
+    unverified: [{ raw: 'LEY 609/1995', articles: [] }],
+  };
+  const audit = buildCitationAuditBlock(verification);
+
+  assert.equal((audit.match(/Ley Nº 609\/1995/g) || []).length, 1);
+  assert.doesNotMatch(audit, /Se omitieron/);
+  assert.doesNotMatch(audit, /⚠️|❌/);
+});
+
+test('T5.15 expande siglas legales para la consulta efectiva del RAG', () => {
+  const expanded = expandirConsultaJuridica('Aplicación del C.C. y del C.P.C. al caso');
+
+  assert.match(expanded, /Código Civil Paraguayo Ley 1183\/1985/);
+  assert.match(expanded, /Código Procesal Civil Paraguayo Ley 1337\/1988/);
+});
+
+test('T5.16 no recupera aprendizajes validados de subtemas distintos', () => {
+  assert.equal(esMismoSubtemaJuridico('problema de alquiler y acceso al departamento', 'caducidad de instancia por inactividad procesal'), false);
+  assert.equal(esMismoSubtemaJuridico('inquilino sin acceso a su departamento', 'obstrucción de acceso a departamento en condominio'), true);
 });

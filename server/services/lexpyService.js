@@ -11,6 +11,7 @@ const {
 const { ejecutarFallbackInstitucional } = require('./institutionalWebFallback');
 const { buildTechapyraPrompt } = require('../config/techapyraSystemPrompt');
 const { classifyLegalTask, buildRouterRules } = require('./legalTaskRouterService');
+const { esMismoSubtemaJuridico } = require('./legalQueryService');
 const { verifyGeneratedCitations, removeUnsupportedCitationClaims, buildCitationAuditBlock } = require('./citationVerifierService');
 const { buscarContextoExpedientesYPDFs } = require('./expedientesContextService');
 const {
@@ -113,12 +114,15 @@ async function buscarEnBaseLocal(consulta) {
 
   let aprendizajes = [];
   try {
-    aprendizajes = await AprendizajeSistema.find(
+    const resultados = await AprendizajeSistema.find(
       { $text: { $search: consulta }, validado: true },
       { score: { $meta: 'textScore' } }
     )
       .sort({ score: { $meta: 'textScore' } })
-      .limit(2);
+      .limit(20);
+    aprendizajes = resultados
+      .filter((aprendizaje) => esMismoSubtemaJuridico(consulta, aprendizaje.pregunta))
+      .slice(0, 2);
   } catch {
     aprendizajes = [];
   }
@@ -724,4 +728,3 @@ async function procesarAsistenteEditor({
 }
 
 module.exports = { procesarConsultaLexPY, procesarAsistenteEditor, buscarEnBaseLocal };
-
