@@ -3,7 +3,7 @@
 - **Fecha de consolidación:** 3 de diciembre de 2026
 - **Rama de trabajo:** `audit/sysjuridico-complete-review`
 - **Alcance:** consolidación de la auditoría inicial y de los informes de las Etapas 4 a 9, incluyendo correcciones y validaciones realizadas en esta rama.
-- **Estado del árbol de trabajo:** hay cambios sin commit de varias etapas. No se debe asumir que el contenido de esta rama está desplegado.
+- **Estado del árbol de trabajo:** los cambios están registrados en cuatro commits locales de la rama de auditoría; el árbol queda limpio. No se debe asumir que el contenido está desplegado.
 - **Producción:** no se desplegó ni se modificó durante los trabajos aquí reportados.
 
 > **Criterio de certeza:** “Verificado localmente” significa que se ejecutó una prueba o comprobación en este repositorio. No equivale a una prueba en Dokploy, staging o producción. Los reportes históricos se identifican como tales cuando su ejecución ocurrió antes de la corrida más reciente.
@@ -283,3 +283,11 @@ La rama cuenta con implementación y pruebas locales para las Etapas 4–9 y cor
 ### Estado final para el siguiente paso
 
 **Luz verde únicamente para continuar la revisión/preparación en esta rama. No está lista para merge ni para desplegar a producción.** La URL de GitHub indicada no pudo consultarse sin autenticación y devolvió “Repository not found”; el `origin` local además contiene un nombre con un punto extra. Se prepararon commits locales en la rama de auditoría, pero no se hizo merge ni push. Antes de completar ese paso, autenticar `gh`, confirmar el remoto correcto y actualizar la referencia local de `main`. Antes de staging real se requiere confirmar separación de recursos con el administrador, instalar/verificar `mongodump`, realizar backup de staging y cumplir las guardas de ingesta.
+
+Commits locales de implementación:
+
+1. `ecbe7c475` — `feat: integrate official legal sources and hybrid Otelax RAG`
+2. `8ed1fe731` — `feat: add local legal OCR and model-routed judicial editor`
+3. `817c466bb` — `feat: secure staging and complete mobile-first consolidation`
+
+El `main` local permaneció en `62c10a814`; no se pudo consultar ni actualizar el remoto.
