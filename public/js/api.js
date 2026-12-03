@@ -144,7 +144,10 @@ function renderBarraLateral(paginaActiva) {
   ];
 
   const contenedor = document.getElementById('barra-lateral');
-  if (!contenedor) return;
+  if (!contenedor) {
+    inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario);
+    return;
+  }
 
   const iniciales = (usuario.nombre || 'U')
     .split(' ')
@@ -405,26 +408,27 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
   const nav = document.createElement('nav');
   nav.className = 'bottom-nav-bar';
   nav.id = 'bottomNavBar';
+  nav.setAttribute('aria-label', 'Navegación principal');
   nav.innerHTML = `
-    <a href="/index.html" class="bottom-nav-item ${paginaActiva === 'resumen' ? 'activo' : ''}">
+    <a href="/index.html" class="bottom-nav-item ${paginaActiva === 'resumen' ? 'activo' : ''}" aria-label="Inicio" ${paginaActiva === 'resumen' ? 'aria-current="page"' : ''}>
       <span class="nav-icon">🏠</span>
       <span class="nav-label">Inicio</span>
     </a>
-    <a href="/expedientes.html" class="bottom-nav-item ${paginaActiva === 'expedientes' ? 'activo' : ''}">
-      <span class="nav-icon">📁</span>
-      <span class="nav-label">Causas</span>
-    </a>
-    <a href="/lexpy.html" class="bottom-nav-item ${paginaActiva === 'lexpy' ? 'activo' : ''}">
+    <a href="/lexpy.html" class="bottom-nav-item ${paginaActiva === 'lexpy' ? 'activo' : ''}" aria-label="Chat IA" ${paginaActiva === 'lexpy' ? 'aria-current="page"' : ''}>
       <span class="nav-icon">🤖</span>
-      <span class="nav-label">Techapyrã</span>
+      <span class="nav-label">Chat IA</span>
     </a>
-    <a href="/editor.html" class="bottom-nav-item ${paginaActiva === 'editor' ? 'activo' : ''}">
+    <a href="/editor.html" class="bottom-nav-item ${paginaActiva === 'editor' ? 'activo' : ''}" aria-label="Editor" ${paginaActiva === 'editor' ? 'aria-current="page"' : ''}>
       <span class="nav-icon">📝</span>
       <span class="nav-label">Editor</span>
     </a>
-    <button type="button" class="bottom-nav-item" onclick="alternarDrawerMenuMovil()" id="btnMenuDrawerMovil">
-      <span class="nav-icon">☰</span>
-      <span class="nav-label">Menú</span>
+    <a href="/expedientes.html" class="bottom-nav-item ${paginaActiva === 'expedientes' ? 'activo' : ''}" aria-label="Expedientes" ${paginaActiva === 'expedientes' ? 'aria-current="page"' : ''}>
+      <span class="nav-icon">📁</span>
+      <span class="nav-label">Expedientes</span>
+    </a>
+    <button type="button" class="bottom-nav-item ${['resumen', 'lexpy', 'editor', 'expedientes'].includes(paginaActiva) ? '' : 'activo'}" id="btnMenuDrawerMovil" aria-haspopup="dialog" aria-controls="drawerMovilOverlay" aria-expanded="false">
+      <span class="nav-icon" aria-hidden="true">☰</span>
+      <span class="nav-label">Más</span>
     </button>
   `;
   document.body.appendChild(nav);
@@ -434,9 +438,8 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
     const drawer = document.createElement('div');
     drawer.className = 'drawer-movil-overlay';
     drawer.id = 'drawerMovilOverlay';
-    drawer.onclick = (e) => {
-      if (e.target === drawer) alternarDrawerMenuMovil();
-    };
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.inert = true;
 
     const todosEnlaces = [];
     grupos.forEach((g) => {
@@ -448,16 +451,17 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
     });
 
     drawer.innerHTML = `
-      <div class="drawer-movil-sheet">
+      <section class="drawer-movil-sheet" role="dialog" aria-modal="true" aria-labelledby="drawerMovilTitulo" tabindex="-1">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--borde); padding-bottom:12px; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:10px;">
             <div class="user-avatar" style="width:36px; height:36px; font-size:0.9rem;">${(usuario.nombre || 'U').slice(0, 2).toUpperCase()}</div>
             <div>
+              <strong id="drawerMovilTitulo" style="display:block; font-size:0.95rem; color:var(--texto);">Más opciones</strong>
               <strong style="display:block; font-size:0.9rem; color:var(--texto);">${escapeHtml(usuario.nombre)}</strong>
               <small style="color:var(--dorado); font-weight:700; text-transform:uppercase;">${usuario.rol}</small>
             </div>
           </div>
-          <button onclick="alternarDrawerMenuMovil()" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:50%; width:32px; height:32px; font-size:1.1rem; cursor:pointer; color:var(--texto-muted);">&times;</button>
+          <button type="button" class="btn-cerrar-drawer-movil" aria-label="Cerrar menú" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:50%; width:44px; height:44px; font-size:1.1rem; cursor:pointer; color:var(--texto-muted);">&times;</button>
         </div>
 
         <div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-subtle); border:1px solid var(--borde); border-radius:10px;">
@@ -475,7 +479,7 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
           ${todosEnlaces
             .map(
               (e) => `
-            <a href="${e.href}" class="drawer-link ${e.id === paginaActiva ? 'activo' : ''}">
+            <a href="${e.href}" class="drawer-link ${e.id === paginaActiva ? 'activo' : ''}" ${e.id === paginaActiva ? 'aria-current="page"' : ''}>
               <span style="font-size:1.25rem;">${e.icono}</span>
               <span>${e.texto}</span>
             </a>`
@@ -483,19 +487,61 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
             .join('')}
         </div>
 
-        <button onclick="cerrarSesion()" class="boton w-full" style="background:var(--rojo-bg); color:var(--rojo-texto); border:1px solid #FECACA; font-weight:600; padding:10px; border-radius:10px; margin-top:8px;">
+        <button type="button" class="btn-cerrar-sesion-movil boton w-full" style="background:var(--rojo-bg); color:var(--rojo-texto); border:1px solid #FECACA; font-weight:600; padding:10px; border-radius:10px; margin-top:8px; min-height:44px;">
           🚪 Cerrar sesión
         </button>
-      </div>
+      </section>
     `;
     document.body.appendChild(drawer);
+
+    drawer.addEventListener('click', (event) => {
+      if (event.target === drawer) alternarDrawerMenuMovil(false);
+    });
+    drawer.querySelector('.btn-cerrar-drawer-movil').addEventListener('click', () => alternarDrawerMenuMovil(false));
+    drawer.querySelector('.btn-cerrar-sesion-movil').addEventListener('click', cerrarSesion);
+    drawer.querySelectorAll('.drawer-link').forEach((link) => {
+      link.addEventListener('click', () => alternarDrawerMenuMovil(false));
+    });
+    drawer.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        alternarDrawerMenuMovil(false);
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusables = [...drawer.querySelectorAll('a[href], button:not([disabled])')];
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
   }
+
+  document.getElementById('btnMenuDrawerMovil').addEventListener('click', () => alternarDrawerMenuMovil());
 }
 
-function alternarDrawerMenuMovil() {
+function alternarDrawerMenuMovil(forceOpen) {
   const drawer = document.getElementById('drawerMovilOverlay');
-  if (drawer) {
-    drawer.classList.toggle('abierto');
+  if (!drawer) return;
+
+  const isOpen = typeof forceOpen === 'boolean' ? forceOpen : !drawer.classList.contains('abierto');
+  const trigger = document.getElementById('btnMenuDrawerMovil');
+  drawer.classList.toggle('abierto', isOpen);
+  drawer.setAttribute('aria-hidden', String(!isOpen));
+  drawer.inert = !isOpen;
+  document.body.classList.toggle('drawer-movil-abierto', isOpen);
+  if (trigger) trigger.setAttribute('aria-expanded', String(isOpen));
+
+  if (isOpen) {
+    drawer.querySelector('.btn-cerrar-drawer-movil')?.focus();
+  } else {
+    trigger?.focus();
   }
 }
 
@@ -581,5 +627,3 @@ document.addEventListener('DOMContentLoaded', () => {
     verificarPerfilForenseObligatorio();
   }, 100);
 });
-
-

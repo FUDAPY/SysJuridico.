@@ -737,11 +737,116 @@
       .hoja-pagina-lo::before, .hoja-pagina-lo::after, .lo-corner-bl, .lo-corner-br, .lo-guide-box {
         display: none !important;
       }
+    }
+
     @media (max-width: 768px) {
+      html, body.app-body {
+        height: 100dvh !important;
+        overflow: hidden !important;
+      }
+      .editor-layout {
+        height: calc(100dvh - (60px + env(safe-area-inset-bottom, 0px))) !important;
+        min-height: 0 !important;
+      }
+      .lo-header-wrapper {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 8px 10px;
+      }
+      .lo-header-left {
+        flex: 1 1 100%;
+        min-width: 0;
+        align-items: flex-start;
+      }
+      .lo-header-info,
+      .lo-header-title-row {
+        min-width: 0;
+        width: 100%;
+      }
+      .lo-title-input {
+        min-width: 0;
+        width: 100%;
+        font-size: 16px;
+      }
+      #badgeExpediente {
+        display: none;
+      }
+      .lo-header-wrapper > div:last-child {
+        display: flex !important;
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px !important;
+      }
+      .lo-header-wrapper > div:last-child .header-action-btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+        justify-content: center;
+        padding: 8px 10px;
+      }
+      .lo-header-left > .header-action-btn {
+        flex: 0 0 44px;
+        width: 44px !important;
+        height: 44px !important;
+      }
+      .docs-toolbar {
+        width: calc(100% - 16px);
+        height: 50px;
+        max-width: calc(100% - 16px);
+        margin: 4px 8px 8px;
+        padding: 3px 6px;
+        gap: 4px;
+        border-radius: 12px;
+        touch-action: pan-x;
+        -webkit-overflow-scrolling: touch;
+      }
+      .docs-toolbar .lo-btn {
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        border: 1px solid #D7DFEA;
+        background: #FFFFFF;
+      }
+      .docs-toolbar .lo-font-size-input {
+        min-width: 44px !important;
+        height: 44px !important;
+        font-size: 16px !important;
+      }
+      .docs-toolbar select,
+      .docs-toolbar .lo-select {
+        height: 44px;
+        min-height: 44px;
+        font-size: 16px !important;
+        background-color: #FFFFFF !important;
+        border: 1px solid #D7DFEA;
+      }
+      .docs-toolbar .lo-sep {
+        margin: 0 3px;
+      }
       .editor-body {
-        height: calc(100vh - 100px) !important;
+        flex: 1 1 auto;
+        min-height: 0;
+        height: auto !important;
+      }
+      .lo-canvas-scroller {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: hidden !important;
+        padding: 8px !important;
+      }
+      .lo-document-container,
+      .hoja-pagina-lo {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .editor-body {
         position: relative !important;
         overflow: hidden !important;
+      }
+      input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+      select,
+      textarea {
+        font-size: 16px !important;
       }
       /* Ocultar regla horizontal y menú tipo Word */
       .lo-ruler-container {
@@ -789,7 +894,6 @@
 
       /* Hoja de escritura: 100% de ancho sin márgenes físicos 4cm/2cm */
       .lo-canvas-scroller {
-        padding: 8px 8px calc(90px + env(safe-area-inset-bottom, 0px)) 8px !important;
         width: 100% !important;
       }
       .lo-document-container {
@@ -860,6 +964,10 @@
       /* Barra de botones móviles compactos */
       .mobile-editor-floating-bar {
         display: flex !important;
+        bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      }
+      .btn-movil-editor {
+        min-height: 44px;
       }
     }
 
@@ -1411,13 +1519,14 @@
                   <em>Sin estrategia procesal generada.</em>
                 </div>
 
-                <!-- Bases Normativas con etiquetas [OTELAXWISDOM LOCAL] / [WEB OFICIAL VERIFICADA] -->
+                <!-- Citas respaldadas por fragmentos recuperados; la vigencia requiere verificación independiente -->
                 <div style="font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">
-                  Bases Normativas Verificadas:
+                  Fuentes y citas rastreables:
                 </div>
                 <div id="copilotBasesNormativas" style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px;">
                   <!-- Inyectado dinámicamente -->
                 </div>
+                <div id="copilotControlCitas" style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 8px;" aria-live="polite"></div>
 
                 <!-- Checklist de Riesgos Procesales -->
                 <div style="font-size: 0.7rem; font-weight: 700; color: #f87171; text-transform: uppercase; margin-bottom: 4px;">

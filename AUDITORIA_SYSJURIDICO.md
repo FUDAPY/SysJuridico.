@@ -355,3 +355,23 @@ flowchart TD
 ## Próximos Pasos (Pendiente de Aprobación)
 
 Con esta auditoría concluida y documentada, **no se ha modificado todavía código de producción**. El plan detallado paso a paso se encuentra en `tasks/plan.md` y el tablero de control en `tasks/todo.md`. Al recibir tu aprobación, iniciaremos la **Etapa 2** en la rama `audit/sysjuridico-complete-review` con enfoque TDD (Rojo-Verde-Refactor) y commits incrementales por bloque funcional.
+
+---
+
+## Reconciliación de hallazgos posteriores — 3 de diciembre de 2026
+
+Este bloque actualiza el estado de hallazgos específicos corregidos después de la auditoría inicial; no reemplaza el inventario histórico ni declara cerrados automáticamente todos sus puntos A–H.
+
+| Hallazgo / control | Estado actual | Evidencia y límite |
+|---|---|---|
+| Valores inseguros predeterminados en `docker-compose.yml` | **Corregido** | URI, JWT, usuario y contraseña de seed/Mongo requieren variables explícitas. Revisar la configuración secreta de Dokploy antes de cualquier despliegue. |
+| Acceso a documentos privados Otelax sin ACL por estudio/propietario | **Mitigado** | Lista, lectura y operaciones administrativas aplican ACL de usuario/estudio/autorizados. Documentos heredados sin metadata de estudio quedan denegados; su clasificación requiere revisión humana. |
+| CORS abierto | **Corregido en código** | `CORS_ORIGINS` define origins exactos; localhost solo se añade en desarrollo. Test unitario aprobado; los origins reales de producción deben configurarse en Dokploy. |
+| CSP global concurrente con CSP por página | **Corregido en código** | Helmet no emite una segunda CSP global; el middleware continúa aplicando la política por HTML. No se realizó prueba visual completa de navegador en esta corrida. |
+| `pdftoppm` ausente en la imagen | **Corregido localmente** | El Dockerfile instala `poppler-utils`; `pdftoppm -v` se comprobó en una imagen local construida. La imagen de Dokploy no ha sido construida ni desplegada. |
+| Falta de respaldo previo e ingesta persistente Otelax | **Pendiente operativo** | Se agregó script que requiere `MONGO_URI` y compose aislado. No se instaló `mongodump`, no se generó backup y no se ejecutó ingesta. |
+| Router FreeLLMAPI, blacklist y fallback | **Corregido en código / no verificado externamente** | Discovery, caché, fallback/cooldowns y telemetría tienen tests simulados; no se consultó `/models` real ni se verificaron los IDs/planes del proveedor. |
+| Dependencias vulnerables de producción | **Corregido según auditoría actual** | Dependencias compatibles actualizadas y Sharp a 0.35.6; `npm audit --omit=dev` reporta 0 vulnerabilidades. El árbol completo conserva vulnerabilidades moderadas en dependencias de desarrollo. |
+| Cierre global del inventario A–H, permisos integrales y JWT en almacenamiento del navegador | **Pendiente de reconciliación** | Tests locales no certifican cada endpoint ni sustituyen pruebas multiusuario, revisión de dependencias, auditoría de navegador o pentest. |
+
+La corrida local de esta consolidación reportó **94/94 pruebas aprobadas**; no es certificación de producción. Para el resumen por etapa y limitaciones, consultar [INFORME_CONSOLIDADO_SYSJURIDICO.md](./INFORME_CONSOLIDADO_SYSJURIDICO.md).

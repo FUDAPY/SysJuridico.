@@ -8,14 +8,26 @@ services:
       HOST: "0.0.0.0"
       PORT: "4000"
       # Default: mongo del mismo compose
-      DATABASE_URL: ${DATABASE_URL:-mongodb://sysjuridico:sysjuridico_secret@mongo:27017/sysjuridico?authSource=admin}
-      JWT_SECRET: ${JWT_SECRET:-cambia_esta_clave_por_un_secreto_largo_y_aleatorio}
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
-      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL:-admin@sysjuridico.local}
-      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:-CambiarPassword123!}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      ADMIN_SEED_EMAIL: ${ADMIN_SEED_EMAIL:?ADMIN_SEED_EMAIL is required}
+      ADMIN_SEED_PASSWORD: ${ADMIN_SEED_PASSWORD:?ADMIN_SEED_PASSWORD is required}
       LEXPY_AI_PROVIDER: ${LEXPY_AI_PROVIDER:-none}
       LEXPY_AI_API_KEY: ${LEXPY_AI_API_KEY:-}
       LEXPY_AI_MODEL: ${LEXPY_AI_MODEL:-meta-llama/llama-3.3-70b-instruct:free}
+      FREELLMAPI_BASE_URL: ${FREELLMAPI_BASE_URL:-}
+      FREELLMAPI_API_KEY: ${FREELLMAPI_API_KEY:-}
+      FREELLMAPI_MODELS_URL: ${FREELLMAPI_MODELS_URL:-}
+      FREELLMAPI_CHAT_COMPLETIONS_URL: ${FREELLMAPI_CHAT_COMPLETIONS_URL:-}
+      FREELLMAPI_MODELS_CACHE_MS: ${FREELLMAPI_MODELS_CACHE_MS:-300000}
+      FREELLMAPI_MODELS_TIMEOUT_MS: ${FREELLMAPI_MODELS_TIMEOUT_MS:-5000}
+      FREELLMAPI_TIMEOUT_MS: ${FREELLMAPI_TIMEOUT_MS:-60000}
+      FREELLMAPI_MODELS_EDITOR: ${FREELLMAPI_MODELS_EDITOR:-}
+      FREELLMAPI_MODELS_CHAT: ${FREELLMAPI_MODELS_CHAT:-}
+      FREELLMAPI_MODELS_VISION: ${FREELLMAPI_MODELS_VISION:-}
+      FREELLMAPI_MODELS_FALLBACK_EMERGENCIA: ${FREELLMAPI_MODELS_FALLBACK_EMERGENCIA:-}
       LEXPY_APP_URL: ${LEXPY_APP_URL:-https://sysjuridico.local}
       LEXPY_CSJ_URL: ${LEXPY_CSJ_URL:-https://www.csj.gov.py}
       LEXPY_BASELEGAL_URL: ${LEXPY_BASELEGAL_URL:-https://www.baselegal.com.py}
@@ -33,8 +45,8 @@ services:
     image: mongo:7
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: sysjuridico
-      MONGO_INITDB_ROOT_PASSWORD: sysjuridico_secret
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?MONGO_INITDB_ROOT_USERNAME is required}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?MONGO_INITDB_ROOT_PASSWORD is required}
       MONGO_INITDB_DATABASE: sysjuridico
     volumes:
       - mongo_data:/data/db

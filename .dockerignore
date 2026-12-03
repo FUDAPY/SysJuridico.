@@ -13,6 +13,8 @@ node_modules
 # Corpus legal estático y archivos pesados (ya indexados en MongoDB)
 LESGILACION PARAGUAYA
 uploads
+/data
+/backups
 877114.jpg
 poder.jpg
 

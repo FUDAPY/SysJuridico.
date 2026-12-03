@@ -72,9 +72,10 @@ test('T2.2.3 memoriaRouterService: no importa función inexistente reindexarMemo
   );
 });
 
-test('T2.2.4 aiProviderService: ante fallo en FreeLLMAPI no retorna texto de error como respuesta válida y reintenta ECONNABORTED', async () => {
+test('T2.2.4 aiProviderService: ante timeout recorre fallbacks FreeLLMAPI y no retorna error como éxito', async () => {
   const axios = require('axios');
   const origPost = axios.post;
+  const origGet = axios.get;
   const origEnv = { ...process.env };
 
   let llamadas = 0;
@@ -84,10 +85,16 @@ test('T2.2.4 aiProviderService: ante fallo en FreeLLMAPI no retorna texto de err
     err.code = 'ECONNABORTED';
     throw err;
   };
+  axios.get = async () => {
+    throw Object.assign(new Error('offline'), { code: 'ECONNREFUSED' });
+  };
 
   process.env.LEXPY_AI_PROVIDER = 'freellmapi';
   process.env.FREELMMAPI_BASE_URL = 'http://127.0.0.1:59999/v1';
   process.env.FREELMMAPI_MODEL = 'auto';
+  delete process.env.FREELLMAPI_MODELS_CHAT;
+  delete process.env.FREELMMAPI_MODELS_CHAT;
+  delete process.env.LEXPY_AI_MODEL;
 
   try {
     // Recargar módulo limpio para evitar caché de pruebas previas
@@ -98,7 +105,7 @@ test('T2.2.4 aiProviderService: ante fallo en FreeLLMAPI no retorna texto de err
       retornarDetalle: true,
     });
 
-    assert.equal(llamadas, 2, 'Debe reintentar 1 vez con auto:fast cuando Axios emite ECONNABORTED');
+    assert.equal(llamadas, 7, 'Debe probar la cadena de modelos de chat y los tres fallbacks de emergencia');
     assert.equal(
       resultado,
       null,
@@ -106,6 +113,7 @@ test('T2.2.4 aiProviderService: ante fallo en FreeLLMAPI no retorna texto de err
     );
   } finally {
     axios.post = origPost;
+    axios.get = origGet;
     process.env = origEnv;
   }
 });

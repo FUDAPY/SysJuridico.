@@ -18,6 +18,7 @@
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
+    <div class="mobile-table-controls archivos-table-controls">
     <div class="topbar-operativa">
       <div class="topbar-titulo">
         <h2>Archivo Físico y Expedientes en Papel</h2>
@@ -31,7 +32,8 @@
     </div>
 
     <div class="tarjeta" style="padding:14px 20px">
-      <input id="buscador" placeholder="🔍 Buscar por nombre del caso, carátula, tomo o estante..." oninput="pintarTabla()" />
+      <input id="buscador" type="search" aria-label="Buscar archivo por caso o ubicación" placeholder="🔍 Buscar por nombre del caso, carátula, tomo o estante..." oninput="pintarTabla()" />
+    </div>
     </div>
 
     <div class="tarjeta">
@@ -40,7 +42,7 @@
         <span style="font-size:0.82rem; color:var(--texto-muted)">Registro de legajos en estantería</span>
       </div>
       <div style="overflow-x:auto">
-        <table>
+        <table class="tabla-archivos-responsive">
           <thead>
             <tr>
               <th>Nombre de la Carpeta / Caso</th>

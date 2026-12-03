@@ -13,7 +13,13 @@
     "seed:wisdom": "node scripts/seed-otelax-wisdom.js",
     "seed:mongo-wisdom": "node scripts/ingest-otelaxwisdom-to-mongo.js",
     "ingest:otelax-hybrid": "node scripts/ingest-otelax-hybrid.js",
-    "sync:legislacion": "node scripts/sync-legislacion-py.js"
+    "ingest:otelax-dry-run": "node scripts/ingest-otelax-hybrid.js --dry-run",
+    "ingest:otelax-staging": "node scripts/ingest-otelax-hybrid.js --staging",
+    "backup:staging-mongo": "node scripts/backup-staging-mongo.js",
+    "sync:legislacion": "node scripts/sync-legislacion-py.js",
+    "test:t4": "node --test tests/unit/t4-official-sources-verification.test.js",
+    "test:t5": "node --test tests/unit/t5-legal-router-citation-verifier.test.js",
+    "test:t6": "node --test tests/unit/t6-document-processing.test.js"
   },
   "engines": {
     "node": ">=22.0.0"
@@ -37,6 +43,7 @@
     "mongoose": "^8.9.2",
     "morgan": "^1.10.0",
     "pdf-parse": "^2.4.5",
+    "sharp": "^0.35.6",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

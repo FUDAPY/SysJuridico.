@@ -1,0 +1,61 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      NODE_ENV: staging
+      HOST: 0.0.0.0
+      PORT: 4000
+      DATABASE_URL: mongodb://${STAGING_MONGO_USER:?Set a staging-only MongoDB username}:${STAGING_MONGO_PASSWORD:?Set a staging-only MongoDB password}@mongo:27017/sysjuridico_staging?authSource=admin
+      JWT_SECRET: ${STAGING_JWT_SECRET:?Set a staging-only JWT secret}
+      CORS_ORIGINS: ${STAGING_CORS_ORIGINS:-http://localhost:4400}
+      LEXPY_AI_PROVIDER: ${STAGING_LEXPY_AI_PROVIDER:-none}
+      FREELLMAPI_BASE_URL: ${STAGING_FREELLMAPI_BASE_URL:-}
+      FREELLMAPI_API_KEY: ${STAGING_FREELLMAPI_API_KEY:-}
+      FREELLMAPI_MODELS_URL: ${STAGING_FREELLMAPI_MODELS_URL:-}
+      FREELLMAPI_CHAT_COMPLETIONS_URL: ${STAGING_FREELLMAPI_CHAT_COMPLETIONS_URL:-}
+      FREELLMAPI_MODELS_CACHE_MS: ${STAGING_FREELLMAPI_MODELS_CACHE_MS:-300000}
+      FREELLMAPI_MODELS_TIMEOUT_MS: ${STAGING_FREELLMAPI_MODELS_TIMEOUT_MS:-5000}
+      FREELLMAPI_TIMEOUT_MS: ${STAGING_FREELLMAPI_TIMEOUT_MS:-60000}
+      FREELLMAPI_MODELS_EDITOR: ${STAGING_FREELLMAPI_MODELS_EDITOR:-}
+      FREELLMAPI_MODELS_CHAT: ${STAGING_FREELLMAPI_MODELS_CHAT:-}
+      FREELLMAPI_MODELS_VISION: ${STAGING_FREELLMAPI_MODELS_VISION:-}
+      FREELLMAPI_MODELS_FALLBACK_EMERGENCIA: ${STAGING_FREELLMAPI_MODELS_FALLBACK_EMERGENCIA:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${STAGING_APP_PORT:-4400}:4000"
+    volumes:
+      - sysjuridico_staging_app_data:/app/data
+    networks:
+      - sysjuridico_staging_network
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${STAGING_MONGO_USER:?Set a staging-only MongoDB username}
+      MONGO_INITDB_ROOT_PASSWORD: ${STAGING_MONGO_PASSWORD:?Set a staging-only MongoDB password}
+      MONGO_INITDB_DATABASE: sysjuridico_staging
+    volumes:
+      - sysjuridico_staging_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    networks:
+      - sysjuridico_staging_network
+
+volumes:
+  sysjuridico_staging_data:
+    name: sysjuridico_staging_data
+  sysjuridico_staging_app_data:
+    name: sysjuridico_staging_app_data
+
+networks:
+  sysjuridico_staging_network:
+    name: sysjuridico_staging_network
+    driver: bridge

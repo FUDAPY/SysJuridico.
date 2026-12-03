@@ -1,4 +1,6 @@
 document.addEventListener('DOMContentLoaded', async () => {
+  renderBarraLateral('editor');
+
   const hoja = document.getElementById('hojaEditor');
   const docContainer = document.getElementById('documentContainer');
   const canvasScroller = document.getElementById('canvasScroller');
@@ -178,11 +180,25 @@ document.addEventListener('DOMContentLoaded', async () => {
       const res = await apiFetch('/expedientes');
       expedientesCargados = Array.isArray(res) ? res : (res.data || []);
 
-      const opts = '<option value="">— Sin expediente vinculado —</option>' +
-        expedientesCargados.map((e) => `<option value="${e._id}">Exp. ${e.caratula.slice(0, 50)}</option>`).join('');
+      const poblarSelectorExpedientes = (select) => {
+        if (!select) return;
 
-      if (selectExpediente) selectExpediente.innerHTML = opts;
-      if (selectGuardarExpediente) selectGuardarExpediente.innerHTML = opts;
+        select.textContent = '';
+        const opcionVacia = document.createElement('option');
+        opcionVacia.value = '';
+        opcionVacia.textContent = '— Sin expediente vinculado —';
+        select.appendChild(opcionVacia);
+
+        expedientesCargados.forEach((expediente) => {
+          const opcion = document.createElement('option');
+          opcion.value = String(expediente?._id || '');
+          opcion.textContent = `Exp. ${String(expediente?.caratula || '').slice(0, 50)}`;
+          select.appendChild(opcion);
+        });
+      };
+
+      poblarSelectorExpedientes(selectExpediente);
+      poblarSelectorExpedientes(selectGuardarExpediente);
 
       // Parámetro en URL (?expedienteId=...)
       const params = new URLSearchParams(window.location.search);
@@ -922,7 +938,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // PARTE B: Estrategia, Bases Normativas y Checklist de Riesgos
       const elEstrategia = document.getElementById('copilotEstrategiaTexto');
       if (elEstrategia) {
-        elEstrategia.innerHTML = `<p style="margin:0 0 6px;"><strong>Estrategia Procesal:</strong> ${escapeHtml(datos.estrategia || 'Estrategia forense basada en derecho positivo.')}</p>`;
+        elEstrategia.innerHTML = `<p style="margin:0 0 6px;"><strong>Interpretación y estrategia propuesta por IA (requiere revisión profesional):</strong> ${escapeHtml(datos.estrategia || 'No se generó una estrategia.')}</p>`;
       }
 
       const elBases = document.getElementById('copilotBasesNormativas');
@@ -930,14 +946,30 @@ document.addEventListener('DOMContentLoaded', async () => {
         elBases.innerHTML = datos.basesNormativas.map((b) => `
           <div style="background:var(--bg-hover); padding:4px 8px; border-radius:4px; font-size:0.72rem; border-left:2px solid #3b82f6;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
-              <strong>${escapeHtml(b.fuente || 'Ley')} ${escapeHtml(b.articulo || '')}</strong>
-              <span class="badge" style="font-size:0.65rem; background:#1e3a5f; color:#93c5fd;">${escapeHtml(b.procedencia || '[OTELAXWISDOM LOCAL]')}</span>
+              <strong>${escapeHtml(b.fuente || 'Fuente jurídica')} ${escapeHtml(b.articulo || '')}</strong>
+              <span class="badge" style="font-size:0.65rem; background:#1e3a5f; color:#93c5fd;">Coincidencia en evidencia</span>
             </div>
             <div style="color:var(--texto-muted); margin-top:2px;">${escapeHtml(b.resumen || '')}</div>
+            <div style="color:var(--texto-muted); margin-top:2px;">Verificación: ${escapeHtml(b.estadoVerificacion || 'Pendiente')} · Vigencia: ${escapeHtml(b.estadoVigencia || 'No verificada')}</div>
+            <div style="color:var(--texto-muted); margin-top:2px;">Fragmento: ${escapeHtml(b.fragmentoId || b.fragmentoHash || 'Identificador no disponible')}</div>
+            ${/^https:\/\//i.test(b.procedencia || '') ? `<a href="${escapeHtml(b.procedencia)}" target="_blank" rel="noopener noreferrer">Abrir fuente original</a>` : ''}
           </div>
         `).join('');
       } else if (elBases) {
-        elBases.innerHTML = '<span style="font-size:0.72rem; color:var(--texto-muted);">Normativa de fondo y procesal aplicable.</span>';
+        elBases.innerHTML = '<span style="font-size:0.72rem; color:var(--texto-muted);">No hay citas respaldadas por evidencia recuperada.</span>';
+      }
+
+      const elControlCitas = document.getElementById('copilotControlCitas');
+      if (elControlCitas) {
+        const control = datos.controlCitas;
+        if (!control || !Array.isArray(control.citations) || control.citations.length === 0) {
+          elControlCitas.textContent = 'No se detectaron citas jurídicas explícitas para verificar.';
+        } else {
+          const noVerificadas = (control.unverified || []).length + (control.partiallyIncorrect || []).length;
+          elControlCitas.textContent = noVerificadas
+            ? `${noVerificadas} cita(s) no respaldada(s) fueron excluidas del texto generado. La coincidencia con evidencia no acredita vigencia.`
+            : 'Las citas detectadas coinciden con fragmentos recuperados; esto no acredita por sí solo vigencia normativa.';
+        }
       }
 
       const elRiesgos = document.getElementById('copilotChecklistRiesgos');
@@ -1659,4 +1691,3 @@ window.cerrarDrawersMovil = function () {
   document.getElementById('loOutlinePanel')?.classList.remove('movil-abierto');
   document.getElementById('editorDrawerBackdrop')?.classList.remove('activo');
 };
-

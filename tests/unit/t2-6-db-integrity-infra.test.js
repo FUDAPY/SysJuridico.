@@ -81,16 +81,13 @@ test('T2.6.2 errorHandler: convierte CastError y SyntaxError JSON en HTTP 400 (n
   assert.equal(rJson.payload.success, false);
 });
 
-test('T2.6.3 docker-compose.yml: credenciales Mongo consistentes y volumen persistente para /app/data', () => {
+test('T2.6.3 docker-compose.yml: requiere credenciales explícitas y monta volumen persistente para /app/data', () => {
   const yml = fs.readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
 
-  const matchRootUser = yml.match(/MONGO_INITDB_ROOT_USERNAME:\s*([^\s#]+)/);
-  const matchDbUrl = yml.match(/DATABASE_URL:\s*\$\{DATABASE_URL:-mongodb:\/\/([^:]+):/);
-  assert.ok(matchRootUser && matchDbUrl, 'Deben existir MONGO_INITDB_ROOT_USERNAME y DATABASE_URL');
-  assert.equal(
-    matchDbUrl[1],
-    matchRootUser[1],
-    `El usuario en DATABASE_URL (${matchDbUrl[1]}) debe coincidir con MONGO_INITDB_ROOT_USERNAME (${matchRootUser[1]})`
-  );
+  assert.match(yml, /MONGO_INITDB_ROOT_USERNAME:\s*\$\{MONGO_INITDB_ROOT_USERNAME:\?/);
+  assert.match(yml, /MONGO_INITDB_ROOT_PASSWORD:\s*\$\{MONGO_INITDB_ROOT_PASSWORD:\?/);
+  assert.match(yml, /DATABASE_URL:\s*\$\{DATABASE_URL:\?/);
+  assert.match(yml, /ADMIN_SEED_PASSWORD:\s*\$\{ADMIN_SEED_PASSWORD:\?/);
+  assert.doesNotMatch(yml, /(?:DATABASE_URL|JWT_SECRET|MONGO_INITDB_ROOT_PASSWORD|ADMIN_SEED_PASSWORD):\s*\$\{[^}]+:-/);
   assert.match(yml, /\/app\/data/, 'El servicio app debe montar un volumen persistente para /app/data');
 });

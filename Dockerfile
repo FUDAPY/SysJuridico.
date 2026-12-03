@@ -1,7 +1,7 @@
 FROM node:22-alpine
 
-# Instalar git, tar y curl para clonación, descarga de tarball y sincronización del acervo legislativo
-RUN apk add --no-cache git tar curl
+# Incluye poppler-utils para el renderizado local de PDFs escaneados mediante pdftoppm.
+RUN apk add --no-cache git tar curl poppler-utils
 
 ENV NODE_ENV=production
 ENV PORT=4000
@@ -9,7 +9,7 @@ ENV PORT=4000
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY . .
 
@@ -20,4 +20,3 @@ COPY bundled/acervo /app/bundled/acervo
 EXPOSE 4000
 
 CMD ["node", "server/server.js"]
-

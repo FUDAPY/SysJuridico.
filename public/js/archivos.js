@@ -13,11 +13,11 @@ function pintarTabla() {
   document.getElementById('tablaArchivos').innerHTML = filtrados.length
     ? filtrados
         .map(
-          (a) => `<tr>
-            <td><strong>${a.nombre || '—'}</strong></td>
-            <td>${a.ubicacion || '—'}</td>
-            <td>${formatoFecha(a.createdAt)}</td>
-            <td>
+          (a) => `<tr class="archivo-fila-tarjeta">
+            <td data-label="Carpeta / caso"><strong>${a.nombre || '—'}</strong></td>
+            <td data-label="Ubicación física">${a.ubicacion || '—'}</td>
+            <td data-label="Fecha de registro">${formatoFecha(a.createdAt)}</td>
+            <td data-label="Acciones">
               ${esAdmin
                 ? `<button class="btn-secundario" onclick='editarArchivo(${JSON.stringify(a)})'>Editar</button>
                    <button class="btn-peligro" onclick="eliminarArchivo('${a._id}')">Eliminar</button>`
