@@ -62,11 +62,15 @@ const chat = asyncHandler(async (req, res) => {
         }
 
         try {
-          const { texto, esEscaneado, paginas } = await extraerTextoDeBuffer({
+          const extraido = await extraerTextoDeBuffer({
             buffer,
             tipo: arch.tipo || '',
             nombre: nombreLimpio,
           });
+          if (extraido.errorExtraccion || extraido.metodoExtraccion === 'RECHAZADO') {
+            throw new ApiError(400, `Archivo rechazado: ${extraido.errorExtraccion || 'formato inválido'}`);
+          }
+          const { texto, esEscaneado, paginas, paginasProcesadas = 0, paginasVacias = [], paginasIlegibles = [], trazabilidadPaginas = [], calidadOCR = null, metodoExtraccion = '', clasificacionDocumental = 'OTRO', metadatosExtraidos = {}, sha256 } = extraido;
 
           const textoRecortado = String(texto || '').slice(0, 15000);
           arch.textoExtraido = textoRecortado;
@@ -91,21 +95,38 @@ const chat = asyncHandler(async (req, res) => {
               return { resumenIA: `Archivo adjunto: ${nombreLimpio}` };
             });
 
+            if (sha256) {
+              const duplicado = await DocumentoExpediente.findOne({ expediente: expedienteAutorizado._id, sha256 }).select('_id nombre').lean();
+              if (duplicado) throw new ApiError(409, `El archivo ya fue adjuntado como "${duplicado.nombre}".`);
+            }
+
             await DocumentoExpediente.create({
               expediente: expedienteAutorizado._id,
+              estudioId: req.usuario.estudioId || expedienteAutorizado.estudioId || null,
+              visibilidad: 'PRIVADO_ESTUDIO',
               nombre: nombreLimpio,
               tipo: arch.tipo || '',
               tamano: buffer.length,
               datos: buffer,
               subidoPor: req.usuario._id,
+              sha256: sha256 || undefined,
               textoExtraido: textoRecortado,
               textoExtraidoAt: new Date(),
               resumenIA,
               esEscaneado: !!esEscaneado,
               paginas: paginas || 1,
+              paginasProcesadas,
+              paginasVacias,
+              paginasIlegibles,
+              trazabilidadPaginas,
+              calidadOCR,
+              metodoExtraccion,
+              clasificacionDocumental,
+              metadatosExtraidos,
             }).catch((errDoc) => console.warn('[LexPY] Error guardando archivo en expediente:', errDoc.message));
           }
         } catch (errP) {
+          if (errP instanceof ApiError) throw errP;
           console.warn(`[LexPY] Error procesando archivo "${nombreLimpio}":`, errP.message);
         }
       }

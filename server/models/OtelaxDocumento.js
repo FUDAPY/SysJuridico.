@@ -91,6 +91,15 @@ const otelaxDocumentoSchema = new mongoose.Schema(
       index: true,
     },
     observacionesVigencia: { type: String, trim: true, default: '' },
+    evidenciaRecuperacion: {
+      estadoFuente: { type: String, enum: ['OFICIAL_RECUPERADA', 'OFICIAL_PENDIENTE_VERIFICACION', 'HISTORICA', 'NO_DISPONIBLE'], default: 'OFICIAL_PENDIENTE_VERIFICACION' },
+      httpStatus: { type: Number, default: null },
+      hashTexto: { type: String, trim: true, default: '' },
+      recuperadoEn: { type: Date, default: null },
+      ultimaVerificacion: { type: Date, default: null },
+      errorRecuperacion: { type: String, trim: true, default: '' },
+      desactualizadoPosible: { type: Boolean, default: false },
+    },
     relacionesNormativas: {
       modificaA: { type: [String], default: [] },
       modificadoPor: { type: [String], default: [] },

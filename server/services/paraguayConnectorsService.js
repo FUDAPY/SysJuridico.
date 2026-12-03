@@ -3,6 +3,7 @@ const path = require('path');
 const axios = require('axios');
 const cheerio = require('cheerio');
 const LexpyFuenteCache = require('../models/LexpyFuenteCache');
+const { retrieveOfficialSource } = require('./officialLegalSourcesService');
 
 const CACHE_TTL_HORAS = 24;
 const TIMEOUT_MS = 6000;
@@ -69,25 +70,15 @@ async function conectorConCache(nombreFuente, consulta, fetcherFn) {
  */
 async function buscarJurisprudenciaCSJ(consulta) {
   return conectorConCache('csj_jurisprudencia', consulta, async () => {
-    const url = 'https://jurisprudencia.pj.gov.py/';
-    const { data } = await axios.get(url, {
-      params: { q: consulta, buscar: '1' },
-      timeout: TIMEOUT_MS,
-      headers: { 'User-Agent': 'SysJuridico-Paraguay-Agent/2.0' },
-    });
-
-    const $ = cheerio.load(data);
-    const fallos = [];
-
-    $('.fallo-item, .resultado-item, table tr, article').each((i, el) => {
-      const t = limpiarTexto($(el).text());
-      if (t.length > 30 && (t.includes('Acuerdo') || t.includes('Sentencia') || t.includes('Sala') || t.includes('CSJ'))) {
-        fallos.push(t.slice(0, 300));
-      }
-    });
-
-    if (!fallos.length) return null;
-    return { resultado: fallos.slice(0, 4).join('\n---\n'), url };
+    const recuperado = await retrieveOfficialSource('csj', consulta, { timeout: TIMEOUT_MS, retries: 2 });
+    if (!recuperado.disponible) {
+      console.warn(`[Conectores] CSJ inaccesible: HTTP ${recuperado.httpStatus || '-'} / ${recuperado.error}`);
+      return null;
+    }
+    if (!recuperado.text.toLowerCase().includes(String(consulta || '').toLowerCase()) && !/(acuerdo|sentencia|jurisprudencia)/i.test(recuperado.text)) {
+      return null;
+    }
+    return { resultado: recuperado.text.slice(0, 2500), url: recuperado.url };
   });
 }
 
@@ -97,24 +88,13 @@ async function buscarJurisprudenciaCSJ(consulta) {
  */
 async function buscarLeyesBACN(consulta) {
   return conectorConCache('bacn_leyes', consulta, async () => {
-    const url = `https://www.bacn.gov.py/leyes-paraguayas/buscar?q=${encodeURIComponent(consulta)}`;
-    const { data } = await axios.get(url, {
-      timeout: TIMEOUT_MS,
-      headers: { 'User-Agent': 'SysJuridico-Paraguay-Agent/2.0' },
-    });
-
-    const $ = cheerio.load(data);
-    const leyes = [];
-
-    $('.item-ley, .resultado, .table tbody tr, .card-body').each((i, el) => {
-      const t = limpiarTexto($(el).text());
-      if (t.length > 25 && (t.includes('Ley') || t.includes('Decreto') || t.includes('Artículo') || t.includes('Código'))) {
-        leyes.push(t.slice(0, 350));
-      }
-    });
-
-    if (!leyes.length) return null;
-    return { resultado: leyes.slice(0, 5).join('\n---\n'), url };
+    const recuperado = await retrieveOfficialSource('bacn', consulta, { timeout: TIMEOUT_MS, retries: 2 });
+    if (!recuperado.disponible) {
+      console.warn(`[Conectores] BACN inaccesible: HTTP ${recuperado.httpStatus || '-'} / ${recuperado.error}`);
+      return null;
+    }
+    if (!/(ley|decreto|código|codigo|artículo|articulo)/i.test(recuperado.text)) return null;
+    return { resultado: recuperado.text.slice(0, 2500), url: recuperado.url };
   });
 }
 
@@ -152,29 +132,15 @@ async function buscarSilpyProyectos(consulta) {
  */
 async function buscarGacetaOficial(consulta) {
   return conectorConCache('gaceta_oficial', consulta, async () => {
-    const url = 'https://www.gacetaoficial.gov.py/';
-    const { data } = await axios.get(url, {
-      timeout: TIMEOUT_MS,
-      headers: { 'User-Agent': 'SysJuridico-Paraguay-Agent/2.0' },
-    });
-
-    const $ = cheerio.load(data);
-    const decretos = [];
+    const recuperado = await retrieveOfficialSource('gaceta', consulta, { timeout: TIMEOUT_MS, retries: 2 });
+    if (!recuperado.disponible) {
+      console.warn(`[Conectores] Gaceta inaccesible: HTTP ${recuperado.httpStatus || '-'} / ${recuperado.error}`);
+      return null;
+    }
     const qLower = String(consulta || '').toLowerCase();
-
-    $('.item-gaceta, table tr, article').each((i, el) => {
-      const t = limpiarTexto($(el).text());
-      if (
-        t.length > 25 &&
-        (t.includes('Decreto') || t.includes('Promúlgase') || t.includes('Presidencia')) &&
-        (!qLower || t.toLowerCase().includes(qLower))
-      ) {
-        decretos.push(t.slice(0, 300));
-      }
-    });
-
-    if (!decretos.length) return null;
-    return { resultado: decretos.slice(0, 3).join('\n---\n'), url };
+    if (!qLower && !/(decreto|promúlgase|presidencia)/i.test(recuperado.text)) return null;
+    if (qLower && !recuperado.text.toLowerCase().includes(qLower) && !/(decreto|promúlgase|presidencia)/i.test(recuperado.text)) return null;
+    return { resultado: recuperado.text.slice(0, 2500), url: recuperado.url };
   });
 }
 

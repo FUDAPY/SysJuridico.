@@ -13,20 +13,13 @@ const {
   aprobarDocumento,
   obtenerEstiloForense,
   guardarEstiloForense,
-  buscarEnOtelaxWisdom,
 } = require('../services/otelaxWisdomService');
+const { buscarHibridoOtelaxWisdom } = require('../services/otelaxWisdomService');
 const { sincronizarRepoZetti } = require('../services/otelaxwisdomGithubSync');
+const { puedeAccederDocumento } = require('../services/otelaxDocumentAccessService');
 
 // Todas las rutas de gestión de conocimiento requieren autenticación
 router.use(protect);
-
-function esFichaExpedientePrivada(doc) {
-  if (!doc) return false;
-  return (
-    doc.subtipo === 'FICHA_EXPEDIENTE' ||
-    String(doc.relPath || doc.filename || '').startsWith('memoria-estudio/expedientes/')
-  );
-}
 
 /**
  * GET /api/otelaxwisdom/docs
@@ -36,10 +29,8 @@ router.get(
   '/docs',
   asyncHandler(async (req, res) => {
     const { fuero, tipo, visibilidad, subtipo, origen, busqueda } = req.query;
-    let docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda });
-    if (req.usuario.rol !== 'admin') {
-      docs = docs.filter((d) => !esFichaExpedientePrivada(d));
-    }
+    const docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda })
+      .filter((doc) => puedeAccederDocumento(req.usuario, doc));
     res.json({
       ok: true,
       tiposValidos: TIPOS_VALIDOS,
@@ -119,14 +110,11 @@ router.get(
   '/memoria-estudio',
   asyncHandler(async (req, res) => {
     const { subtipo, busqueda } = req.query;
-    let docs = listarDocumentos({
+    const docs = listarDocumentos({
       visibilidad: 'PRIVADO_ESTUDIO',
       subtipo,
       busqueda,
-    });
-    if (req.usuario.rol !== 'admin') {
-      docs = docs.filter((d) => !esFichaExpedientePrivada(d));
-    }
+    }).filter((doc) => puedeAccederDocumento(req.usuario, doc));
     res.json({
       ok: true,
       total: docs.length,
@@ -144,6 +132,9 @@ router.post(
   authorize('admin'),
   asyncHandler(async (req, res) => {
     const { titulo, subtipo, contenido, fuero } = req.body;
+    if (!req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
+    }
     if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título es obligatorio.');
     }
@@ -160,6 +151,8 @@ router.post(
       subtipo: subtipo === 'FICHA_EXPEDIENTE' ? 'FICHA_EXPEDIENTE' : 'ESCRITO_MODELO',
       origen: 'MANUAL',
       estado_revision: 'APROBADO',
+      estudioId: req.usuario.estudioId,
+      usuarioPropietario: req.usuario._id,
     });
 
     res.status(201).json({
@@ -182,8 +175,8 @@ router.get(
     if (!doc) {
       throw new ApiError(404, 'Documento no encontrado en OtelaxWisdom.');
     }
-    if (req.usuario.rol !== 'admin' && esFichaExpedientePrivada(doc)) {
-      throw new ApiError(403, 'No tiene permisos para acceder a fichas privadas de expedientes desde este visor.');
+    if (!puedeAccederDocumento(req.usuario, doc)) {
+      throw new ApiError(403, 'No tiene permisos para acceder a este documento privado.');
     }
     res.json({
       ok: true,
@@ -212,6 +205,7 @@ router.post(
       visibilidad,
       subtipo,
       origen,
+      usuariosAutorizados = [],
     } = req.body;
 
     if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
@@ -219,6 +213,9 @@ router.post(
     }
     if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del documento no puede estar vacío.');
+    }
+    if (visibilidad === 'PRIVADO_ESTUDIO' && !req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
     }
 
     const guardado = guardarDocumento({
@@ -233,6 +230,9 @@ router.post(
       visibilidad,
       subtipo,
       origen,
+      estudioId: visibilidad === 'PRIVADO_ESTUDIO' ? req.usuario.estudioId : null,
+      usuarioPropietario: visibilidad === 'PRIVADO_USUARIO' ? req.usuario._id : null,
+      usuariosAutorizados,
     });
 
     res.status(201).json({
@@ -252,10 +252,14 @@ router.put(
   authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
-    const aprobado = aprobarDocumento(filename);
-    if (!aprobado) {
+    const existente = obtenerDocumento(filename);
+    if (!existente) {
       throw new ApiError(404, 'Documento a aprobar no encontrado.');
     }
+    if (!puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para aprobar este documento privado.');
+    }
+    const aprobado = aprobarDocumento(filename);
     res.json({
       ok: true,
       mensaje: 'Documento aprobado e integrado oficialmente al acervo.',
@@ -298,6 +302,13 @@ router.put(
     if (!existente) {
       throw new ApiError(404, 'Documento a actualizar no encontrado.');
     }
+    if (!puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para modificar este documento privado.');
+    }
+    const visibilidadFinal = visibilidad || existente.visibilidad;
+    if (visibilidadFinal === 'PRIVADO_ESTUDIO' && !req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
+    }
 
     const guardado = guardarDocumento({
       titulo,
@@ -309,9 +320,14 @@ router.put(
       vigencia: vigencia || existente.vigencia,
       contenido,
       filename,
-      visibilidad: visibilidad || existente.visibilidad,
+      visibilidad: visibilidadFinal,
       subtipo: subtipo || existente.subtipo,
       origen: origen || existente.origen,
+      estudioId: visibilidadFinal === 'PRIVADO_ESTUDIO' ? req.usuario.estudioId : existente.estudioId,
+      usuarioPropietario: visibilidadFinal === 'PRIVADO_USUARIO'
+        ? (existente.usuarioPropietario || req.usuario._id)
+        : existente.usuarioPropietario,
+      usuariosAutorizados: existente.usuariosAutorizados,
     });
 
     res.json({
@@ -331,6 +347,10 @@ router.delete(
   authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
+    const existente = obtenerDocumento(filename);
+    if (existente && !puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para eliminar este documento privado.');
+    }
     const eliminado = eliminarDocumento(filename);
     if (!eliminado) {
       throw new ApiError(404, 'Documento a eliminar no encontrado.');
@@ -350,12 +370,12 @@ router.get(
   '/search',
   asyncHandler(async (req, res) => {
     const { q, maxDocs, minScore, fuero, tipo, visibilidad } = req.query;
-    const resultado = buscarEnOtelaxWisdom(q || '', {
-      maxDocs: maxDocs ? Number(maxDocs) : 3,
-      minScore: minScore ? Number(minScore) : 2,
-      fuero,
-      tipo,
-      visibilidad,
+    const resultado = await buscarHibridoOtelaxWisdom(q || '', {
+      maxResultados: maxDocs ? Number(maxDocs) : 3,
+      usuarioId: req.user?.id || req.user?._id || null,
+      rol: req.user?.rol || 'abogado',
+      materia: fuero || null,
+      tipoInstrumento: tipo || null,
     });
     res.json({
       ok: true,

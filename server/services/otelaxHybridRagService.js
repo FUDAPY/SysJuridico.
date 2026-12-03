@@ -384,6 +384,7 @@ async function buscarHibrido(
     maxResultados = 5,
     umbralEvidencia = 0.28,
     store = null,
+    embeddingLocalOnly = false,
   } = {}
 ) {
   const t0 = Date.now();
@@ -473,7 +474,9 @@ async function buscarHibrido(
     };
   }
 
-  const { vector: embeddingConsulta } = await generarEmbedding(consulta);
+  const { vector: embeddingConsulta } = await generarEmbedding(consulta, {
+    forceLocal: embeddingLocalOnly,
+  });
   const rankLexico = recuperarLexico(intencion, fragmentosPermitidos, 30);
   const rankSemantico = recuperarSemantico(embeddingConsulta, fragmentosPermitidos, 30, 0.16);
   const fusionados = fusionarRRF(rankLexico, rankSemantico);
@@ -531,6 +534,8 @@ async function buscarHibrido(
     }
 
     return {
+      fragmentoId: f._id ? String(f._id) : '',
+      fragmentoHash: f.fragmentoHash || '',
       documentoId: f.documentoId,
       claveCanonDocumento: f.claveCanonDocumento,
       versionDocumento: f.versionDocumento || 1,

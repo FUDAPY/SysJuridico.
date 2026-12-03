@@ -64,6 +64,8 @@ const otelaxFragmentoSchema = new mongoose.Schema(
       default: 'NO_VERIFICADA',
       index: true,
     },
+    estadoFuente: { type: String, enum: ['OFICIAL_RECUPERADA', 'OFICIAL_PENDIENTE_VERIFICACION', 'HISTORICA', 'NO_DISPONIBLE'], default: 'OFICIAL_PENDIENTE_VERIFICACION' },
+    hashTextoDocumento: { type: String, trim: true, default: '' },
 
     // ---- Seguridad y Aislamiento Multi-Estudio (pre-filtrado obligatorio antes de búsqueda vectorial) ----
     visibilidad: { type: String, enum: VISIBILIDADES, default: 'PUBLICO_ACERVO', index: true },

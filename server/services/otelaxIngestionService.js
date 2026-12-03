@@ -40,6 +40,10 @@ async function ingestarDocumentoOtelax({
   if (meta.esFichaExpediente) {
     meta.visibilidad = 'PRIVADO_ESTUDIO';
   }
+  const soloEmbeddingLocal =
+    meta.visibilidad !== 'PUBLICO_ACERVO' ||
+    meta.esFichaExpediente ||
+    Boolean(estudioId || usuarioPropietario || usuariosAutorizados.length);
 
   const fragmentosRaw = fragmentarDocumentoJuridico(contenido, {
     tipoInstrumento: meta.tipoInstrumento,
@@ -61,7 +65,9 @@ async function ingestarDocumentoOtelax({
     ]
       .filter(Boolean)
       .join(' ');
-    const { vector, model, dim } = await generarEmbedding(textoParaEmbedding);
+    const { vector, model, dim } = await generarEmbedding(textoParaEmbedding, {
+      forceLocal: soloEmbeddingLocal,
+    });
     fragmentosConVector.push({
       ...f,
       embedding: vector,
@@ -205,6 +211,8 @@ async function ingestarDocumentoOtelax({
     fechaConsulta: docGuardado.fechaConsulta,
     estadoVerificacion: docGuardado.estadoVerificacion,
     estadoVigencia: docGuardado.estadoVigencia,
+    estadoFuente: docGuardado.evidenciaRecuperacion?.estadoFuente,
+    hashTextoDocumento: docGuardado.evidenciaRecuperacion?.hashTexto,
     visibilidad: docGuardado.visibilidad,
     estudioId: docGuardado.estudioId,
     usuarioPropietario: docGuardado.usuarioPropietario,

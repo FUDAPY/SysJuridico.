@@ -129,6 +129,11 @@ function parseFrontmatter(rawContent) {
   return { metadata, content: body.trim() };
 }
 
+function parseAuthorizedIds(value) {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  return String(value || '').split(',').map((id) => id.trim()).filter(Boolean);
+}
+
 function stringifyFrontmatter(metadata, body) {
   let header = '---\n';
   for (const [k, v] of Object.entries(metadata)) {
@@ -336,6 +341,9 @@ function recargarIndice() {
 
       // Metadatos de visibilidad y origen
       const visibilidad = metadata.visibilidad || (relPath.startsWith('memoria-estudio') ? 'PRIVADO_ESTUDIO' : 'PUBLICO_ACERVO');
+      const estudioId = metadata.estudio_id || null;
+      const usuarioPropietario = metadata.usuario_propietario || null;
+      const usuariosAutorizados = parseAuthorizedIds(metadata.usuarios_autorizados);
       const subtipo = metadata.subtipo || (relPath.includes('escritos-modelo') ? 'ESCRITO_MODELO' : relPath.includes('expedientes') ? 'FICHA_EXPEDIENTE' : relPath.includes('estilo-forense') ? 'ESTILO_FORENSE' : 'GENERAL');
       const origen = metadata.origen || (relPath.startsWith('auto-aprendido') ? 'WEB_INSTITUCIONAL_AUTO' : relPath.startsWith('acervo') ? 'REPO_GITHUB' : 'MANUAL');
       const estado_revision = metadata.estado_revision || (origen === 'WEB_INSTITUCIONAL_AUTO' ? 'PENDIENTE_REVISION' : 'APROBADO');
@@ -358,6 +366,9 @@ function recargarIndice() {
         repo_path: metadata.repo_path || relPath,
         content_hash,
         visibilidad,
+        estudioId,
+        usuarioPropietario,
+        usuariosAutorizados,
         subtipo,
         origen,
         estado_revision,
@@ -486,6 +497,9 @@ function listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda 
     actualizado: d.actualizado,
     repo_path: d.repo_path,
     visibilidad: d.visibilidad,
+    estudioId: d.estudioId || null,
+    usuarioPropietario: d.usuarioPropietario || null,
+    usuariosAutorizados: d.usuariosAutorizados || [],
     subtipo: d.subtipo,
     origen: d.origen,
     estado_revision: d.estado_revision,
@@ -554,6 +568,9 @@ function obtenerDocumento(relPathOrFilename) {
     repo_path: metadata.repo_path || relPath,
     content_hash: metadata.content_hash || calcularContentHash(content),
     visibilidad: metadata.visibilidad || (relPath.startsWith('memoria-estudio') ? 'PRIVADO_ESTUDIO' : 'PUBLICO_ACERVO'),
+    estudioId: metadata.estudio_id || null,
+    usuarioPropietario: metadata.usuario_propietario || null,
+    usuariosAutorizados: parseAuthorizedIds(metadata.usuarios_autorizados),
     subtipo: metadata.subtipo || 'GENERAL',
     origen: metadata.origen || 'MANUAL',
     estado_revision: metadata.estado_revision || 'APROBADO',
@@ -582,6 +599,9 @@ function guardarDocumento({
   subtipo = 'GENERAL',
   origen = 'MANUAL',
   estado_revision = 'APROBADO',
+  estudioId = null,
+  usuarioPropietario = null,
+  usuariosAutorizados = [],
 }) {
   if (!titulo || !titulo.trim()) {
     throw new Error('El título del documento es obligatorio.');
@@ -607,8 +627,9 @@ function guardarDocumento({
   } else if (repo_path) {
     destinoRelativo = path.join('acervo', repo_path).replace(/\\/g, '/');
   } else if (visibilidad === 'PRIVADO_ESTUDIO') {
+    if (!estudioId) throw new Error('Los documentos privados de estudio requieren un estudioId.');
     const subcarpeta = subtipo === 'ESCRITO_MODELO' ? 'escritos-modelo' : subtipo === 'FICHA_EXPEDIENTE' ? 'expedientes' : '';
-    destinoRelativo = path.join('memoria-estudio', subcarpeta, sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
+    destinoRelativo = path.join('memoria-estudio', 'estudios', String(estudioId), subcarpeta, sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
   } else if (origen === 'WEB_INSTITUCIONAL_AUTO') {
     destinoRelativo = path.join('auto-aprendido', sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
   } else {
@@ -637,6 +658,9 @@ function guardarDocumento({
     subtipo,
     origen,
     estado_revision,
+    estudio_id: estudioId ? String(estudioId) : '',
+    usuario_propietario: usuarioPropietario ? String(usuarioPropietario) : '',
+    usuarios_autorizados: Array.isArray(usuariosAutorizados) ? usuariosAutorizados.map(String).join(',') : '',
   };
 
   const contenidoFinal = stringifyFrontmatter(metadata, contenido);
@@ -1009,6 +1033,7 @@ module.exports = {
   buscarEnOtelaxWisdom,
   buscarHibridoOtelaxWisdom,
   calcularContentHash,
+  parseAuthorizedIds,
   normalizarTipo,
   normalizarFuero,
 };

@@ -11,8 +11,12 @@ const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
 const { ingestarDocumentoOtelax, crearStoreMemoria } = require('../server/services/otelaxIngestionService');
+const OtelaxDocumento = require('../server/models/OtelaxDocumento');
+const OtelaxFragmento = require('../server/models/OtelaxFragmento');
 
 const DRY_RUN = process.argv.includes('--dry-run');
+const STAGING_MODE = process.argv.includes('--staging');
+const STAGING_CONFIRMED = process.env.STAGING_DATABASE_CONFIRMED === 'true';
 
 function parseFrontmatter(raw) {
   const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
@@ -61,11 +65,23 @@ async function main() {
   if (DRY_RUN) {
     store = crearStoreMemoria();
   } else {
-    const dbUrl = process.env.DATABASE_URL || process.env.MONGODB_URI;
-    if (!dbUrl) {
-      throw new Error('DATABASE_URL o MONGODB_URI no definida en entorno.');
+    if (!STAGING_MODE || !STAGING_CONFIRMED) {
+      throw new Error('Bloqueado: la ingesta real exige --staging y STAGING_DATABASE_CONFIRMED=true.');
     }
-    await mongoose.connect(dbUrl);
+    const dbUrl = process.env.STAGING_DATABASE_URL;
+    if (!dbUrl) {
+      throw new Error('STAGING_DATABASE_URL no definida: no se permite usar DATABASE_URL/MONGODB_URI para staging.');
+    }
+    await mongoose.connect(dbUrl, { serverSelectionTimeoutMS: 8000 });
+
+    const [documentosPrevios, fragmentosPrevios] = await Promise.all([
+      OtelaxDocumento.countDocuments(),
+      OtelaxFragmento.countDocuments(),
+    ]);
+    if (documentosPrevios !== 0 || fragmentosPrevios !== 0) {
+      throw new Error(`Bloqueado: las colecciones staging no están vacías (documentos=${documentosPrevios}, fragmentos=${fragmentosPrevios}). No se sobrescribirá contenido previo.`);
+    }
+    console.log('[OtelaxHybridIngest] Preflight staging: colecciones nuevas vacías; integridad inicial confirmada.');
   }
 
   const stats = { creados: 0, actualizados: 0, duplicados: 0, errores: 0, fragmentos: 0 };

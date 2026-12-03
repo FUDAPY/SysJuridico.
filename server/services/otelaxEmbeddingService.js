@@ -177,11 +177,11 @@ function generarEmbeddingLocal(texto, dim = DEFAULT_DIM) {
  * Capa pluggable de embeddings: usa local_semantic_v1 por defecto (0 costo)
  * o proveedor externo OpenAI-compatible/Ollama si está explícitamente configurado.
  */
-async function generarEmbedding(texto) {
+async function generarEmbedding(texto, { forceLocal = false } = {}) {
   const provider = String(process.env.OTELAX_EMBEDDING_PROVIDER || MODELO_LOCAL).trim();
   const url = process.env.OTELAX_EMBEDDING_URL || '';
 
-  if (provider === 'openai_compatible' && url) {
+  if (!forceLocal && provider === 'openai_compatible' && url) {
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (process.env.OTELAX_EMBEDDING_API_KEY) {

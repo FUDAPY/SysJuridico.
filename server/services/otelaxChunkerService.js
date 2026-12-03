@@ -506,6 +506,17 @@ function extraerMetadatosJuridicos({ metadata = {}, contenido = '', relPath = ''
         : 'PUBLICO_ACERVO';
 
   const relacionesNormativas = extraerRelacionesNormativas(contenido, numeroNorma);
+  const evidenciaRecuperacion = {
+    estadoFuente: ['OFICIAL_RECUPERADA', 'OFICIAL_PENDIENTE_VERIFICACION', 'HISTORICA', 'NO_DISPONIBLE'].includes(metadata.estadoFuente)
+      ? metadata.estadoFuente
+      : 'OFICIAL_PENDIENTE_VERIFICACION',
+    httpStatus: metadata.httpStatus !== undefined && metadata.httpStatus !== '' ? Number(metadata.httpStatus) : null,
+    hashTexto: String(metadata.hashTexto || calcularHash(contenido)).trim(),
+    recuperadoEn: metadata.recuperadoEn ? new Date(metadata.recuperadoEn) : null,
+    ultimaVerificacion: metadata.ultimaVerificacion ? new Date(metadata.ultimaVerificacion) : null,
+    errorRecuperacion: String(metadata.errorRecuperacion || '').trim().slice(0, 500),
+    desactualizadoPosible: Boolean(metadata.desactualizadoPosible),
+  };
 
   return {
     titulo,
@@ -523,6 +534,7 @@ function extraerMetadatosJuridicos({ metadata = {}, contenido = '', relPath = ''
     estadoVerificacion,
     estadoVigencia,
     observacionesVigencia: String(metadata.vigencia || '').trim().slice(0, 400),
+    evidenciaRecuperacion,
     relacionesNormativas,
     visibilidad,
     esFichaExpediente,
