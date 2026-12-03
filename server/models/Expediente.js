@@ -66,6 +66,7 @@ const expedienteSchema = new mongoose.Schema(
     planPagos: { type: [cuotaSchema], default: [] },
     saldoPendiente: { type: Number, default: 0, min: 0 },
 
+    estudioId: { type: mongoose.Schema.Types.ObjectId, ref: 'EstudioJuridico', default: null, index: true },
     creadoPor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Usuario',

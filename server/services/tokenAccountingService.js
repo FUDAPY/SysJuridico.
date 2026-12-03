@@ -115,6 +115,9 @@ async function registrarConsumoTokens({
   textoPrompt = '',
   textoRespuesta = '',
   desdeCache = false,
+  modelo = '',
+  latenciaMs = null,
+  tarea = '',
 }) {
   const periodo = obtenerPeriodoActual();
 
@@ -151,7 +154,14 @@ async function registrarConsumoTokens({
         tokensUsadosGlobal: tokens,
         totalPeticiones: 1,
       },
-      $set: { ultimaActualizacion: new Date() },
+      $set: {
+        ultimaActualizacion: new Date(),
+        ultimoModeloUsado: String(modelo || ''),
+        ultimaLatenciaMs: latenciaMs !== null && latenciaMs !== undefined && Number.isFinite(Number(latenciaMs))
+          ? Number(latenciaMs)
+          : null,
+        ultimaTareaIA: String(tarea || ''),
+      },
     },
     { upsert: true, new: true }
   );

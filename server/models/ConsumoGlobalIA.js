@@ -28,6 +28,9 @@ const consumoGlobalIASchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    ultimoModeloUsado: { type: String, default: '' },
+    ultimaLatenciaMs: { type: Number, default: null },
+    ultimaTareaIA: { type: String, default: '' },
     alerta80Enviada: {
       type: Boolean,
       default: false,

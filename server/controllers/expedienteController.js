@@ -15,6 +15,17 @@ const {
 } = require('../services/accessControlService');
 const { registrarConsumoArchivo } = require('../services/tokenAccountingService');
 
+function puedeAccederDocumentoPorEstudio(req, expediente, documento = null) {
+  if (req.usuario?.rol === 'admin') return true;
+  const estudioUsuario = req.usuario?.estudioId ? String(req.usuario.estudioId) : null;
+  const estudioExpediente = expediente?.estudioId ? String(expediente.estudioId) : null;
+  const estudioDocumento = documento?.estudioId ? String(documento.estudioId) : estudioExpediente;
+  if (estudioUsuario && (estudioExpediente || estudioDocumento)) {
+    return estudioUsuario === (estudioDocumento || estudioExpediente);
+  }
+  return true;
+}
+
 const CAMPOS_EDITABLES_EXPEDIENTE = [
   'caratula',
   'fuero',
@@ -49,7 +60,7 @@ const CAMPOS_EDITABLES_ADMIN_O_TITULAR = [
   'frecuenciaCuotas',
 ];
 
-const MAX_ARCHIVO_BYTES = 12 * 1024 * 1024; // 12 MB seguro dentro del límite BSON de 16 MB
+const MAX_ARCHIVO_BYTES = Number(process.env.MAX_DOCUMENT_BYTES) || 12 * 1024 * 1024;
 
 // GET /api/expedientes?abogado=&cliente=&estado=&buscar=&juzgado=
 const listarExpedientes = asyncHandler(async (req, res) => {
@@ -266,6 +277,11 @@ const actualizarExpediente = asyncHandler(async (req, res) => {
 const eliminarExpediente = asyncHandler(async (req, res) => {
   const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario, { soloTitular: true });
 
+  const documentosGridFS = await DocumentoExpediente.find({ expediente: expediente._id, storageType: 'GRIDFS' }).select('gridfsFileId').lean();
+  const { eliminarGridFS } = require('../services/documentStorageService');
+  for (const documento of documentosGridFS) {
+    if (documento.gridfsFileId) await eliminarGridFS(documento.gridfsFileId);
+  }
   await DocumentoExpediente.deleteMany({ expediente: expediente._id });
   await expediente.deleteOne();
 
@@ -293,7 +309,19 @@ const subirDocumento = asyncHandler(async (req, res) => {
   }
 
   const { extraerTextoDeBuffer, analizarYResumirDocumento } = require('../services/documentProcessorService');
-  const { texto, esEscaneado, paginas } = await extraerTextoDeBuffer({ buffer, tipo, nombre: nombreLimpio });
+  const { calcularSha256, encontrarDuplicado, guardarGridFS } = require('../services/documentStorageService');
+  const sha256 = calcularSha256(buffer);
+  const duplicado = await encontrarDuplicado({ DocumentoExpediente, expedienteId: expediente._id, sha256, nombre: nombreLimpio });
+  if (duplicado) throw new ApiError(409, `El archivo ya fue adjuntado a este expediente (${duplicado.nombre}).`);
+
+  const extraido = await extraerTextoDeBuffer({ buffer, tipo, nombre: nombreLimpio });
+  if (extraido.errorExtraccion || extraido.metodoExtraccion === 'RECHAZADO') {
+    throw new ApiError(400, `Archivo rechazado: ${extraido.errorExtraccion || 'formato inválido'}`);
+  }
+  const {
+    texto, esEscaneado, paginas, paginasProcesadas = 0, paginasVacias = [], paginasIlegibles = [],
+    trazabilidadPaginas = [], calidadOCR = null, metodoExtraccion = '', clasificacionDocumental = 'OTRO', metadatosExtraidos = {},
+  } = extraido;
 
   const { resumenIA, entidadesClave } = await analizarYResumirDocumento({
     texto,
@@ -303,19 +331,70 @@ const subirDocumento = asyncHandler(async (req, res) => {
     rol: req.usuario.rol || 'abogado',
   });
 
-  const documento = await DocumentoExpediente.create({
+  const estudioId = req.usuario.estudioId || expediente.estudioId || null;
+  const useGridFS = String(process.env.DOCUMENT_GRIDFS_ENABLED || 'false').toLower === 'true' && buffer.length >= (Number(process.env.GRIDFS_THRESHOLD_BYTES) || 4 * 1024 * 1024);
+
+  let storage = { storageType: 'MONGO_BUFFER', gridfsFileId: null };
+  if (useGridFS) {
+    const tempDocumento = await DocumentoExpediente.create({
+      expediente: expediente._id,
+      estudioId,
+      nombre: nombreLimpio,
+      tipo: tipo || '',
+      tamano: buffer.length,
+      subidoPor: req.usuario._id,
+      sha256,
+      storageType: 'GRIDFS',
+      textoExtraido: texto,
+      textoExtraidoAt: new Date(),
+      resumenIA,
+      entidadesClave,
+      esEscaneado,
+      paginas,
+      paginasProcesadas,
+      paginasVacias,
+      paginasIlegibles,
+      trazabilidadPaginas,
+      calidadOCR,
+      metodoExtraccion,
+      clasificacionDocumental,
+      metadatosExtraidos,
+    });
+    try {
+      storage = await guardarGridFS({ buffer, nombre: nombreLimpio, metadata: { expedienteId: String(expediente._id), estudioId: estudioId ? String(estudioId) : null, subidoPor: String(req.usuario._id), tipo: tipo || '' }, DocumentExpedienteId: tempDocumento._id });
+      await DocumentoExpediente.updateOne({ _id: tempDocumento._id }, { $set: { gridfsFileId: storage.gridfsFileId, sha256: storage.sha256 } });
+      tempDocumento.gridfsFileId = storage.gridfsFileId;
+      storage.documento = tempDocumento;
+    } catch (gridError) {
+      await tempDocumento.deleteOne();
+      throw new ApiError(500, `No fue posible almacenar el documento en GridFS: ${gridError.message}`);
+    }
+  }
+
+  const documento = useGridFS ? storage.documento : await DocumentoExpediente.create({
     expediente: expediente._id,
+    estudioId,
     nombre: nombreLimpio,
     tipo: tipo || '',
     tamano: buffer.length,
     datos: buffer,
     subidoPor: req.usuario._id,
+    sha256,
+    storageType: 'MONGO_BUFFER',
     textoExtraido: texto,
     textoExtraidoAt: new Date(),
     resumenIA,
     entidadesClave,
     esEscaneado,
     paginas,
+    paginasProcesadas,
+    paginasVacias,
+    paginasIlegibles,
+    trazabilidadPaginas,
+    calidadOCR,
+    metodoExtraccion,
+    clasificacionDocumental,
+    metadatosExtraidos,
   });
 
   await registrarConsumoArchivo(req.usuario._id).catch(() => {});
@@ -327,18 +406,19 @@ const subirDocumento = asyncHandler(async (req, res) => {
 
 // GET /api/expedientes/:id/documentos  (solo metadatos, con ACL)
 const listarDocumentos = asyncHandler(async (req, res) => {
-  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  if (!puedeAccederDocumentoPorEstudio(req, expediente)) throw new ApiError(403, 'Acceso denegado por aislamiento de estudio jurídico.');
 
-  const documentos = await DocumentoExpediente.find({ expediente: req.params.id })
+  const documentos = (await DocumentoExpediente.find({ expediente: req.params.id })
     .select('-datos')
     .sort({ createdAt: -1 })
-    .lean();
+    .lean()).filter((documento) => puedeAccederDocumentoPorEstudio(req, expediente, documento));
   res.json({ success: true, data: documentos });
 });
 
 // GET /api/expedientes/:id/documentos/:docId/descargar -> { base64 } (con ACL)
 const descargarDocumento = asyncHandler(async (req, res) => {
-  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
   validarObjectId(req.params.docId, 'ID de documento');
 
   const documento = await DocumentoExpediente.findOne({
@@ -346,19 +426,26 @@ const descargarDocumento = asyncHandler(async (req, res) => {
     expediente: req.params.id,
   }).select('+datos');
   if (!documento) throw new ApiError(404, 'Documento no encontrado.');
+  if (!puedeAccederDocumentoPorEstudio(req, expediente, documento)) throw new ApiError(403, 'Acceso denegado por aislamiento de estudio jurídico.');
+  let contenido = documento.datos;
+  if (documento.storageType === 'GRIDFS' && documento.gridfsFileId) {
+    const { leerGridFS } = require('../services/documentStorageService');
+    contenido = await leerGridFS(documento.gridfsFileId);
+  }
+  if (!contenido) throw new ApiError(404, 'Contenido del documento no disponible.');
   res.json({
     success: true,
     data: {
       nombre: documento.nombre,
       tipo: documento.tipo,
-      base64: documento.datos.toString('base64'),
+      base64: contenido.toString('base64'),
     },
   });
 });
 
 // DELETE /api/expedientes/:id/documentos/:docId (con ACL)
 const eliminarDocumento = asyncHandler(async (req, res) => {
-  await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+  const expediente = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
   validarObjectId(req.params.docId, 'ID de documento');
 
   const documento = await DocumentoExpediente.findOne({
@@ -366,6 +453,11 @@ const eliminarDocumento = asyncHandler(async (req, res) => {
     expediente: req.params.id,
   });
   if (!documento) throw new ApiError(404, 'Documento no encontrado.');
+  if (!puedeAccederDocumentoPorEstudio(req, expediente, documento)) throw new ApiError(403, 'Acceso denegado por aislamiento de estudio jurídico.');
+  if (documento.storageType === 'GRIDFS' && documento.gridfsFileId) {
+    const { eliminarGridFS } = require('../services/documentStorageService');
+    await eliminarGridFS(documento.gridfsFileId);
+  }
   await documento.deleteOne();
   res.json({ success: true, message: 'Documento eliminado.' });
 });

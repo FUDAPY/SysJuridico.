@@ -30,6 +30,7 @@ const usuarioSchema = new mongoose.Schema(
       required: true,
       default: 'abogado',
     },
+    estudioId: { type: mongoose.Schema.Types.ObjectId, ref: 'EstudioJuridico', default: null, index: true },
     nombreCompleto: {
       type: String,
       trim: true,

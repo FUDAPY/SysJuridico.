@@ -1,6 +1,81 @@
 const axios = require('axios');
 const { GoogleGenAI } = require('@google/genai');
 const { registrarConsumoTokens } = require('./tokenAccountingService');
+const aiModelRouter = require('./aiModelRouterService');
+
+const ERRORES_TRANSITORIOS_AI = new Set([429, 502, 503, 504]);
+
+async function consultarFreeLlmApi({ messages, temperatura, maxTokens, tarea }) {
+  const chain = await aiModelRouter.getModelChain(tarea);
+  if (!chain.length) throw new Error('No hay modelos permitidos disponibles para esta tarea.');
+
+  const timeout = Number(process.env.FREELLMAPI_TIMEOUT_MS || process.env.FREELMMAPI_TIMEOUT_MS) || 60_000;
+  const endpoint = process.env.FREELMMAPI_CHAT_COMPLETIONS_URL ||
+    aiModelRouter.endpointFor(aiModelRouter.getBaseUrl(), 'chat/completions');
+
+  for (const candidate of chain) {
+    if (aiModelRouter.isCoolingDown(candidate.id)) continue;
+    const startedAt = Date.now();
+    try {
+      const payload = {
+        model: candidate.id,
+        messages,
+        temperature: typeof temperatura === 'number' ? temperatura : 0.2,
+      };
+      if (Number.isFinite(Number(maxTokens)) && Number(maxTokens) > 0) {
+        payload.max_tokens = Number(maxTokens);
+      }
+
+      const response = await axios.post(endpoint, payload, {
+        headers: aiModelRouter.getHeaders(),
+        timeout,
+      });
+      const text = response.data?.choices?.[0]?.message?.content || null;
+      if (!text) {
+        const error = new Error('Empty model response');
+        error.code = 'EMPTY_MODEL_RESPONSE';
+        error.response = { status: 502 };
+        throw error;
+      }
+      const usage = response.data?.usage || {};
+      const promptText = messages.map((message) => message.content || '').join('\n');
+      const latencyMs = Date.now() - startedAt;
+      const result = {
+        text,
+        model: candidate.id,
+        latencyMs,
+        usage: {
+          promptTokens: usage.prompt_tokens || Math.ceil(promptText.length / 4),
+          completionTokens: usage.completion_tokens || Math.ceil(text.length / 4),
+          totalTokens: usage.total_tokens || Math.ceil(promptText.length / 4) + Math.ceil(text.length / 4),
+        },
+      };
+      console.info(JSON.stringify({
+        event: 'ai_model_request_succeeded',
+        task: tarea,
+        model: result.model,
+        latencyMs,
+        promptTokens: result.usage.promptTokens,
+        completionTokens: result.usage.completionTokens,
+      }));
+      return result;
+    } catch (error) {
+      const status = error.response?.status;
+      const timedOut = ['ECONNABORTED', 'ETIMEDOUT'].includes(error.code);
+      if (!ERRORES_TRANSITORIOS_AI.has(status) && !timedOut) throw error;
+      aiModelRouter.markCooldown(candidate);
+      console.warn(JSON.stringify({
+        event: 'ai_model_request_fallback',
+        task: tarea,
+        model: candidate.id,
+        status: status || null,
+        code: error.code || null,
+        cooldownMs: aiModelRouter.getCooldownMs(candidate),
+      }));
+    }
+  }
+  throw new Error('Los modelos configurados están temporalmente indisponibles.');
+}
 
 /**
  * Cliente para el motor de Inteligencia Artificial de SysJurídico.
@@ -17,20 +92,21 @@ async function generarRespuestaIA({
   rol = 'abogado',
   temperatura = 0.2,
   maxTokens = null,
+  tarea = 'CHAT',
 }) {
   const envProvider = (process.env.LEXPY_AI_PROVIDER || '').toLowerCase().trim();
   const rawBaseUrl =
-    process.env.FREELMMAPI_BASE_URL ||
     process.env.FREELLMAPI_BASE_URL ||
+    process.env.FREELMMAPI_BASE_URL ||
     process.env.LEXPY_AI_BASE_URL;
   const freeLlmApiKey =
-    process.env.FREELMMAPI_API_KEY ||
     process.env.FREELLMAPI_API_KEY ||
+    process.env.FREELMMAPI_API_KEY ||
     process.env.LEXPY_AI_API_KEY ||
     '';
   const freeLlmModel =
-    process.env.FREELMMAPI_MODEL ||
     process.env.FREELLMAPI_MODEL ||
+    process.env.FREELMMAPI_MODEL ||
     process.env.LEXPY_AI_MODEL ||
     'auto';
   const geminiKey = process.env.GEMINI_API_KEY;
@@ -61,10 +137,29 @@ async function generarRespuestaIA({
   let textoResultado = null;
   let usageCapturado = { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
   let modeloUsado = 'auto';
+  let latenciaMs = null;
+  let modeloEnrutado = false;
 
   try {
-    // Proveedor: FreeLLMAPI (Instancia Dokploy / OpenAI-compatible)
     if (proveedor === 'freellmapi' || proveedor === 'openai_compatible') {
+      const result = await consultarFreeLlmApi({
+        messages: [
+          { role: 'system', content: contenidoSistema },
+          { role: 'user', content: promptCompleto },
+        ],
+        temperatura,
+        maxTokens,
+        tarea,
+      });
+      textoResultado = result.text;
+      modeloUsado = result.model;
+      latenciaMs = result.latencyMs;
+      usageCapturado = result.usage;
+      modeloEnrutado = true;
+    }
+
+    // Proveedor: FreeLLMAPI (Instancia Dokploy / OpenAI-compatible)
+    if (!modeloEnrutado && (proveedor === 'freellmapi' || proveedor === 'openai_compatible')) {
       modeloUsado = freeLlmModel;
       const baseUrlRaw = (rawBaseUrl || 'http://freellmapi:3001/v1').trim().replace(/\/+$/, '');
       let endpointUrl;
@@ -323,6 +418,9 @@ async function generarRespuestaIA({
         totalTokens: usageCapturado.totalTokens,
         textoPrompt: promptCompleto,
         textoRespuesta: textoResultado,
+        modelo: modeloUsado,
+        latenciaMs,
+        tarea,
       }).catch((err) => console.warn('[TokenAccounting] Error registrando consumo:', err.message));
     }
 
@@ -332,6 +430,8 @@ async function generarRespuestaIA({
         usage: usageCapturado,
         proveedor,
         modelo: modeloUsado,
+        latenciaMs,
+        tarea,
       };
     }
 
@@ -346,7 +446,7 @@ async function generarRespuestaIA({
 /**
  * Función compatible para módulos que esperan { texto, modeloUsado }
  */
-async function ejecutarInferencia({ prompt, contexto = null, system, temperatura, maxTokens, usuarioId, rol = 'abogado' }) {
+async function ejecutarInferencia({ prompt, contexto = null, system, temperatura, maxTokens, usuarioId, rol = 'abogado', tarea = 'CHAT' }) {
   const detalle = await generarRespuestaIA({
     prompt,
     contexto,
@@ -356,6 +456,7 @@ async function ejecutarInferencia({ prompt, contexto = null, system, temperatura
     rol,
     temperatura,
     maxTokens,
+    tarea,
   });
   return {
     texto: detalle?.texto || '',
@@ -364,4 +465,4 @@ async function ejecutarInferencia({ prompt, contexto = null, system, temperatura
   };
 }
 
-module.exports = { generarRespuestaIA, ejecutarInferencia };
+module.exports = { generarRespuestaIA, ejecutarInferencia, consultarFreeLlmApi };

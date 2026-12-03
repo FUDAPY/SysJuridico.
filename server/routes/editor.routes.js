@@ -105,6 +105,7 @@ router.post('/razonamiento', protect, async (req, res, next) => {
       contextoCausa,
       usuarioForense,
       usuarioId: usuario?._id || usuario?.id,
+      estudioId: usuario?.estudioId || null,
       rol: usuario?.rol || 'abogado',
     });
 
@@ -389,4 +390,3 @@ router.post('/borradores/:id/restaurar/:versionNum', protect, async (req, res, n
 });
 
 module.exports = router;
-
