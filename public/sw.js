@@ -1,5 +1,5 @@
 // SysJurídico - Service Worker PWA (Offline Shell Cache)
-const CACHE_NAME = 'sysjuridico-shell-v1';
+const CACHE_NAME = 'sysjuridico-shell-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -27,9 +27,11 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys
+          .filter((key) => key.startsWith('sysjuridico-shell-') && key !== CACHE_NAME)
+          .map((key) => caches.delete(key))
       );
-    }).then(() => self.clients.claim())
+    }).then(() => self.skipWaiting()).then(() => self.clients.claim())
   );
 });
 
@@ -41,10 +43,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Para navegación HTML: Network First con fallback a Cache
-  if (event.request.mode === 'navigate') {
+  // HTML and JavaScript must be revalidated against the deployed version first.
+  const isScript = url.origin === self.location.origin && /^\/js\/.*\.js$/.test(url.pathname);
+  if (event.request.mode === 'navigate' || isScript) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.status === 200) {
             const clone = response.clone();
@@ -52,7 +55,11 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => caches.match(event.request).then((res) => res || caches.match('/index.html')))
+        .catch(() =>
+          caches.match(event.request).then((response) =>
+            response || (event.request.mode === 'navigate' ? caches.match('/index.html') : undefined)
+          )
+        )
     );
     return;
   }

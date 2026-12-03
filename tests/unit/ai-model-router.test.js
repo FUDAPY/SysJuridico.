@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const axios = require('axios');
 
 const router = require('../../server/services/aiModelRouterService');
-const { consultarFreeLlmApi } = require('../../server/services/aiProviderService');
+const { consultarFreeLlmApi, generarRespuestaIA } = require('../../server/services/aiProviderService');
 
 const originalGet = axios.get;
 const originalPost = axios.post;
@@ -134,4 +134,22 @@ test('model discovery failure uses configured chain without exposing secrets', a
   const chain = await router.getModelChain('CHAT');
   assert.equal(chain[0].id, 'Nemotron 3.5 Lightning');
   assert.equal(chain.length, 7);
+});
+
+test('upstream FreeLLMAPI 401 becomes a gateway error, not a user authentication response', async () => {
+  process.env.LEXPY_AI_PROVIDER = 'freellmapi';
+  process.env.FREELLMAPI_BASE_URL = 'http://freellmapi.test/v1';
+  axios.get = async () => ({
+    data: { data: [{ id: 'vendor/nemotron-3.5-lightning' }] },
+  });
+  axios.post = async () => {
+    const error = new Error('provider credentials rejected');
+    error.response = { status: 401, data: { error: { message: 'provider auth rejected' } } };
+    throw error;
+  };
+
+  await assert.rejects(
+    generarRespuestaIA({ prompt: 'test provider auth', retornarDetalle: true }),
+    (error) => error.statusCode === 502 && /FreeLLMAPI rechazó/.test(error.message)
+  );
 });

@@ -2,6 +2,7 @@ const axios = require('axios');
 const { GoogleGenAI } = require('@google/genai');
 const { registrarConsumoTokens } = require('./tokenAccountingService');
 const aiModelRouter = require('./aiModelRouterService');
+const ApiError = require('../utils/ApiError');
 
 const ERRORES_TRANSITORIOS_AI = new Set([429, 502, 503, 504]);
 
@@ -439,6 +440,12 @@ async function generarRespuestaIA({
   } catch (error) {
     const detalle = error.response?.data?.error?.message || error.message;
     console.error(`[SysJuridico AI] Error al invocar modelo (${proveedor}):`, detalle);
+    if (
+      ['freellmapi', 'openai_compatible'].includes(proveedor) &&
+      error.response?.status === 401
+    ) {
+      throw new ApiError(502, 'FreeLLMAPI rechazó la autenticación del proveedor de IA.');
+    }
     return null;
   }
 }

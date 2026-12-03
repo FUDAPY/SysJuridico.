@@ -59,6 +59,9 @@ function elementoAccionDelegada() {
   return ARGUMENTO_ELEMENTO_DELEGADO;
 }
 
+window.atributosAccionDelegada = atributosAccionDelegada;
+window.elementoAccionDelegada = elementoAccionDelegada;
+
 document.addEventListener('click', (event) => {
   const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
   if (!target) return;

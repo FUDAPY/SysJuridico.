@@ -31,6 +31,8 @@ const { createCorsOptions } = require('./config/corsOptions');
 const app = express();
 const contentSecurityPolicies = buildContentSecurityPolicies();
 
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 1));
+
 app.use(compression());
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors(createCorsOptions()));

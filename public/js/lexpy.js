@@ -409,6 +409,40 @@ document.querySelectorAll('[data-chat-action]').forEach((button) => {
   });
 });
 
+const promptsSugeridosChat = {
+  plazos: '¿Cuáles son los plazos perentorios para contestar una demanda ordinaria en Paraguay?',
+  laboral: '¿Qué conceptos integran la indemnización por despido injustificado según la Ley 213/93?',
+  sucesion: 'Requisitos para promover un juicio de sucesión intestada en Paraguay',
+};
+
+document.querySelectorAll('[data-lexpy-tab]').forEach((button) => {
+  button.addEventListener('click', () => seleccionarTab(button.dataset.lexpyTab));
+});
+
+document.querySelector('[data-lexpy-action="limpiar-chat"]')
+  ?.addEventListener('click', limpiarChat);
+
+document.querySelectorAll('[data-lexpy-suggestion]').forEach((suggestion) => {
+  suggestion.addEventListener('click', () => {
+    const prompt = promptsSugeridosChat[suggestion.dataset.lexpySuggestion];
+    if (prompt) usarSugerencia(prompt);
+  });
+});
+
+document.querySelectorAll('[data-lexpy-file-input]').forEach((input) => {
+  input.addEventListener('change', manejarSeleccionArchivosChat);
+});
+
+document.querySelectorAll('[data-lexpy-file-picker]').forEach((button) => {
+  button.addEventListener('click', () => {
+    document.getElementById(button.dataset.lexpyFilePicker)?.click();
+  });
+});
+
+document.getElementById('btnEnviarPregunta').addEventListener('click', enviarPregunta);
+document.getElementById('btnGenerarEscrito').addEventListener('click', redactarBorrador);
+document.getElementById('btnCopiarBorrador').addEventListener('click', copiarBorrador);
+
 async function redactarBorrador() {
   const btn = document.getElementById('btnGenerarEscrito');
   const caja = document.getElementById('cajaBorrador');
