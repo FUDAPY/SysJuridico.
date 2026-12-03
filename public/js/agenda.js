@@ -36,7 +36,7 @@ function pintarCalendario(anio, mes) {
       ${eventosDelDia
         .map(
           (e) =>
-            `<div class="evento" title="${e.titulo}" onclick='verEvento(${JSON.stringify(e)})'>${new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })} ${e.titulo}</div>`
+            `<div class="evento" title="${e.titulo}" ${atributosAccionDelegada('verEvento', e)}>${new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })} ${e.titulo}</div>`
         )
         .join('')}
     </div>`;

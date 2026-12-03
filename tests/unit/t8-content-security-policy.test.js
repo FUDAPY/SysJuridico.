@@ -1,6 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const publicDir = path.resolve(__dirname, '../../public');
@@ -53,4 +55,55 @@ test('T8.6 el servidor activa Helmet y aplica la CSP específica al servir cada 
   assert.match(server, /contentSecurityPolicies\.get\(path\.resolve\(rutaArchivo\)\)/);
   assert.match(dashboard, /href="#"\s+onclick="event\.preventDefault\(\);/);
   assert.doesNotMatch(dashboard, /javascript:/i);
+});
+
+test('T8.7 no se permiten atributos de eventos inline en JavaScript del frontend', () => {
+  const archivos = [];
+  function recorrer(directorio) {
+    for (const entry of fs.readdirSync(directorio, { withFileTypes: true })) {
+      const archivo = path.join(directorio, entry.name);
+      if (entry.isDirectory()) recorrer(archivo);
+      else if (entry.isFile() && entry.name.endsWith('.js')) archivos.push(archivo);
+    }
+  }
+
+  recorrer(publicDir);
+  const atributoEventoInline = /(?:^|\s)on[a-z]+\s*=/i;
+  const hallazgos = archivos.flatMap((archivo) => {
+    const contenido = fs.readFileSync(archivo, 'utf8');
+    return atributoEventoInline.test(contenido) ? [path.relative(publicDir, archivo)] : [];
+  });
+
+  assert.deepEqual(hallazgos, [], `Atributos de evento inline encontrados en: ${hallazgos.join(', ')}`);
+});
+
+test('T8.8 los hashes de handlers HTML se calculan sobre el valor decodificado de entidades', () => {
+  const directorioTemporal = fs.mkdtempSync(path.join(os.tmpdir(), 'sysjuridico-csp-'));
+  const archivoTemporal = path.join(directorioTemporal, 'entidades.html');
+  const handlerDecodificado = `decir("A&B's")`;
+  const hashEsperado = `'sha256-${crypto.createHash('sha256').update(handlerDecodificado, 'utf8').digest('base64')}'`;
+
+  try {
+    fs.writeFileSync(
+      archivoTemporal,
+      '<button onclick="decir(&quot;A&amp;B&#39;s&quot;)">Probar</button>',
+      'utf8'
+    );
+    const { handlerHashes } = collectInlineScriptHashes([archivoTemporal]);
+    assert.ok(handlerHashes.includes(hashEsperado));
+  } finally {
+    fs.rmSync(directorioTemporal, { recursive: true, force: true });
+  }
+});
+
+test('T8.9 cada página con capacidad Apple incluye la meta PWA moderna', () => {
+  for (const archivo of fs.readdirSync(publicDir).filter((name) => name.endsWith('.html'))) {
+    const html = fs.readFileSync(path.join(publicDir, archivo), 'utf8');
+    if (!/name="apple-mobile-web-app-capable"/i.test(html)) continue;
+    assert.match(
+      html,
+      /<meta\s+name="apple-mobile-web-app-capable"\s+content="yes"\s*\/?>\s*<meta\s+name="mobile-web-app-capable"\s+content="yes"\s*\/?>/i,
+      archivo
+    );
+  }
 });

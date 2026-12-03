@@ -1101,7 +1101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <div style="background:var(--bg-hover); border:1px solid var(--border-color); border-radius:6px; padding:8px; font-size:0.75rem;">
           <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">${escapeHtml(n.etiqueta)}</div>
           <div style="color:var(--text-secondary); line-height:1.45; margin-bottom:6px;">${escapeHtml((n.detalle || n.contenido || '').slice(0, 220))}...</div>
-          <button class="boton btn-secundario btn-sm" onclick="window.insertarJurisprudenciaCSJ('${n.id}')" style="padding:2px 8px; font-size:0.7rem; gap:4px;">
+          <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('insertarJurisprudenciaCSJ', n.id)} style="padding:2px 8px; font-size:0.7rem; gap:4px;">
             <span>+</span> Insertar Cita en Foja
           </button>
         </div>
@@ -1620,7 +1620,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               ${escapeHtml(v.titulo || 'Escrito')} &bull; ${(v.contenidoTexto || '').split(/\s+/).filter(Boolean).length} palabras
             </div>
           </div>
-          <button class="boton btn-primario btn-sm" onclick="restaurarVersion(${v.version})">
+          <button class="boton btn-primario btn-sm" ${atributosAccionDelegada('restaurarVersion', v.version)}>
             Restaurar
           </button>
         </div>`

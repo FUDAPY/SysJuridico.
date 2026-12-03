@@ -15,8 +15,8 @@ async function cargarUsuarios() {
         <td><span class="badge badge-azul">${u.rol}</span></td>
         <td><span class="badge ${u.activo ? 'badge-verde' : 'badge-rojo'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
         <td>
-          <button class="btn-secundario" onclick="alternarActivo('${u._id}', ${!u.activo})">${u.activo ? 'Desactivar' : 'Activar'}</button>
-          <button class="btn-peligro" onclick="eliminarUsuario('${u._id}')">Eliminar</button>
+          <button class="btn-secundario" ${atributosAccionDelegada('alternarActivo', u._id, !u.activo)}>${u.activo ? 'Desactivar' : 'Activar'}</button>
+          <button class="btn-peligro" ${atributosAccionDelegada('eliminarUsuario', u._id)}>Eliminar</button>
         </td>
       </tr>`
     )

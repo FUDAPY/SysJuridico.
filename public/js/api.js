@@ -1,5 +1,112 @@
 // Cliente API compartido: maneja token JWT, sesión y helpers comunes a todas las páginas.
 const API_BASE = '/api';
+const ACCIONES_DELEGADAS_PERMITIDAS = new Set([
+  'alternarActivo',
+  'alternarSidebar',
+  'abrirCobro',
+  'abrirModalCSJ',
+  'abrirModalCompartir',
+  'abrirModalEditar',
+  'abrirModalGestionPDF',
+  'aprobarDocAuto',
+  'cerrarSesion',
+  'copiarTextoRespuesta',
+  'descargarDocumentoExpediente',
+  'descargarDocumentoExpedienteDirecto',
+  'editarArchivo',
+  'editarCliente',
+  'editarCredito',
+  'editarRequisito',
+  'eliminarArchivo',
+  'eliminarCliente',
+  'eliminarCredito',
+  'eliminarDoc',
+  'eliminarDocumentoExpediente',
+  'eliminarExpediente',
+  'eliminarPDFModal',
+  'eliminarRequisito',
+  'eliminarUsuario',
+  'enviarRespuestaAlEditor',
+  'ejecutarRevocarComparticion',
+  'guardarRespuestaEnCronologia',
+  'imprimirTicketCuota',
+  'insertarJurisprudenciaCSJ',
+  'irPaso',
+  'quitarArchivoAdjunto',
+  'reimprimirTicketCredito',
+  'restaurarVersion',
+  'seleccionarClienteCRM',
+  'seleccionarExpedienteBusqueda',
+  'seleccionarMencionExpediente',
+  'verDetalleExpediente',
+  'verDocumento',
+  'verEvento',
+  'consultarIAExterna',
+]);
+const ARGUMENTO_ELEMENTO_DELEGADO = Object.freeze({ elementoDelegado: true });
+
+function atributosAccionDelegada(nombre, ...argumentos) {
+  if (!ACCIONES_DELEGADAS_PERMITIDAS.has(nombre)) {
+    throw new Error(`Acción delegada no permitida: ${nombre}`);
+  }
+  const serializados = argumentos.map((argumento) =>
+    argumento === ARGUMENTO_ELEMENTO_DELEGADO ? { elementoDelegado: true } : argumento
+  );
+  return `data-action="${nombre}" data-action-args="${encodeURIComponent(JSON.stringify(serializados))}"`;
+}
+
+function elementoAccionDelegada() {
+  return ARGUMENTO_ELEMENTO_DELEGADO;
+}
+
+document.addEventListener('click', (event) => {
+  const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+  if (!target) return;
+
+  const nombre = target.dataset.action;
+  if (!ACCIONES_DELEGADAS_PERMITIDAS.has(nombre)) {
+    console.error(`[Acciones delegadas] Acción no permitida: ${nombre}`);
+    return;
+  }
+
+  let argumentos;
+  try {
+    argumentos = JSON.parse(decodeURIComponent(target.dataset.actionArgs || '%5B%5D'));
+  } catch (error) {
+    console.error(`[Acciones delegadas] Argumentos inválidos para ${nombre}:`, error);
+    return;
+  }
+
+  const manejador = window[nombre];
+  if (typeof manejador !== 'function') {
+    console.error(`[Acciones delegadas] Manejador no disponible: ${nombre}`);
+    return;
+  }
+
+  manejador(
+    ...argumentos.map((argumento) =>
+      argumento &&
+      typeof argumento === 'object' &&
+      argumento.elementoDelegado === true &&
+      Object.keys(argumento).length === 1
+        ? target
+        : argumento
+    )
+  );
+});
+
+document.addEventListener(
+  'error',
+  (event) => {
+    const imagen = event.target;
+    if (!(imagen instanceof HTMLImageElement)) return;
+    const alternativa = imagen.dataset.fallbackSrc;
+    if (!alternativa || imagen.dataset.fallbackAttempted) return;
+    imagen.dataset.fallbackAttempted = 'true';
+    imagen.src = alternativa;
+  },
+  true
+);
 
 function obtenerSesion() {
   const token = localStorage.getItem('token');
@@ -159,10 +266,10 @@ function renderBarraLateral(paginaActiva) {
   contenedor.innerHTML = `
     <div class="logo-marca" style="display:flex; align-items:center; justify-content:space-between">
       <div style="display:flex; align-items:center; gap:10px; overflow:hidden">
-        <img src="/img/logo.jpg" alt="Logo LIN GROUP & Asociados" onerror="this.src='/877114.jpg'" />
+        <img src="/img/logo.jpg" alt="Logo LIN GROUP & Asociados" data-fallback-src="/877114.jpg" />
         <div class="marca-nombre" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">LIN GROUP<small>Asociados • SysJurídico</small></div>
       </div>
-      <button onclick="alternarSidebar()" title="Ocultar barra lateral" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; color:#64748B; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; flex-shrink:0" onmouseover="this.style.background='#EFF6FF'; this.style.color='#1D4ED8'" onmouseout="this.style.background='#F8FAFC'; this.style.color='#64748B'">
+      <button ${atributosAccionDelegada('alternarSidebar')} title="Ocultar barra lateral" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; color:#64748B; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; flex-shrink:0">
         ◀
       </button>
     </div>
@@ -202,7 +309,7 @@ function renderBarraLateral(paginaActiva) {
           <span style="font-size:0.75rem; color:var(--dorado); text-transform:uppercase; font-weight:700">${usuario.rol}</span>
         </div>
       </div>
-      <button class="salir" onclick="cerrarSesion()">
+      <button class="salir" ${atributosAccionDelegada('cerrarSesion')}>
         <span>🚪</span> Cerrar sesión
       </button>
     </div>
@@ -363,7 +470,7 @@ function inyectarBotonHamburguesa() {
   btn.className = 'btn-hamburguesa-flotante';
   btn.title = 'Colapsar/Expandir barra lateral';
   btn.innerHTML = '☰';
-  btn.onclick = alternarSidebar;
+  btn.addEventListener('click', alternarSidebar);
   document.body.appendChild(btn);
   inicializarSidebarColapsable();
 }

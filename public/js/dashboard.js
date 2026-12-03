@@ -59,13 +59,13 @@ async function inicializarInicio() {
       zonaAct.innerHTML = recientes
         .map(
           (e) => `
-          <div onclick="window.location.href='/agenda.html'" style="background:#F8FAFC; padding:10px 14px; border-radius:8px; margin-bottom:8px; text-align:left; border:1px solid #E2E8F0; cursor:pointer; transition:background 0.2s;" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='#F8FAFC'" title="Haga clic para ver en el Calendario Judicial">
+          <a href="/agenda.html" style="display:block; background:#F8FAFC; padding:10px 14px; border-radius:8px; margin-bottom:8px; text-align:left; border:1px solid #E2E8F0; cursor:pointer; text-decoration:none;" title="Haga clic para ver en el Calendario Judicial">
             <div style="font-weight:600; font-size:0.86rem; color:#0F172A; display:flex; justify-content:space-between; align-items:center;">
               <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">${e.caratula}</span>
               <span style="font-size:0.75rem; color:#2563EB; font-weight:600;">📅 Ver &rarr;</span>
             </div>
             <div style="font-size:0.75rem; color:#64748B; margin-top:3px;">${e.ultimaActuacionTexto || 'Actuación procesal'} &bull; ${formatoFecha(e.updatedAt || e.createdAt)}</div>
-          </div>
+          </a>
         `
         )
         .join('');
@@ -123,7 +123,7 @@ function manejarBusquedaAI(valor) {
       .slice(0, 6)
       .map(
         (e) => `
-        <div class="search-result-item" onclick="seleccionarExpedienteBusqueda('${e._id}')">
+        <div class="search-result-item" ${atributosAccionDelegada('seleccionarExpedienteBusqueda', e._id)}>
           <div style="font-weight:600; color:#fff;">${e.caratula}</div>
           <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. ${e.numero}/${e.ano || '2026'}` : 'S/N'} &bull; ${e.juzgado || 'Juzgado'} &bull; Cliente: ${e.cliente?.nombreCompleto || '-'}</div>
         </div>
@@ -132,7 +132,7 @@ function manejarBusquedaAI(valor) {
       .join('');
   } else {
     html = `
-      <div class="search-result-item" onclick="consultarIAExterna('${encodeURIComponent(q)}')">
+      <div class="search-result-item" ${atributosAccionDelegada('consultarIAExterna', encodeURIComponent(q))}>
         <div style="color:#60a5fa;">✨ Consultar en doctrina CSJ y legislación con Techapyrã IA...</div>
         <div style="font-size:0.75rem; color:#94a3b8;">Buscar "${q}" en el acervo jurisprudencial de la CSJ y BACN</div>
       </div>
@@ -329,7 +329,7 @@ function manejarInputPromptInicio(valor) {
     .slice(0, 5)
     .map(
       (e) => `
-      <div class="search-result-item" onclick="seleccionarMencionExpediente('${e._id}', '${escapeHtml(e.caratula)}')">
+      <div class="search-result-item" ${atributosAccionDelegada('seleccionarMencionExpediente', e._id, e.caratula)}>
         <strong style="color:#60a5fa;">📁 ${escapeHtml(e.caratula)}</strong>
         <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. N° ${e.numero}/${e.ano || '2026'}` : 'S/N'} &bull; ${e.juzgado || 'Juzgado'}</div>
       </div>
@@ -454,7 +454,7 @@ async function verificarEstadoCSJ() {
               <div style="font-size:0.95rem; font-weight:600; color:#fff;">Sincronización automática de causas y notificaciones activa</div>
             </div>
           </div>
-          <button onclick="abrirModalCSJ()" style="background:#059669; border:none; padding:8px 16px; border-radius:6px; color:#fff; font-weight:600; cursor:pointer;">
+          <button ${atributosAccionDelegada('abrirModalCSJ')} style="background:#059669; border:none; padding:8px 16px; border-radius:6px; color:#fff; font-weight:600; cursor:pointer;">
             ↻ Actualizar CSJ
           </button>
         `;
@@ -629,4 +629,3 @@ async function cargarMetricasTokensAdmin() {
 }
 
 inicializarInicio();
-

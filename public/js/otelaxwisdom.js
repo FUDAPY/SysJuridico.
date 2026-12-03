@@ -128,13 +128,13 @@ async function cargarDocumentos() {
               ${fecha}
             </td>
             <td style="text-align:right; white-space:nowrap">
-              <button class="btn-secundario btn-sm" onclick="verDocumento('${encodeURIComponent(doc.filename)}')" title="Ver documento">
+              <button class="btn-secundario btn-sm" ${atributosAccionDelegada('verDocumento', encodeURIComponent(doc.filename))} title="Ver documento">
                 👁️ Ver
               </button>
-              <button class="btn-secundario btn-sm" onclick="abrirModalEditar('${encodeURIComponent(doc.filename)}')" title="Editar documento">
+              <button class="btn-secundario btn-sm" ${atributosAccionDelegada('abrirModalEditar', encodeURIComponent(doc.filename))} title="Editar documento">
                 ✏️
               </button>
-              <button class="btn-peligro btn-sm" onclick="eliminarDoc('${encodeURIComponent(doc.filename)}')" title="Eliminar documento">
+              <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarDoc', encodeURIComponent(doc.filename))} title="Eliminar documento">
                 🗑️
               </button>
             </td>
@@ -279,13 +279,13 @@ async function cargarMemoriaEstudio() {
               ${doc.tamanoLegible || '—'}
             </td>
             <td style="text-align:right; white-space:nowrap">
-              <button class="btn-secundario btn-sm" onclick="verDocumento('${encodeURIComponent(doc.filename)}')">
+              <button class="btn-secundario btn-sm" ${atributosAccionDelegada('verDocumento', encodeURIComponent(doc.filename))}>
                 👁️ Ver
               </button>
-              <button class="btn-secundario btn-sm" onclick="abrirModalEditar('${encodeURIComponent(doc.filename)}')">
+              <button class="btn-secundario btn-sm" ${atributosAccionDelegada('abrirModalEditar', encodeURIComponent(doc.filename))}>
                 ✏️
               </button>
-              <button class="btn-peligro btn-sm" onclick="eliminarDoc('${encodeURIComponent(doc.filename)}')">
+              <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarDoc', encodeURIComponent(doc.filename))}>
                 🗑️
               </button>
             </td>
@@ -389,15 +389,15 @@ async function cargarAutoAprendido() {
             <td style="text-align:right; white-space:nowrap">
               ${
                 esPendiente
-                  ? `<button class="btn-primario btn-sm" onclick="aprobarDocAuto('${encodeURIComponent(doc.filename)}')">
+                  ? `<button class="btn-primario btn-sm" ${atributosAccionDelegada('aprobarDocAuto', encodeURIComponent(doc.filename))}>
                       ✓ Aprobar
                     </button>`
                   : ''
               }
-              <button class="btn-secundario btn-sm" onclick="verDocumento('${encodeURIComponent(doc.filename)}')">
+              <button class="btn-secundario btn-sm" ${atributosAccionDelegada('verDocumento', encodeURIComponent(doc.filename))}>
                 👁️ Ver
               </button>
-              <button class="btn-peligro btn-sm" onclick="eliminarDoc('${encodeURIComponent(doc.filename)}')">
+              <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarDoc', encodeURIComponent(doc.filename))}>
                 🗑️
               </button>
             </td>

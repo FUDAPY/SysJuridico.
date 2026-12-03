@@ -32,11 +32,11 @@ function pintarTabla() {
             <td>
               ${esAdmin
                 ? `${Number(c.saldoPendiente) > 0
-                    ? `<button class="btn-primario" style="padding:6px 10px;font-size:.8rem" onclick='abrirCobro(${JSON.stringify(c)})'>💰 Cobrar</button>`
+                    ? `<button class="btn-primario" ${atributosAccionDelegada('abrirCobro', c)} style="padding:6px 10px;font-size:.8rem">💰 Cobrar</button>`
                     : ''}
-                  <button class="btn-dorado" style="padding:6px 10px;font-size:.8rem" onclick='reimprimirTicketCredito(${JSON.stringify(c)})' title="Imprimir Ticket 80mm">🖨️ Ticket</button>
-                  <button class="btn-secundario" onclick='editarCredito(${JSON.stringify(c)})'>Editar</button>
-                  <button class="btn-peligro" onclick="eliminarCredito('${c._id}')">Eliminar</button>`
+                  <button class="btn-dorado" ${atributosAccionDelegada('reimprimirTicketCredito', c)} style="padding:6px 10px;font-size:.8rem" title="Imprimir Ticket 80mm">🖨️ Ticket</button>
+                  <button class="btn-secundario" ${atributosAccionDelegada('editarCredito', c)}>Editar</button>
+                  <button class="btn-peligro" ${atributosAccionDelegada('eliminarCredito', c._id)}>Eliminar</button>`
                 : '—'}
             </td>
           </tr>`
@@ -155,6 +155,8 @@ function abrirVentanaTicket(html) {
   }
   ventana.document.write(html);
   ventana.document.close();
+  const logo = ventana.document.querySelector('[data-ticket-logo]');
+  logo?.addEventListener('error', () => logo.remove(), { once: true });
   ventana.focus();
   setTimeout(() => { ventana.print(); }, 400);
 }
@@ -182,7 +184,7 @@ function generarHTMLTicketCobro({ cliente, concepto, expediente, montoCobrado, n
   .monto-destacado { font-size: 15px; font-weight: bold; text-align: center; margin: 6px 0; }
   .pie { font-size: 9px; margin-top: 8px; text-align: center; line-height: 1.3; }
 </style></head><body>
-  <div class="centro"><img src="/img/logo.jpg" style="width:38mm; object-fit:contain" alt="Logo" onerror="this.style.display='none'" /></div>
+  <div class="centro"><img src="/img/logo.jpg" style="width:38mm; object-fit:contain" alt="Logo" data-ticket-logo /></div>
   <div class="centro empresa">${EMPRESA_COBROS.nombre}</div>
   <div class="centro slogan">${EMPRESA_COBROS.slogan}</div>
   <div class="centro contacto">${EMPRESA_COBROS.direccion}<br>${EMPRESA_COBROS.email} - Tel. ${EMPRESA_COBROS.telefono}</div>
