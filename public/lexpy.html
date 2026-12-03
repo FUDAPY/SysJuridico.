@@ -290,10 +290,10 @@
 
     <!-- Pestañas: Chat Consultor / Redactor de Escritos / Acervo OtelaxWisdom -->
     <div class="tabs-lexpy">
-      <button class="tab-btn activo" id="tabChat" onclick="seleccionarTab('chat')">
+      <button class="tab-btn activo" id="tabChat" data-lexpy-tab="chat">
         <span>💬</span> Consultas Jurídicas
       </button>
-      <button class="tab-btn" id="tabRedactor" onclick="seleccionarTab('redactor')">
+      <button class="tab-btn" id="tabRedactor" data-lexpy-tab="redactor">
         <span>✍️</span> Redactor Forense
       </button>
       <a class="tab-btn" href="/otelaxwisdom.html" style="text-decoration:none;">
@@ -316,7 +316,7 @@
             <select id="selectExpedienteChat" style="max-width:280px; width:100%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-size:0.8rem; padding:6px 10px; border-radius:8px; border:1px solid var(--borde); background:var(--bg-input); color:var(--texto);" title="Vincular a una causa judicial">
               <option value="">📁 Vincular a Expediente (Opcional)</option>
             </select>
-            <button class="btn-secundario btn-sm" onclick="limpiarChat()" style="white-space:nowrap; flex-shrink:0;">Nueva Conversación</button>
+            <button class="btn-secundario btn-sm" data-lexpy-action="limpiar-chat" style="white-space:nowrap; flex-shrink:0;">Nueva Conversación</button>
           </div>
         </div>
 
@@ -332,13 +332,13 @@
             <p style="margin-top:6px">Estoy conectado a la base jurídica local y fuentes de jurisprudencia de la República del Paraguay. Podés realizar consultas, adjuntar escritos (.docx), resoluciones (.pdf) o fotos de cédulas/notificaciones (.png/.jpg) para analizarlas en tiempo real.</p>
             
             <div class="sugerencias-grid">
-              <div class="sugerencia-chip" onclick="usarSugerencia('¿Cuáles son los plazos perentorios para contestar una demanda ordinaria en Paraguay?')">
+              <div class="sugerencia-chip" data-lexpy-suggestion="plazos">
                 ⏱️ <strong>Plazos procesales:</strong> Plazo para contestar demanda ordinaria
               </div>
-              <div class="sugerencia-chip" onclick="usarSugerencia('¿Qué conceptos integran la indemnización por despido injustificado según la Ley 213/93?')">
+              <div class="sugerencia-chip" data-lexpy-suggestion="laboral">
                 ⚖️ <strong>Derecho Laboral:</strong> Indemnización Art. 91 Ley 213/93
               </div>
-              <div class="sugerencia-chip" onclick="usarSugerencia('Requisitos para promover un juicio de sucesión intestada en Paraguay')">
+              <div class="sugerencia-chip" data-lexpy-suggestion="sucesion">
                 📜 <strong>Juicio Sucesorio:</strong> Requisitos para apertura de sucesión
               </div>
             </div>
@@ -349,12 +349,12 @@
         <div id="cajaArchivosAdjuntosChat" style="padding: 6px 14px; display: none; gap: 8px; flex-wrap: wrap; background: var(--bg-subtle); border-top: 1px solid var(--borde);"></div>
 
         <div class="chat-footer" id="dropZoneChat">
-          <input type="file" id="inputArchivoChat" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none;" onchange="manejarSeleccionArchivosChat(event)" />
-          <input type="file" id="inputCamaraChat" accept="image/*" capture="environment" style="display:none;" onchange="manejarSeleccionArchivosChat(event)" />
-          <button class="btn-secundario" type="button" style="padding: 8px 12px; font-size: 1.15rem;" onclick="document.getElementById('inputArchivoChat').click()" title="Adjuntar documento (.docx, .pdf) o imagen (.png, .jpg)">📎</button>
-          <button class="btn-secundario" type="button" style="padding: 8px 12px; font-size: 1.15rem;" onclick="document.getElementById('inputCamaraChat').click()" title="Tomar foto con la cámara del celular">📷</button>
+          <input type="file" id="inputArchivoChat" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none;" data-lexpy-file-input />
+          <input type="file" id="inputCamaraChat" accept="image/*" capture="environment" style="display:none;" data-lexpy-file-input />
+          <button class="btn-secundario" type="button" data-lexpy-file-picker="inputArchivoChat" style="padding: 8px 12px; font-size: 1.15rem;" title="Adjuntar documento (.docx, .pdf) o imagen (.png, .jpg)">📎</button>
+          <button class="btn-secundario" type="button" data-lexpy-file-picker="inputCamaraChat" style="padding: 8px 12px; font-size: 1.15rem;" title="Tomar foto con la cámara del celular">📷</button>
           <input class="chat-entrada-input" id="entradaChat" placeholder="Escriba su consulta o arrastre archivos (.docx, .pdf, .png)..." />
-          <button class="btn-primario" onclick="enviarPregunta()">
+          <button class="btn-primario" id="btnEnviarPregunta">
             <span>Enviar</span> &rarr;
           </button>
         </div>
@@ -401,7 +401,7 @@
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px">
-          <button class="btn-dorado" onclick="redactarBorrador()" id="btnGenerarEscrito">
+          <button class="btn-dorado" id="btnGenerarEscrito">
             <span>⚡</span> Redactar Documento con Techapyrã IA
           </button>
         </div>
@@ -410,7 +410,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
             <h4 style="margin:0">Borrador Generado</h4>
             <div style="display:flex; gap:8px">
-              <button class="btn-secundario btn-sm" onclick="copiarBorrador()">📋 Copiar Texto</button>
+              <button class="btn-secundario btn-sm" id="btnCopiarBorrador">📋 Copiar Texto</button>
             </div>
           </div>
           <div id="resultadoBorrador" class="editor-preview"></div>
