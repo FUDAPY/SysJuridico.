@@ -31,10 +31,15 @@ const calcular = asyncHandler(async (req, res) => {
   res.json({ success: true, data: resultado });
 });
 
+const { esAdmin, obtenerExpedienteAutorizado, validarObjectId } = require('../services/accessControlService');
+
 // POST /api/liquidaciones  (calcula y guarda, opcionalmente asociada a cliente/expediente)
 const guardar = asyncHandler(async (req, res) => {
   validarDatos(req.body);
   const { cliente, expediente } = req.body;
+  if (expediente) {
+    await obtenerExpedienteAutorizado(expediente, req.usuario);
+  }
   const resultado = calcularLiquidacion(req.body);
 
   const liquidacion = await LiquidacionLaboral.create({
@@ -55,25 +60,31 @@ const listar = asyncHandler(async (req, res) => {
   if (cliente) filtro.cliente = cliente;
   if (expediente) filtro.expediente = expediente;
 
-  // El rol 'abogado' solo puede ver liquidaciones que él mismo calculó/guardó
-  if (req.usuario.rol === 'abogado') {
+  // Todo rol distinto de 'admin' solo puede ver liquidaciones propias
+  if (!esAdmin(req.usuario)) {
     filtro.calculadoPor = req.usuario._id;
   }
 
   const liquidaciones = await LiquidacionLaboral.find(filtro)
     .populate('cliente', 'nombreCompleto cedula')
     .populate('expediente', 'caratula')
-    .sort({ createdAt: -1 });
+    .sort({ createdAt: -1 })
+    .lean();
 
   res.json({ success: true, data: liquidaciones });
 });
 
 // GET /api/liquidaciones/:id
 const obtener = asyncHandler(async (req, res) => {
+  validarObjectId(req.params.id, 'ID de liquidación');
   const liquidacion = await LiquidacionLaboral.findById(req.params.id)
     .populate('cliente')
-    .populate('expediente', 'caratula abogadoAsignado');
+    .populate('expediente', 'caratula abogadoAsignado')
+    .lean();
   if (!liquidacion) throw new ApiError(404, 'Liquidación no encontrada.');
+  if (!esAdmin(req.usuario) && String(liquidacion.calculadoPor) !== String(req.usuario._id)) {
+    throw new ApiError(403, 'No tiene permisos para ver esta liquidación.');
+  }
   res.json({ success: true, data: liquidacion });
 });
 

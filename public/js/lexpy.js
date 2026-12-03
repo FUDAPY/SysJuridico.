@@ -59,7 +59,7 @@ function escaparHtml(texto) {
 
 function formatoEnLinea(texto) {
   return texto
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:var(--azul-accent)">$1</a>')
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a class="fuente-enlace" href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--azul-accent)">$1</a>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.06); padding:2px 4px; border-radius:4px">$1</code>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -391,6 +391,24 @@ document.getElementById('entradaChat').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') enviarPregunta();
 });
 
+const promptsAccionChat = {
+  ley: 'Consulta la ley paraguaya que indicaré: explica su vigencia, ámbito de aplicación y artículos pertinentes. Cita la norma y enlaza las fuentes oficiales disponibles. Ley: [escribe el número o nombre de la ley].',
+  caso: 'Quiero analizar un caso. Te compartiré los hechos y, si corresponde, documentos. Ordena los hechos, identifica cuestiones jurídicas y procesales, posibles vías y plazos relevantes; distingue datos confirmados de los que debo verificar. Caso: [describe los hechos o adjunta un documento].',
+  internet: 'Busca información en internet usando las fuentes oficiales y confiables disponibles para Paraguay. Devuelve enlaces directos y fecha de consulta; separa lo verificado de lo que no pudiste comprobar. Si no tienes acceso a búsqueda web en tiempo real para esta consulta, indícalo expresamente y no inventes enlaces. Tema: [escribe qué necesitas buscar].',
+};
+
+document.querySelectorAll('[data-chat-action]').forEach((button) => {
+  button.addEventListener('click', () => {
+    const prompt = promptsAccionChat[button.dataset.chatAction];
+    const campo = document.getElementById('entradaChat');
+    if (!prompt || !campo) return;
+
+    campo.value = campo.value.trim() ? `${campo.value.trim()}\n\n${prompt}` : prompt;
+    campo.focus();
+    campo.setSelectionRange(campo.value.length, campo.value.length);
+  });
+});
+
 async function redactarBorrador() {
   const btn = document.getElementById('btnGenerarEscrito');
   const caja = document.getElementById('cajaBorrador');
@@ -441,5 +459,4 @@ cargarSelectExpedientesChat();
     }
   }
 })();
-
 

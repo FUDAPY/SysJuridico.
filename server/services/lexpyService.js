@@ -1,14 +1,17 @@
-const crypto = require('crypto');
 const BaseLegal = require('../models/BaseLegal');
 const Jurisprudencia = require('../models/Jurisprudencia');
 const AprendizajeSistema = require('../models/AprendizajeSistema');
-const NormativaCache = require('../models/NormativaCache');
 const { buscarEnFuentesExternas } = require('./scraperService');
 const { generarRespuestaIA } = require('./aiProviderService');
 const { recuperarMemoriaContextual } = require('./agentMemoryService');
-const { buscarEnOtelaxWisdom, obtenerEstiloForense } = require('./otelaxWisdomService');
+const {
+  buscarHibridoOtelaxWisdom,
+  obtenerEstiloForense,
+} = require('./otelaxWisdomService');
 const { ejecutarFallbackInstitucional } = require('./institutionalWebFallback');
 const { buildTechapyraPrompt } = require('../config/techapyraSystemPrompt');
+const { classifyLegalTask, buildRouterRules } = require('./legalTaskRouterService');
+const { verifyGeneratedCitations, removeUnsupportedCitationClaims, buildCitationAuditBlock } = require('./citationVerifierService');
 const { buscarContextoExpedientesYPDFs } = require('./expedientesContextService');
 const {
   verificarDisponibilidadTokens,
@@ -229,7 +232,16 @@ async function procesarConsultaMeta(pregunta) {
   };
 }
 
-async function procesarConsultaTecnica({ pregunta, usuarioId, expedienteId, clienteId, modo = 'MODO_CHAT', archivosAdjuntos = [] }) {
+async function procesarConsultaTecnica({
+  pregunta,
+  usuarioId,
+  usuarioRol = 'abogado',
+  expedienteId,
+  clienteId,
+  modo = 'MODO_CHAT',
+  archivosAdjuntos = [],
+  forzarWeb = false,
+}) {
   // 0. Búsqueda y Lectura Profunda de Expedientes, Memoria Persistente y Documentos PDF/Word/PNG
   let contextoExpedientes = null;
   try {
@@ -253,16 +265,34 @@ async function procesarConsultaTecnica({ pregunta, usuarioId, expedienteId, clie
     textoArchivosAdjuntos = `\n\n=== ARCHIVOS ADJUNTOS AL MENSAJE ACTUAL ===\n${bloquesArchivos.join('\n\n---\n\n')}`;
   }
 
-  // 1. Búsqueda en OtelaxWisdom (documentos curados .md) con umbral minScore = 25
+  // 1. Búsqueda Híbrida en OtelaxWisdom (léxica + semántica + RRF + re-ranking jurídico + ACL)
   let docsOtelax = [];
   let esAltaRelevanciaOtelax = false;
   let maxScoreOtelax = 0;
+  let otelaxHibrido = null;
 
   try {
-    const resOtelax = await buscarEnOtelaxWisdom(pregunta, { maxDocs: 3, minScore: 25 });
-    docsOtelax = Array.isArray(resOtelax) ? resOtelax : (resOtelax?.resultados || []);
-    maxScoreOtelax = resOtelax?.maxScore || (docsOtelax[0] ? docsOtelax[0].score : 0);
-    esAltaRelevanciaOtelax = !!resOtelax?.esAltaRelevancia;
+    otelaxHibrido = await buscarHibridoOtelaxWisdom(pregunta, {
+      maxResultados: 3,
+      usuarioId,
+      rol: usuarioRol,
+    });
+    if (otelaxHibrido?.evidenciaSuficiente && Array.isArray(otelaxHibrido.resultados) && otelaxHibrido.resultados.length > 0) {
+      docsOtelax = otelaxHibrido.resultados.map((r) => ({
+        ...r,
+        tipo: r.tipoInstrumento,
+        fuero: r.materiaJuridica,
+        score: Math.round((r.scores?.final || 0) * 100),
+      }));
+      maxScoreOtelax = docsOtelax[0]?.score || 0;
+      esAltaRelevanciaOtelax = maxScoreOtelax >= 45;
+    } else {
+      // No se usa el motor legado sin contexto ACL. Ante insuficiencia híbrida, rechaza
+      // evidencia no autorizada y evita un fallback que pueda mezclar estudios privados.
+      docsOtelax = [];
+      maxScoreOtelax = 0;
+      esAltaRelevanciaOtelax = false;
+    }
   } catch (err) {
     console.warn('[LexPY] Error al buscar en OtelaxWisdom:', err.message);
   }
@@ -322,16 +352,37 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
     partesContexto.push(bloqueWeb);
   }
 
-  // Inyección de documentos OtelaxWisdom quirúrgica (máx 3 chunks, ~1100 caracteres por chunk)
+  // Inyección de documentos OtelaxWisdom estructurados (máx 3 chunks con trazabilidad completa)
   if (docsOtelax.length > 0) {
     docsOtelax.slice(0, 3).forEach((d) => {
       let fragmentos =
         d.fragmento ||
         (d.parrafosRelevantes && d.parrafosRelevantes.length ? d.parrafosRelevantes.join('\n\n') : '') ||
         (d.contenido || '');
-      if (fragmentos.length > 1100) fragmentos = fragmentos.slice(0, 1100) + '...';
-      partesContexto.push(`[DOCUMENTO OTELAXWISDOM: ${d.titulo} (${d.tipo})]\n${fragmentos}`);
+      if (fragmentos.length > 1300) fragmentos = fragmentos.slice(0, 1300) + '...';
+      const cabecera = d.citaTrazable
+        ? `[OTELAXWISDOM | ${d.citaTrazable}${d.urlProcedencia ? ` | URL: ${d.urlProcedencia}` : ''}]`
+        : `[DOCUMENTO OTELAXWISDOM: ${d.titulo} (${d.tipo})]`;
+      partesContexto.push(`${cabecera}\n${fragmentos}`);
     });
+
+    if (otelaxHibrido?.normasRelacionadas?.length) {
+      const relStr = otelaxHibrido.normasRelacionadas
+        .map((n) => `- ${n.titulo} (${n.numeroNorma || n.tipoInstrumento}) [Vigencia: ${n.estadoVigencia}]`)
+        .join('\n');
+      partesContexto.push(`[NORMAS RELACIONADAS DETECTADAS]\n${relStr}`);
+    }
+
+    if (otelaxHibrido?.advertenciasVigencia?.length) {
+      const advStr = otelaxHibrido.advertenciasVigencia
+        .map((a) => `- ${a.titulo} ${a.articulo}: ${a.nota}`)
+        .join('\n');
+      partesContexto.push(`[ADVERTENCIAS DE VIGENCIA — INFORMAR AL ABOGADO]\n${advStr}`);
+    }
+  } else if (otelaxHibrido && otelaxHibrido.evidenciaSuficiente === false && !fallbackWeb && !contextoExpedientes && totalLocal === 0) {
+    partesContexto.push(
+      `[AVISO DE EVIDENCIA INSUFICIENTE]\n${otelaxHibrido.motivoInsuficiencia}\nREGLA ESTRICTA: No completes artículos, no inventes jurisprudencia ni atribuyas texto a normas que no fueron recuperadas.`
+    );
   }
 
   // Inyección de Base Legal interna
@@ -378,10 +429,12 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
   const promptFinal = pregunta + textoArchivosAdjuntos;
 
   // Construcción del System Prompt Maestro Unificado
+  const routerResult = classifyLegalTask({ pregunta, modo, expedienteId, archivosAdjuntos });
   const systemPrompt = buildTechapyraPrompt({
     modo,
     estiloForense: obtenerEstiloForense(),
     contextoExpedientes: contextoExpedientes || '',
+    reglasAdicionales: buildRouterRules(routerResult),
   });
 
   const respuestaIA = await generarRespuestaIA({
@@ -395,12 +448,26 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
 
   if (respuestaIA) {
     const nota = notaDeFuentes({ aprendizajes, baseLegal, externa, docsOtelax, fallbackWeb });
-    const respuesta = nota && !respuestaIA.includes('Fuentes consultadas') ? respuestaIA + nota : respuestaIA;
+    const respuestaConNota = nota && !respuestaIA.includes('Fuentes consultadas') ? respuestaIA + nota : respuestaIA;
+
+    const verification = verifyGeneratedCitations(respuestaConNota, docsOtelax);
+    const cleanedResponse = removeUnsupportedCitationClaims(respuestaConNota, verification);
+    const respuesta = cleanedResponse + buildCitationAuditBlock(verification);
+
     return {
       respuesta,
       fuente: fuenteRespuesta || 'ia_generativa',
       docsOtelax: docsOtelax.map((d) => ({ titulo: d.titulo, tipo: d.tipo, relPath: d.relPath, url_fuente: d.url_fuente })),
       fallbackWeb: fallbackWeb ? { titulo: fallbackWeb.titulo, url_fuente: fallbackWeb.url_fuente, fuente: fallbackWeb.fuente } : null,
+      routerJurídico: routerResult,
+      verificacionCitas: {
+        estado: verification.status,
+        verificadas: verification.verified.length,
+        parcialmenteIncorrectas: verification.partiallyIncorrect.length,
+        noVerificadas: verification.unverified.length,
+        citas: verification.citations,
+        trazabilidad: verification.verified.flatMap((citation) => citation.evidence || []),
+      },
     };
   }
 
@@ -448,30 +515,10 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
     return { respuesta: metaRes.respuesta, fuente: 'ia_generativa', aprendizaje: false };
   }
 
-  // 2. Caché de Respuestas Normativas (0 Tokens en Repeticiones de consultas puras)
-  const esConsultaNormativaPura = !expedienteId && (!archivosAdjuntos || !archivosAdjuntos.length) && !forzarWeb;
-  let hashPregunta = null;
-
-  if (esConsultaNormativaPura) {
-    hashPregunta = crypto.createHash('sha256').update(textoPlano(pregunta).trim()).digest('hex');
-    try {
-      const cacheado = await NormativaCache.findOne({ hashPregunta });
-      if (cacheado) {
-        await NormativaCache.updateOne({ _id: cacheado._id }, { $inc: { contadorAccesos: 1 } });
-        await registrarConsumoTokens({ usuarioId, desdeCache: true });
-        console.log(`[LexPY Cache] Consulta normativa recuperada de caché (0 tokens consumidos) para: "${pregunta.slice(0, 50)}"`);
-        return {
-          respuesta: cacheado.respuesta,
-          fuente: 'otelaxwisdom_cache',
-          desdeCache: true,
-          tokensConsumidos: 0,
-          docsOtelax: cacheado.docsOtelax || [],
-        };
-      }
-    } catch (errCache) {
-      console.warn('[LexPY Cache] Error consultando caché:', errCache.message);
-    }
-  }
+  // 2. Caché normativa deshabilitada: respuestas pueden contener evidencia privada de estudio.
+  // Una clave por pregunta filtraría contenido solo por texto, pero no por usuario/estudio/ACL.
+  const esConsultaNormativaPura = false;
+  const hashPregunta = null;
 
   const resultado = await procesarConsultaTecnica({
     pregunta,
@@ -484,30 +531,34 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
     forzarWeb,
   });
 
-  // Guardar en caché normativa si fue exitosa y es normativa pura
-  if (
-    esConsultaNormativaPura &&
-    hashPregunta &&
-    resultado.respuesta &&
-    resultado.fuente !== 'limite_tokens_excedido' &&
-    resultado.fuente !== 'temporalmente_no_disponible'
-  ) {
-    NormativaCache.create({
-      hashPregunta,
-      preguntaNormalizada: textoPlano(pregunta).trim(),
-      respuesta: resultado.respuesta,
-      fuente: resultado.fuente,
-      docsOtelax: resultado.docsOtelax || [],
-      tokensAhorrados: 1200,
-    }).catch((errC) => console.debug('[LexPY Cache] Error guardando en caché:', errC.message));
-  }
+  // Caché de respuestas deshabilitada por seguridad; no persistir documentos privados ni respuestas derivadas de ellos.
 
-  // Auto-aprendizaje para retroalimentar el RAG local (pendiente de validación humana).
-  if (resultado.respuesta && resultado.fuente && !resultado.bloqueado) {
+  // Auto-aprendizaje para retroalimentar cola de revisión (siempre pendiente de validación humana).
+  if (
+    resultado.respuesta &&
+    resultado.fuente &&
+    resultado.fuente !== 'temporalmente_no_disponible' &&
+    resultado.fuente !== 'limite_tokens_excedido' &&
+    !resultado.bloqueado
+  ) {
+    const mapaOrigen = {
+      base_local: 'local',
+      otelaxwisdom: 'local',
+      externo_csj: 'externo_csj',
+      externo_baselegal: 'externo_baselegal',
+      web_institucional_oficial: 'externo_baselegal',
+      web_en_vivo: 'ia_generativa',
+      ia_generativa: 'ia_generativa',
+      expedientes_y_documentos: 'local',
+      archivo_adjunto_chat: 'local',
+      memoria_agente: 'local',
+      documentos_expediente: 'local',
+    };
+    const origenValido = mapaOrigen[resultado.fuente] || 'ia_generativa';
     await AprendizajeSistema.create({
       pregunta,
       respuesta: resultado.respuesta,
-      origen: resultado.fuente === 'base_local' ? 'local' : resultado.fuente,
+      origen: origenValido,
       validado: false,
       tags: [],
     }).catch((err) => console.warn('[LexPY] No se pudo registrar el aprendizaje:', err.message));

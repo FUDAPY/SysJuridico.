@@ -129,6 +129,11 @@ function parseFrontmatter(rawContent) {
   return { metadata, content: body.trim() };
 }
 
+function parseAuthorizedIds(value) {
+  if (Array.isArray(value)) return value.map(String).filter(Boolean);
+  return String(value || '').split(',').map((id) => id.trim()).filter(Boolean);
+}
+
 function stringifyFrontmatter(metadata, body) {
   let header = '---\n';
   for (const [k, v] of Object.entries(metadata)) {
@@ -336,6 +341,9 @@ function recargarIndice() {
 
       // Metadatos de visibilidad y origen
       const visibilidad = metadata.visibilidad || (relPath.startsWith('memoria-estudio') ? 'PRIVADO_ESTUDIO' : 'PUBLICO_ACERVO');
+      const estudioId = metadata.estudio_id || null;
+      const usuarioPropietario = metadata.usuario_propietario || null;
+      const usuariosAutorizados = parseAuthorizedIds(metadata.usuarios_autorizados);
       const subtipo = metadata.subtipo || (relPath.includes('escritos-modelo') ? 'ESCRITO_MODELO' : relPath.includes('expedientes') ? 'FICHA_EXPEDIENTE' : relPath.includes('estilo-forense') ? 'ESTILO_FORENSE' : 'GENERAL');
       const origen = metadata.origen || (relPath.startsWith('auto-aprendido') ? 'WEB_INSTITUCIONAL_AUTO' : relPath.startsWith('acervo') ? 'REPO_GITHUB' : 'MANUAL');
       const estado_revision = metadata.estado_revision || (origen === 'WEB_INSTITUCIONAL_AUTO' ? 'PENDIENTE_REVISION' : 'APROBADO');
@@ -358,6 +366,9 @@ function recargarIndice() {
         repo_path: metadata.repo_path || relPath,
         content_hash,
         visibilidad,
+        estudioId,
+        usuarioPropietario,
+        usuariosAutorizados,
         subtipo,
         origen,
         estado_revision,
@@ -486,6 +497,9 @@ function listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda 
     actualizado: d.actualizado,
     repo_path: d.repo_path,
     visibilidad: d.visibilidad,
+    estudioId: d.estudioId || null,
+    usuarioPropietario: d.usuarioPropietario || null,
+    usuariosAutorizados: d.usuariosAutorizados || [],
     subtipo: d.subtipo,
     origen: d.origen,
     estado_revision: d.estado_revision,
@@ -554,6 +568,9 @@ function obtenerDocumento(relPathOrFilename) {
     repo_path: metadata.repo_path || relPath,
     content_hash: metadata.content_hash || calcularContentHash(content),
     visibilidad: metadata.visibilidad || (relPath.startsWith('memoria-estudio') ? 'PRIVADO_ESTUDIO' : 'PUBLICO_ACERVO'),
+    estudioId: metadata.estudio_id || null,
+    usuarioPropietario: metadata.usuario_propietario || null,
+    usuariosAutorizados: parseAuthorizedIds(metadata.usuarios_autorizados),
     subtipo: metadata.subtipo || 'GENERAL',
     origen: metadata.origen || 'MANUAL',
     estado_revision: metadata.estado_revision || 'APROBADO',
@@ -582,6 +599,9 @@ function guardarDocumento({
   subtipo = 'GENERAL',
   origen = 'MANUAL',
   estado_revision = 'APROBADO',
+  estudioId = null,
+  usuarioPropietario = null,
+  usuariosAutorizados = [],
 }) {
   if (!titulo || !titulo.trim()) {
     throw new Error('El título del documento es obligatorio.');
@@ -607,8 +627,9 @@ function guardarDocumento({
   } else if (repo_path) {
     destinoRelativo = path.join('acervo', repo_path).replace(/\\/g, '/');
   } else if (visibilidad === 'PRIVADO_ESTUDIO') {
+    if (!estudioId) throw new Error('Los documentos privados de estudio requieren un estudioId.');
     const subcarpeta = subtipo === 'ESCRITO_MODELO' ? 'escritos-modelo' : subtipo === 'FICHA_EXPEDIENTE' ? 'expedientes' : '';
-    destinoRelativo = path.join('memoria-estudio', subcarpeta, sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
+    destinoRelativo = path.join('memoria-estudio', 'estudios', String(estudioId), subcarpeta, sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
   } else if (origen === 'WEB_INSTITUCIONAL_AUTO') {
     destinoRelativo = path.join('auto-aprendido', sanitizarNombreArchivo(titulo)).replace(/\\/g, '/');
   } else {
@@ -637,6 +658,9 @@ function guardarDocumento({
     subtipo,
     origen,
     estado_revision,
+    estudio_id: estudioId ? String(estudioId) : '',
+    usuario_propietario: usuarioPropietario ? String(usuarioPropietario) : '',
+    usuarios_autorizados: Array.isArray(usuariosAutorizados) ? usuariosAutorizados.map(String).join(',') : '',
   };
 
   const contenidoFinal = stringifyFrontmatter(metadata, contenido);
@@ -725,7 +749,17 @@ function guardarEstiloForense(nuevoContenido) {
 /**
  * RAG Inteligente sobre el acervo curado de OtelaxWisdom con umbral de relevancia elevado
  */
-function buscarEnOtelaxWisdom(consulta, { maxDocs = 3, minScore = 25, fuero = null, tipo = null, visibilidad = null } = {}) {
+function buscarEnOtelaxWisdom(
+  consulta,
+  {
+    maxDocs = 3,
+    minScore = 25,
+    fuero = null,
+    tipo = null,
+    visibilidad = null,
+    incluirPendientes = false,
+  } = {}
+) {
   if (!indiceMemoria.length) {
     recargarIndice();
   }
@@ -771,7 +805,18 @@ function buscarEnOtelaxWisdom(consulta, { maxDocs = 3, minScore = 25, fuero = nu
     bigramas.push(`${todasLasPalabras[i]} ${todasLasPalabras[i + 1]}`);
   }
 
-  let poolDocs = indiceMemoria;
+  // Aislamiento estricto:
+  // 1) Nunca exponer fichas privadas de expedientes en búsquedas globales (evita fuga entre abogados).
+  // 2) Exigir validación humana (estado_revision === 'APROBADO') salvo solicitud administrativa explícita.
+  let poolDocs = indiceMemoria.filter((d) => {
+    const esFichaExpediente =
+      d.subtipo === 'FICHA_EXPEDIENTE' ||
+      String(d.relPath || '').startsWith('memoria-estudio/expedientes/');
+    if (esFichaExpediente) return false;
+    if (!incluirPendientes && d.estado_revision !== 'APROBADO') return false;
+    return true;
+  });
+
   if (visibilidad) poolDocs = poolDocs.filter((d) => d.visibilidad === visibilidad);
   if (fuero && fuero !== 'TODOS') poolDocs = poolDocs.filter((d) => d.fuero === fuero);
   if (tipo && tipo !== 'TODOS') poolDocs = poolDocs.filter((d) => d.tipo === tipo);
@@ -897,6 +942,82 @@ function buscarEnOtelaxWisdom(consulta, { maxDocs = 3, minScore = 25, fuero = nu
   };
 }
 
+let storeHibridoCache = null;
+let ultimaCargaHibrida = 0;
+
+async function obtenerStoreHibridoDesdeAcervo() {
+  if (indiceMemoria.length === 0) {
+    recargarIndice();
+  }
+  if (storeHibridoCache && ultimaCargaHibrida === ultimaCarga) {
+    return storeHibridoCache;
+  }
+
+  const { crearStoreMemoria, ingestarDocumentoOtelax } = require('./otelaxIngestionService');
+  const store = crearStoreMemoria();
+
+  for (const doc of indiceMemoria) {
+    // Regla estricta de seguridad: las fichas de expedientes jamás ingresan al índice global
+    const esFicha =
+      String(doc.subtipo || '').toUpperCase() === 'FICHA_EXPEDIENTE' ||
+      String(doc.relPath || '').includes('memoria-estudio/expedientes/');
+    if (esFicha) continue;
+
+    await ingestarDocumentoOtelax({
+      store,
+      claveCanon: doc.relPath,
+      contenido: doc.contenido,
+      relPath: doc.relPath,
+      metadata: {
+        titulo: doc.titulo,
+        tipo: doc.tipo,
+        fuero: doc.fuero,
+        numero_norma: doc.numero_norma,
+        fuente: doc.fuente,
+        url_fuente: doc.url_fuente,
+        vigencia: doc.vigencia,
+        actualizado: doc.actualizado,
+        visibilidad: doc.visibilidad,
+        subtipo: doc.subtipo,
+        origen: doc.origen,
+        estado_revision: doc.estado_revision,
+      },
+    }).catch(() => {});
+  }
+
+  storeHibridoCache = store;
+  ultimaCargaHibrida = ultimaCarga;
+  return store;
+}
+
+/**
+ * Búsqueda RAG Híbrida (léxica + semántica + RRF + re-ranking jurídico + normas relacionadas + ACL).
+ * Usa MongoDB (otelax_fragmentos) si está conectado y poblado; de lo contrario usa el índice híbrido
+ * generado desde el acervo curado local sin afectar colecciones existentes.
+ */
+async function buscarHibridoOtelaxWisdom(consulta, opciones = {}) {
+  const mongoose = require('mongoose');
+  const { buscarHibrido } = require('./otelaxHybridRagService');
+
+  let usarMongo = false;
+  if (!opciones.store && mongoose.connection.readyState === 1) {
+    try {
+      const OtelaxFragmento = require('../models/OtelaxFragmento');
+      const count = await OtelaxFragmento.estimatedDocumentCount();
+      usarMongo = count > 0;
+    } catch {
+      usarMongo = false;
+    }
+  }
+
+  if (usarMongo || opciones.store) {
+    return buscarHibrido(consulta, opciones);
+  }
+
+  const store = await obtenerStoreHibridoDesdeAcervo();
+  return buscarHibrido(consulta, { ...opciones, store });
+}
+
 module.exports = {
   TIPOS_VALIDOS,
   FUEROS_VALIDOS,
@@ -910,7 +1031,9 @@ module.exports = {
   obtenerEstiloForense,
   guardarEstiloForense,
   buscarEnOtelaxWisdom,
+  buscarHibridoOtelaxWisdom,
   calcularContentHash,
+  parseAuthorizedIds,
   normalizarTipo,
   normalizarFuero,
 };

@@ -3,7 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const Expediente = require('../models/Expediente');
 const DocumentoExpediente = require('../models/DocumentoExpediente');
-const { reindexarMemoriaEstudio } = require('./otelaxWisdomService');
+const { recargarIndice } = require('./otelaxWisdomService');
 
 /**
  * Obtiene la ruta base de almacenamiento de datos del sistema.
@@ -129,11 +129,18 @@ async function enrutarMemoriaTurno({
   // =========================================================================
   let expTargetId = expedienteId;
 
-  // Si no se pasó expedienteId explícito, buscar si la consulta menciona uno
-  if (!expTargetId && pregunta) {
+  // Si no se pasó expedienteId explícito, buscar solo entre expedientes del propio usuario
+  if (!expTargetId && pregunta && usuarioId) {
     const numMatch = pregunta.match(/\b(?:expediente|causa|juicio|n[º°]?)\s*[:#]?\s*(\d+)(?:\/(\d{2,4}))?\b/i);
     if (numMatch) {
-      const expEncontrado = await Expediente.findOne({ numero: numMatch[1] }).select('_id');
+      const expEncontrado = await Expediente.findOne({
+        numero: numMatch[1],
+        $or: [
+          { abogadoAsignado: usuarioId },
+          { creadoPor: usuarioId },
+          { compartidoCon: usuarioId },
+        ],
+      }).select('_id');
       if (expEncontrado) expTargetId = expEncontrado._id;
     }
   }
@@ -165,7 +172,7 @@ async function enrutarMemoriaTurno({
         exp.ultimaActuacionTexto = titulo.slice(0, 100);
         await exp.save();
 
-        // Respaldo compacto en .md dentro de OtelaxWisdom
+        // Respaldo compacto en .md dentro de OtelaxWisdom (aislado en memoria-estudio/expedientes)
         await actualizarRespaldoMdExpediente(exp);
 
         console.log(`[MemoriaRouter] -> Destino A: Hito guardado en expediente "${exp.caratula}" (${exp._id})`);
@@ -177,12 +184,10 @@ async function enrutarMemoriaTurno({
   }
 
   // =========================================================================
-  // DESTINO B: APRENDIZAJE NUEVO EN OTELAXWISDOM (SIN EXPEDIENTE)
+  // DESTINO B: BORRADOR PENDIENTE DE REVISIÓN (NUNCA ENTRA AL CORPUS OFICIAL SIN APROBACIÓN)
   // =========================================================================
-  // Se activa si la respuesta proviene de Fallback Web Oficial (.gov.py) o si aporta doctrina/modelo nuevo
   const esNovedadWebOficial = fuenteRespuesta === 'web_institucional_oficial' || fuenteRespuesta === 'web_institucional_auto';
-  const esModeloEscritoUtil = tipoHito === 'ESCRITO_EDITOR' || /^(redacta|modelo|formato)\s+/i.test(pregunta.trim());
-  const contieneContenidoSustantivoNuevo = respuesta.length > 300 && (esNovedadWebOficial || esModeloEscritoUtil);
+  const contieneContenidoSustantivoNuevo = respuesta.length > 300 && esNovedadWebOficial;
 
   if (contieneContenidoSustantivoNuevo) {
     try {
@@ -204,9 +209,12 @@ async function enrutarMemoriaTurno({
       if (!fs.existsSync(filePath)) {
         const mdDoc = `---
 titulo: "${pregunta.slice(0, 80).replace(/"/g, '\\"')}"
-tipo: "DOCTRINA_APRENDIDA"
-fuero: "General"
+tipo: "DOCTRINA"
+fuero: "GENERAL"
 fuente: "${fuenteRespuesta || 'Techapyrã IA'}"
+vigencia: "NO_VERIFICADA"
+origen: "WEB_INSTITUCIONAL_AUTO"
+estado_revision: "PENDIENTE_REVISION"
 fecha: "${new Date().toISOString()}"
 content_hash: "${hash}"
 ---
@@ -216,8 +224,8 @@ content_hash: "${hash}"
 ${respuesta}
 `;
         fs.writeFileSync(filePath, mdDoc, 'utf8');
-        reindexarMemoriaEstudio();
-        console.log(`[MemoriaRouter] -> Destino B: Aprendizaje nuevo guardado en OtelaxWisdom (${fileName})`);
+        recargarIndice();
+        console.log(`[MemoriaRouter] -> Destino B (PENDIENTE_REVISION): ${fileName}`);
         return { destino: 'DESTINO_B_OTELAXWISDOM', archivo: fileName };
       }
     } catch (errB) {

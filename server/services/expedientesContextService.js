@@ -8,20 +8,24 @@ const { extraerTextoDeBuffer } = require('./documentProcessorService');
 /**
  * Determina el filtro de acceso a expedientes según el rol del usuario.
  */
-function construirFiltroAccesoUsuario(usuarioId, rol) {
+function construirFiltroAccesoUsuario(usuarioId, rol, estudioId = null) {
   if (rol === 'admin') {
     return {};
   }
   if (!usuarioId) return { _id: null };
 
   const id = typeof usuarioId === 'string' ? new mongoose.Types.ObjectId(usuarioId) : usuarioId;
-  return {
+  const acceso = {
     $or: [
       { abogadoAsignado: id },
       { creadoPor: id },
       { compartidoCon: id },
     ],
   };
+  if (estudioId) {
+    return { estudioId, ...acceso };
+  }
+  return acceso;
 }
 
 /**
@@ -32,17 +36,25 @@ async function asegurarTextoDocumento(doc) {
   const tieneTexto = doc.textoExtraido && doc.textoExtraido.trim().length > 0;
   if (tieneTexto) return;
 
-  // Si no tiene texto pero tiene el Buffer de datos original, extraemos al vuelo
-  if (doc.datos && Buffer.isBuffer(doc.datos)) {
+  // Si no tiene texto, cargar el Buffer original bajo demanda (datos tiene select:false)
+  let bufferDatos = doc.datos;
+  if ((!bufferDatos || !Buffer.isBuffer(bufferDatos)) && doc._id) {
+    const docConDatos = await DocumentoExpediente.findById(doc._id).select('+datos').lean();
+    bufferDatos = docConDatos?.datos || null;
+  }
+
+  if (bufferDatos && Buffer.isBuffer(bufferDatos)) {
     try {
-      const { texto, esEscaneado } = await extraerTextoDeBuffer({
-        buffer: doc.datos,
+      const extraido = await extraerTextoDeBuffer({
+        buffer: bufferDatos,
         tipo: doc.tipo || '',
         nombre: doc.nombre || 'documento.pdf',
       });
 
+      const texto = extraido.texto || '';
+      const esEscaneado = !!extraido.esEscaneado;
       doc.textoExtraido = texto || '[PDF sin capa de texto seleccionable — requiere OCR]';
-      doc.esEscaneado = !!esEscaneado;
+      doc.esEscaneado = esEscaneado;
       doc.textoExtraidoAt = new Date();
 
       await DocumentoExpediente.updateOne(
@@ -52,6 +64,16 @@ async function asegurarTextoDocumento(doc) {
             textoExtraido: doc.textoExtraido,
             esEscaneado: doc.esEscaneado,
             textoExtraidoAt: doc.textoExtraidoAt,
+            sha256: extraido.sha256 || undefined,
+            paginas: extraido.paginas || 1,
+            paginasProcesadas: extraido.paginasProcesadas || 0,
+            paginasVacias: extraido.paginasVacias || [],
+            paginasIlegibles: extraido.paginasIlegibles || [],
+            trazabilidadPaginas: extraido.trazabilidadPaginas || [],
+            calidadOCR: extraido.calidadOCR ?? null,
+            metodoExtraccion: extraido.metodoExtraccion || '',
+            clasificacionDocumental: extraido.clasificacionDocumental || 'OTRO',
+            metadatosExtraidos: extraido.metadatosExtraidos || {},
           },
         }
       ).catch((e) => console.warn('[ExpContext] Error guardando lazy extraction:', e.message));
@@ -153,8 +175,8 @@ function esConsultaGlobalExpedientes(consulta) {
 /**
  * Genera el Índice Global de Expedientes accesibles al usuario.
  */
-async function obtenerIndiceGlobalExpedientes(usuarioId, rol = 'abogado') {
-  const filtro = construirFiltroAccesoUsuario(usuarioId, rol);
+async function obtenerIndiceGlobalExpedientes(usuarioId, rol = 'abogado', estudioId = null) {
+  const filtro = construirFiltroAccesoUsuario(usuarioId, rol, rol === 'admin' ? null : estudioId);
 
   const expedientes = await Expediente.find(filtro)
     .populate('cliente', 'nombreCompleto cedula ruc')
@@ -232,12 +254,14 @@ async function obtenerIndiceGlobalExpedientes(usuarioId, rol = 'abogado') {
  */
 async function buscarContextoExpedientesYPDFs({ consulta = '', usuarioId = null, expedienteId = null } = {}) {
   let rol = 'abogado';
+  let estudioId = null;
   if (usuarioId) {
-    const u = await Usuario.findById(usuarioId).select('rol').lean();
+    const u = await Usuario.findById(usuarioId).select('rol estudioId').lean();
     if (u?.rol) rol = u.rol;
+    estudioId = u?.estudioId || null;
   }
 
-  const filtroAcceso = construirFiltroAccesoUsuario(usuarioId, rol);
+  const filtroAcceso = construirFiltroAccesoUsuario(usuarioId, rol, rol === 'admin' ? null : estudioId);
 
   // 1. Si se provee expedienteId explícito (ej. desde el chat con causa vinculada o el redactor)
   if (expedienteId && mongoose.Types.ObjectId.isValid(expedienteId)) {
@@ -246,7 +270,8 @@ async function buscarContextoExpedientesYPDFs({ consulta = '', usuarioId = null,
       .lean();
 
     if (exp) {
-      const docs = await DocumentoExpediente.find({ expediente: exp._id });
+      const docsEncontrados = await DocumentoExpediente.find({ expediente: exp._id });
+      const docs = docsEncontrados.filter((d) => rol === 'admin' || !estudioId || !d.estudioId || String(d.estudioId) === String(estudioId));
       for (const d of docs) {
         await asegurarTextoDocumento(d);
       }
@@ -288,7 +313,7 @@ async function buscarContextoExpedientesYPDFs({ consulta = '', usuarioId = null,
 
   // 2. Si el usuario hace una consulta global sobre sus causas o expedientes
   if (esConsultaGlobalExpedientes(consulta)) {
-    return await obtenerIndiceGlobalExpedientes(usuarioId, rol);
+    return await obtenerIndiceGlobalExpedientes(usuarioId, rol, estudioId);
   }
 
   // 3. Búsqueda de expedientes específicos mencionados en la consulta (por número, carátula o cliente)
@@ -336,7 +361,8 @@ async function buscarContextoExpedientesYPDFs({ consulta = '', usuarioId = null,
   const bloquesExpedientes = [];
 
   for (const exp of expedientesCoincidentes) {
-    const docs = await DocumentoExpediente.find({ expediente: exp._id });
+    const docsEncontrados = await DocumentoExpediente.find({ expediente: exp._id });
+    const docs = docsEncontrados.filter((d) => rol === 'admin' || !estudioId || !d.estudioId || String(d.estudioId) === String(estudioId));
     for (const d of docs) {
       await asegurarTextoDocumento(d);
     }

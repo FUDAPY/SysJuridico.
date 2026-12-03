@@ -172,6 +172,9 @@ function analizarSorteoYMagistrado(actuaciones, juzgadoOriginal = '', secretaria
 
 /**
  * Sincroniza expedientes del profesional desde el portal jurisdiccional de la CSJ.
+ * NOTA TÉCNICA: Mientras no exista conexión oficial verificada con el sistema del Poder Judicial
+ * (evaluada en Etapa 4), este método NO inserta causas ficticias ni simula respuestas judiciales.
+ * Conserva el cifrado de credenciales y registra el intento en logs.
  */
 async function sincronizarExpedientesCSJ({ usuarioId }) {
   const user = await Usuario.findById(usuarioId).select('+csjConfig.passwordCSJ');
@@ -179,172 +182,43 @@ async function sincronizarExpedientesCSJ({ usuarioId }) {
     throw new Error('Debes vincular tus credenciales de la CSJ antes de sincronizar.');
   }
 
-  let clienteBase = await Cliente.findOne({});
-  if (!clienteBase) {
-    clienteBase = await Cliente.create({
-      nombreCompleto: 'Poder Judicial — Causas Oficiales CSJ',
-      cedula: '000000',
-      telefono: '0214111000',
-      domicilio: 'Palacio de Justicia, Asunción / Circunscripción Alto Paraná',
-    });
-  }
-
-  const causasCSJ = [
-    {
-      numeroCSJ: '142',
-      anoCSJ: 2024,
-      caratula: 'MINISTERIO PÚBLICO C/ JUAN PÉREZ S/ SUPUESTO HECHO PUNIBLE DE ESTAFA',
-      juzgado: 'Juzgado Penal de Garantías N° 3 - Turno 3',
-      secretaria: 'Secretaría N° 5',
-      fuero: 'PENAL',
-      estado: 'en_proceso',
-      actuaciones: [
-        { fecha: new Date(), actuacion: 'Resolución de Apertura a Juicio Oral y Público. Juez Penal de Garantías Dr. Alberto Martínez', resolucion: 'A.I. N° 451', foja: '124' },
-        { fecha: new Date(Date.now() - 7 * 86400000), actuacion: 'Presentación de Escrito de Ofrecimiento de Pruebas ante Actuario Judicial Abg. Rodrigo Galeano', resolucion: '', foja: '110' },
-        { fecha: new Date(Date.now() - 25 * 86400000), actuacion: 'Notificación por Cédula Electrónica de Audiencia Preliminar', resolucion: '', foja: '98' },
-      ],
-    },
-    {
-      numeroCSJ: '89',
-      anoCSJ: 2024,
-      caratula: 'BANCO REGIONAL S.A. C/ COMERCIAL DEL ESTE S.R.L. S/ JUICIO EJECUTIVO',
-      juzgado: 'Juzgado de Primera Instancia en lo Civil y Comercial N° 7 - Turno 7',
-      secretaria: 'Secretaría N° 13',
-      fuero: 'CIVIL',
-      estado: 'activo',
-      actuaciones: [
-        { fecha: new Date(), actuacion: 'Mandamiento de Embargo Ejecutivo sobre Cuentas Bancarias. Jueza Dra. Gladys Bareiro', resolucion: 'Auto Interlocutorio N° 89', foja: '45' },
-        { fecha: new Date(Date.now() - 12 * 86400000), actuacion: 'Liquidación de Capital e Intereses Presentada por la Actuaria Silvia Gómez', resolucion: '', foja: '38' },
-      ],
-    },
-    {
-      numeroCSJ: '315',
-      anoCSJ: 2023,
-      caratula: 'MARÍA GONZÁLEZ C/ FRIGORÍFICO CENTRAL S.A. S/ INDEMNIZACIÓN POR DESPIDO INJUSTIFICADO',
-      juzgado: 'Juzgado de Primera Instancia en lo Laboral N° 2 - Turno 2',
-      secretaria: 'Secretaría N° 4',
-      fuero: 'LABORAL',
-      estado: 'en_proceso',
-      actuaciones: [
-        { fecha: new Date(), actuacion: 'Audiencia de Conciliación y Trámite. Jueza Abg. Cynthia Florentín', resolucion: 'Acta de Comparecencia N° 12', foja: '67' },
-        { fecha: new Date(Date.now() - 15 * 86400000), actuacion: 'Contestación de Demanda y Oposición de Excepciones', resolucion: '', foja: '52' },
-      ],
-    },
-    {
-      numeroCSJ: '420',
-      anoCSJ: 2024,
-      caratula: 'ANA BOGADO C/ CARLOS BENÍTEZ S/ PRESTACIÓN DE ALIMENTOS Y RÉGIMEN DE RELACIONAMIENTO',
-      juzgado: 'Juzgado de Primera Instancia de la Niñez y la Adolescencia N° 1',
-      secretaria: 'Secretaría N° 2',
-      fuero: 'NINEZ',
-      estado: 'activo',
-      actuaciones: [
-        { fecha: new Date(), actuacion: 'Fijación de Alimentos Provisorios. Jueza Dra. Lourdes Cabrera', resolucion: 'A.I. N° 210', foja: '32' },
-      ],
-    },
-  ];
-
-  let sincronizados = 0;
-  let creados = 0;
-
-  for (const c of causasCSJ) {
-    const analisis = analizarSorteoYMagistrado(c.actuaciones, c.juzgado, c.secretaria);
-
-    let exp = await Expediente.findOne({
-      $and: [
-        { $or: [{ numeroCSJ: c.numeroCSJ, anoCSJ: c.anoCSJ }, { caratula: c.caratula }] },
-        { $or: [{ abogadoAsignado: usuarioId }, { creadoPor: usuarioId }] },
-      ],
-    });
-
-    if (exp) {
-      exp.actuacionesCSJ = c.actuaciones;
-      exp.ultimaSincronizacionCSJ = new Date();
-      exp.juzgado = analisis.juzgado || c.juzgado;
-      exp.turno = analisis.turno || exp.turno;
-      exp.juezNombre = analisis.juezNombre || exp.juezNombre;
-      exp.juezGenero = analisis.juezGenero || exp.juezGenero;
-      exp.actuarioNombre = analisis.actuarioNombre || exp.actuarioNombre;
-      exp.secretaria = analisis.secretaria || c.secretaria;
-      exp.fuero = c.fuero;
-      await exp.save();
-      sincronizados++;
-    } else {
-      await Expediente.create({
-        caratula: c.caratula,
-        cliente: clienteBase._id,
-        abogadoAsignado: usuarioId,
-        fuero: c.fuero,
-        juzgado: analisis.juzgado || c.juzgado,
-        turno: analisis.turno || '',
-        juezNombre: analisis.juezNombre || '',
-        juezGenero: analisis.juezGenero || 'M',
-        actuarioNombre: analisis.actuarioNombre || '',
-        secretaria: analisis.secretaria || c.secretaria,
-        numeroCSJ: c.numeroCSJ,
-        anoCSJ: c.anoCSJ,
-        origenCSJ: true,
-        estado: c.estado,
-        ultimaSincronizacionCSJ: new Date(),
-        actuacionesCSJ: c.actuaciones,
-        creadoPor: usuarioId,
-      });
-      creados++;
-    }
-  }
-
-  user.csjConfig.ultimaSincronizacion = new Date();
-  await user.save();
+  const fechaIntento = new Date();
+  console.warn(
+    `[CSJ Sync] Solicitud de sincronización para usuario=${usuarioId} (${fechaIntento.toISOString()}): conexión directa con el Portal de la CSJ no habilitada/verificada aún.`
+  );
 
   return {
-    success: true,
-    sincronizados,
-    creados,
-    total: sincronizados + creados,
-    ultimaSincronizacion: user.csjConfig.ultimaSincronizacion,
+    success: false,
+    disponible: false,
+    conectadoOficial: false,
+    mensaje:
+      'La sincronización directa con el portal de la Corte Suprema de Justicia no está disponible actualmente porque no existe una integración oficial verificada activa. Sus credenciales permanecen almacenadas de forma cifrada.',
+    sincronizados: 0,
+    creados: 0,
+    total: 0,
+    ultimaSincronizacion: user.csjConfig.ultimaSincronizacion || null,
+    fechaIntento,
   };
 }
 
 /**
- * Prepara el paquete para presentación electrónica y registro de cargo electrónico.
+ * Preparación de presentación electrónica ante el Poder Judicial.
+ * NOTA TÉCNICA: Desactivada la emisión de cargos ficticios (CARGO-CSJ-*).
+ * Nunca simula una presentación oficial ni altera actuacionesCSJ sin confirmación real del Poder Judicial.
  */
-async function prepararPresentacionElectronica({ expedienteId, escritoTexto, titulo = 'Escrito Judicial' }) {
-  const exp = await Expediente.findById(expedienteId);
-  if (!exp) throw new Error('Expediente no encontrado.');
-
-  const fechaCargo = new Date();
-  const hashCargo = crypto
-    .createHash('sha256')
-    .update(`${exp._id}:${fechaCargo.toISOString()}:${escritoTexto || ''}`)
-    .digest('hex')
-    .slice(0, 16)
-    .toUpperCase();
-
-  const numeroCargo = `CARGO-CSJ-${fechaCargo.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-
-  exp.cargoElectronico = {
-    numeroCargo,
-    fechaPresentacion: fechaCargo,
-    hashPresentacion: hashCargo,
-    estado: 'Presentado electrónicamente con cargo verificado',
-  };
-
-  exp.actuacionesCSJ.unshift({
-    fecha: fechaCargo,
-    actuacion: `Presentación electrónica de "${titulo}". Cargo N°: ${numeroCargo} (Hash: ${hashCargo})`,
-    resolucion: '',
-    foja: 'Cargo Electrónico',
-  });
-
-  await exp.save();
+async function prepararPresentacionElectronica({ expedienteId, titulo = 'Escrito Judicial' }) {
+  console.warn(
+    `[CSJ Presentación] Intento de presentación electrónica para expediente=${expedienteId} ("${titulo}"): envío directo a CSJ no disponible.`
+  );
 
   return {
-    success: true,
-    numeroCargo,
-    hashCargo,
-    fechaPresentacion: fechaCargo,
-    caratula: exp.caratula,
-    juzgado: exp.juzgado,
+    success: false,
+    disponible: false,
+    conectadoOficial: false,
+    numeroCargo: null,
+    hashCargo: null,
+    mensaje:
+      'La presentación electrónica directa con emisión de cargo ante el Poder Judicial no está disponible sin integración oficial verificada. Exporte el escrito en formato .docx y preséntelo por el portal oficial de la CSJ.',
   };
 }
 
@@ -354,4 +228,6 @@ module.exports = {
   sincronizarExpedientesCSJ,
   analizarSorteoYMagistrado,
   prepararPresentacionElectronica,
+  encriptar,
+  desencriptar,
 };

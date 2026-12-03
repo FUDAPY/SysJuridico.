@@ -33,7 +33,7 @@ const expedienteSchema = new mongoose.Schema(
     fuero: { type: String, trim: true, default: '' },
     juzgado: { type: String, trim: true, default: '' },
     numero: { type: String, trim: true, default: '' },
-    ano: { type: Number, default: new Date().getFullYear() },
+    ano: { type: Number, default: () => new Date().getFullYear() },
     circunscripcion: { type: String, trim: true, default: 'Capital' },
     materia: { type: String, trim: true, default: 'Civil y Comercial' },
     tipoProceso: { type: String, trim: true, default: '' },
@@ -66,6 +66,7 @@ const expedienteSchema = new mongoose.Schema(
     planPagos: { type: [cuotaSchema], default: [] },
     saldoPendiente: { type: Number, default: 0, min: 0 },
 
+    estudioId: { type: mongoose.Schema.Types.ObjectId, ref: 'EstudioJuridico', default: null, index: true },
     creadoPor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Usuario',
@@ -127,5 +128,11 @@ const expedienteSchema = new mongoose.Schema(
 );
 
 expedienteSchema.index({ caratula: 'text' });
+expedienteSchema.index({ abogadoAsignado: 1, updatedAt: -1 });
+expedienteSchema.index({ creadoPor: 1 });
+expedienteSchema.index({ compartidoCon: 1 });
+expedienteSchema.index({ cliente: 1 });
+expedienteSchema.index({ estado: 1, updatedAt: -1 });
+expedienteSchema.index({ numero: 1, ano: 1 });
 
 module.exports = mongoose.model('Expediente', expedienteSchema);

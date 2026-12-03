@@ -237,8 +237,8 @@ function leerBriefingEnVozAlta() {
   const textoALeer = `Pensamiento jurídico del día. ${f.texto}. Autor: ${f.autor}.`;
   
   if (icono) icono.textContent = '⏸️';
-  window.voiceAssistant.reproducirTexto(textoALeer, {
-    alFinalizar: () => {
+  window.voiceAssistant.leerTexto(textoALeer, {
+    onFin: () => {
       if (icono) icono.textContent = '🔊';
     },
   });
@@ -250,7 +250,7 @@ function alternarMicrofonoPrompt() {
   const btnMic = document.getElementById('btnMicPrompt');
   const input = document.getElementById('inputPromptInicio');
 
-  if (!window.voiceAssistant || !window.voiceAssistant.soportaReconocimiento()) {
+  if (!window.voiceAssistant || !window.voiceAssistant.estaSoportadoDictado()) {
     alert('Tu navegador no admite reconocimiento de voz por micrófono.');
     return;
   }
@@ -263,22 +263,20 @@ function alternarMicrofonoPrompt() {
     }
 
     window.voiceAssistant.iniciarDictado({
-      alRecibirTexto: (texto, esFinal) => {
-        if (input) {
-          if (esFinal) {
-            input.value = (input.value ? input.value + ' ' : '') + texto;
-            manejarInputPromptInicio(input.value);
-          }
+      onResultado: (texto) => {
+        if (input && texto) {
+          input.value = (input.value ? input.value + ' ' : '') + texto;
+          manejarInputPromptInicio(input.value);
         }
       },
-      alTerminar: () => {
+      onFin: () => {
         dictandoPrompt = false;
         if (btnMic) {
           btnMic.style.color = '#60a5fa';
           btnMic.title = 'Dictar consulta por voz (Speech-to-Text)';
         }
       },
-      alError: (err) => {
+      onError: (err) => {
         console.warn('[Voz] Error:', err);
         dictandoPrompt = false;
         if (btnMic) {
@@ -424,8 +422,13 @@ async function sincronizarCSJInicio() {
       body: { usuarioCSJ: u, passwordCSJ: p },
     });
     const resSync = await apiFetch('/expedientes/csj/sincronizar', { method: 'POST' });
-    const total = resSync?.totalExpedientesSincronizados || resSync?.data?.totalExpedientesSincronizados || 0;
-    alert(`Sincronización completada exitosamente. Causas actualizadas: ${total}`);
+    const dataSync = resSync?.data || resSync || {};
+    if (dataSync.disponible === false) {
+      alert(dataSync.mensaje || 'Credenciales guardadas. La sincronización directa con el Portal CSJ no está disponible todavía.');
+    } else {
+      const total = dataSync.total ?? dataSync.totalExpedientesSincronizados ?? 0;
+      alert(`Sincronización completada exitosamente. Causas actualizadas: ${total}`);
+    }
     cerrarModalCSJ();
     inicializarInicio();
   } catch (err) {

@@ -122,6 +122,16 @@
     gap: 4px;
   }
 
+  .chat-quick-actions {
+    display: none;
+  }
+
+  .fuente-enlace:focus-visible,
+  .chat-quick-action:focus-visible {
+    outline: 3px solid var(--azul-accent);
+    outline-offset: 2px;
+  }
+
   /* Document Preview */
   .editor-preview {
     background: var(--bg-subtle);
@@ -192,6 +202,74 @@
       width: 100% !important;
       justify-content: center !important;
     }
+    .chat-quick-actions {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--borde);
+      background: #fff;
+    }
+    .chat-quick-action {
+      min-width: 0;
+      min-height: 48px;
+      padding: 7px 8px;
+      border: 1px solid var(--borde);
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      color: var(--texto-secundario);
+      font: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+      touch-action: manipulation;
+    }
+    .chat-quick-action:active {
+      background: var(--azul-light);
+      border-color: var(--azul-accent);
+      color: var(--azul-accent);
+    }
+    .chat-asistente a.fuente-enlace {
+      display: inline-block;
+      max-width: 100%;
+      min-height: 44px;
+      padding: 10px 6px;
+      margin: 0 2px;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+      line-height: 24px;
+      touch-action: manipulation;
+    }
+    .chat-footer {
+      display: grid !important;
+      grid-template-columns: 44px 44px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 6px !important;
+      padding: 8px 10px !important;
+    }
+    .chat-footer > button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .chat-footer > button:last-child {
+      padding: 8px 10px !important;
+      white-space: nowrap;
+    }
+    .chat-entrada-input {
+      min-width: 0;
+      width: 100%;
+      min-height: 44px;
+      font-size: 16px !important;
+    }
+    .sugerencia-chip {
+      min-height: 48px;
+      overflow-wrap: anywhere;
+    }
   }
 </style>
 </head>
@@ -239,6 +317,12 @@
             </select>
             <button class="btn-secundario btn-sm" onclick="limpiarChat()" style="white-space:nowrap; flex-shrink:0;">Nueva Conversación</button>
           </div>
+        </div>
+
+        <div class="chat-quick-actions" role="group" aria-label="Acciones rápidas de consulta">
+          <button type="button" class="chat-quick-action" data-chat-action="ley">⚖️ Consultar ley</button>
+          <button type="button" class="chat-quick-action" data-chat-action="caso">📂 Analizar caso</button>
+          <button type="button" class="chat-quick-action" data-chat-action="internet">🌐 Buscar en internet</button>
         </div>
 
         <div class="chat-mensajes" id="chatMensajes">

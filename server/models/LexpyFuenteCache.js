@@ -13,4 +13,7 @@ const lexpyFuenteCacheSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+lexpyFuenteCacheSchema.index({ expiraEn: 1 }, { expireAfterSeconds: 0 });
+lexpyFuenteCacheSchema.index({ consulta: 1, fuente: 1 });
+
 module.exports = mongoose.model('LexpyFuenteCache', lexpyFuenteCacheSchema, 'lexpy_fuentes_cache');

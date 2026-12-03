@@ -270,10 +270,10 @@ async function cargarExpedientes() {
       .map(
         (e) => `
         <tr class="exp-fila-tarjeta" style="border-bottom:1px solid var(--borde); transition:background 0.2s;" onmouseover="this.style.background='var(--bg-subtle)'" onmouseout="this.style.background='transparent'">
-          <td class="exp-col-nro" style="padding:16px 18px; font-weight:700; color:var(--azul-accent); font-size:0.9rem;">
+          <td class="exp-col-nro" data-label="Expediente" style="padding:16px 18px; font-weight:700; color:var(--azul-accent); font-size:0.9rem;">
             ${e.numero || 'S/N'}/${e.ano || '2026'}
           </td>
-          <td class="exp-col-caratula" style="padding:16px 18px;">
+          <td class="exp-col-caratula" data-label="Carátula y partes" style="padding:16px 18px;">
             <div style="font-weight:600; color:var(--texto); font-size:0.92rem; margin-bottom:4px; word-break:break-word; overflow-wrap:anywhere; white-space:normal;">${e.caratula}</div>
             <div style="font-size:0.78rem; color:var(--texto-muted); display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <span class="badge" style="background:var(--azul-tag-bg); color:var(--azul-tag-texto); padding:2px 8px; border-radius:4px; font-size:0.75rem;">${e.materia || e.fuero || 'Civil y Comercial'}</span>
@@ -286,16 +286,16 @@ async function cargarExpedientes() {
               }
             </div>
           </td>
-          <td class="exp-col-visto" style="padding:16px 18px;">
+          <td class="exp-col-visto" data-label="Estado de lectura" style="padding:16px 18px;">
             <span style="display:inline-flex; align-items:center; gap:5px; font-size:0.82rem; color:${e.visto ? 'var(--verde)' : 'var(--texto-muted)'};">
               <span>${e.visto ? '👁️' : '⚪'}</span> ${e.visto ? 'Visto' : 'Sin ver'}
             </span>
           </td>
-          <td class="exp-col-actuacion" style="padding:16px 18px;">
+          <td class="exp-col-actuacion" data-label="Última actuación" style="padding:16px 18px;">
             <div style="font-size:0.85rem; color:var(--texto-secundario); word-break:break-word;">${e.ultimaActuacionTexto || 'Actuación en trámite'}</div>
             <div style="font-size:0.75rem; color:var(--texto-muted); margin-top:2px;">${formatoFecha(e.updatedAt || e.createdAt)}</div>
           </td>
-          <td class="exp-col-acciones" style="padding:16px 18px; text-align:right;">
+          <td class="exp-col-acciones" data-label="Acciones" style="padding:16px 18px; text-align:right;">
             <div class="exp-acciones-btns" style="display:inline-flex; gap:6px; align-items:center; flex-wrap:wrap;">
               <button class="boton btn-secundario btn-sm" onclick='verDetalleExpediente(${JSON.stringify(e)})' title="Ver detalles y documentación">
                 👁️ Ver
@@ -304,7 +304,7 @@ async function cargarExpedientes() {
                 📎 PDFs / Docs
               </button>
               ${
-                esAdmin || (usuario && String(e.abogadoAsignado?._id || e.abogadoAsignado) === String(usuario._id))
+                esAdmin || (usuario && String(e.abogadoAsignado?._id || e.abogadoAsignado) === String(usuario._id || usuario.id))
                   ? `<button class="boton btn-secundario btn-sm" onclick='abrirModalCompartir("${e._id}", "${(e.caratula || '').replace(/'/g, "\\'")}")' title="Compartir causa con abogados">🔗 Compartir</button>`
                   : ''
               }
@@ -426,10 +426,10 @@ function verDetalleExpediente(expediente) {
           (h) => `
         <div style="padding:8px 12px; background:var(--bg-card); border-radius:8px; border:1px solid var(--borde);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span style="font-weight:700; color:var(--texto); font-size:0.85rem;">[${h.tipo}] ${escaparHtml(h.titulo || 'Actuación')}</span>
+            <span style="font-weight:700; color:var(--texto); font-size:0.85rem;">[${escapeHtml(h.tipo)}] ${escapeHtml(h.titulo || 'Actuación')}</span>
             <small style="color:var(--texto-muted); font-size:0.75rem;">${formatoFecha(h.fecha)}</small>
           </div>
-          <p style="margin:0; color:var(--texto-secundario); font-size:0.8rem; line-height:1.4;">${escaparHtml(h.resumenHechosYDecisiones || '')}</p>
+          <p style="margin:0; color:var(--texto-secundario); font-size:0.8rem; line-height:1.4;">${escapeHtml(h.resumenHechosYDecisiones || '')}</p>
           ${h.plazosDetectados?.length ? `<div style="margin-top:4px;"><span class="badge" style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; font-size:0.7rem;">Plazos: ${h.plazosDetectados.join(', ')}</span></div>` : ''}
           ${h.archivosAsociados?.length ? `<div style="margin-top:4px;"><span class="badge" style="background:#F0FDF4; color:#16A34A; border:1px solid #BBF7D0; font-size:0.7rem;">📎 ${h.archivosAsociados.join(', ')}</span></div>` : ''}
         </div>`
@@ -955,7 +955,12 @@ async function ejecutarSincronizacionCSJ() {
 
   try {
     const res = await apiFetch('/expedientes/csj/sincronizar', { method: 'POST' });
-    alert(`¡Sincronización completada! ${res.data.total} causas procesadas (${res.data.sincronizados} actualizadas, ${res.data.creados} nuevas).`);
+    const data = res?.data || res || {};
+    if (data.disponible === false) {
+      alert(data.mensaje || 'La sincronización automática con el Portal CSJ no está disponible actualmente.');
+    } else {
+      alert(`¡Sincronización completada! ${data.total || 0} causas procesadas (${data.sincronizados || 0} actualizadas, ${data.creados || 0} nuevas).`);
+    }
     cerrarModalCSJ();
     cargarExpedientes();
     verificarEstadoCSJ();
@@ -995,7 +1000,7 @@ async function abrirModalCompartir(id, caratula) {
 
   try {
     if (!abogadosDisponiblesMemoria.length) {
-      const usuarios = await apiFetch('/usuarios').catch(() => []);
+      const usuarios = await apiFetch('/usuarios/compartibles').catch(() => []);
       abogadosDisponiblesMemoria = (usuarios || []).filter((u) => u.activo !== false);
     }
 
@@ -1102,4 +1107,3 @@ cargarSelects().then(() => {
   cargarExpedientes();
   verificarEstadoCSJ();
 }).catch((err) => alert(err.message));
-

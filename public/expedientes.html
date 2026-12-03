@@ -18,6 +18,7 @@
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
+    <div class="mobile-table-controls expediente-table-controls">
     <!-- Topbar estilo expedientes.click (Image 5) -->
     <div class="topbar-operativa" style="align-items:center; margin-bottom:18px;">
       <div class="topbar-titulo">
@@ -40,13 +41,13 @@
     </div>
 
     <!-- Barra de Filtros estilo institucional -->
-    <div class="tarjeta" style="background:var(--bg-card); border:1px solid var(--borde); border-radius:10px; padding:12px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
+    <div class="tarjeta expedientes-filtros" style="background:var(--bg-card); border:1px solid var(--borde); border-radius:10px; padding:12px 18px; margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;">
       <div style="flex:1; min-width:260px; position:relative;">
         <span style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--texto-muted); font-size:1rem;">🔍</span>
-        <input id="fBuscar" placeholder="Buscar expediente..." oninput="cargarExpedientesDebounced()" style="width:100%; padding:10px 14px 10px 38px; background:var(--bg-input); border:1px solid var(--borde); border-radius:8px; color:var(--texto); font-size:0.9rem;" />
+        <input id="fBuscar" type="search" aria-label="Buscar expediente" placeholder="Buscar expediente..." oninput="cargarExpedientesDebounced()" style="width:100%; padding:10px 14px 10px 38px; background:var(--bg-input); border:1px solid var(--borde); border-radius:8px; color:var(--texto); font-size:0.9rem;" />
       </div>
       <div style="min-width:220px;">
-        <select id="fJuzgado" onchange="cargarExpedientes()" style="width:100%; padding:10px 14px; background:var(--bg-input); border:1px solid var(--borde); border-radius:8px; color:var(--texto); font-size:0.9rem;">
+        <select id="fJuzgado" aria-label="Filtrar por juzgado" onchange="cargarExpedientes()" style="width:100%; padding:10px 14px; background:var(--bg-input); border:1px solid var(--borde); border-radius:8px; color:var(--texto); font-size:0.9rem;">
           <option value="">Todos los Juzgados</option>
         </select>
       </div>
@@ -58,6 +59,7 @@
           Archivado
         </button>
       </div>
+    </div>
     </div>
 
     <!-- Banner de filtro activo desde Inicio/Dashboard -->

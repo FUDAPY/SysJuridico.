@@ -2,6 +2,7 @@ const express = require('express');
 const { protect, authorize } = require('../middleware/auth');
 const {
   listarUsuarios,
+  listarUsuariosCompartibles,
   crearUsuario,
   actualizarUsuario,
   eliminarUsuario,
@@ -9,8 +10,13 @@ const {
 
 const router = express.Router();
 
+router.use(protect);
+
+// Lista mínima de usuarios activos para compartir expedientes (cualquier usuario autenticado)
+router.get('/compartibles', listarUsuariosCompartibles);
+
 // Gestión de usuarios y roles: exclusiva del rol 'admin'
-router.use(protect, authorize('admin'));
+router.use(authorize('admin'));
 
 router.get('/', listarUsuarios);
 router.post('/', crearUsuario);

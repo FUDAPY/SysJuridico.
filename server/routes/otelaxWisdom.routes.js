@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { protect } = require('../middleware/auth');
+const { protect, authorize } = require('../middleware/auth');
 const asyncHandler = require('../utils/asyncHandler');
 const ApiError = require('../utils/ApiError');
 const {
@@ -13,9 +13,10 @@ const {
   aprobarDocumento,
   obtenerEstiloForense,
   guardarEstiloForense,
-  buscarEnOtelaxWisdom,
 } = require('../services/otelaxWisdomService');
+const { buscarHibridoOtelaxWisdom } = require('../services/otelaxWisdomService');
 const { sincronizarRepoZetti } = require('../services/otelaxwisdomGithubSync');
+const { puedeAccederDocumento } = require('../services/otelaxDocumentAccessService');
 
 // Todas las rutas de gestión de conocimiento requieren autenticación
 router.use(protect);
@@ -28,7 +29,8 @@ router.get(
   '/docs',
   asyncHandler(async (req, res) => {
     const { fuero, tipo, visibilidad, subtipo, origen, busqueda } = req.query;
-    const docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda });
+    const docs = listarDocumentos({ fuero, tipo, visibilidad, subtipo, origen, busqueda })
+      .filter((doc) => puedeAccederDocumento(req.usuario, doc));
     res.json({
       ok: true,
       tiposValidos: TIPOS_VALIDOS,
@@ -41,10 +43,11 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/sync-github
- * Ejecuta la sincronización oficial desde el repositorio GitHub ZETTI
+ * Ejecuta la sincronización oficial desde el repositorio GitHub ZETTI (solo admin)
  */
 router.post(
   '/sync-github',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     try {
       const { forzar } = req.body || {};
@@ -57,7 +60,7 @@ router.post(
         resultado,
       });
     } catch (err) {
-      console.error('[OtelaxWisdom Sync Route] Error al sincronizar:', err);
+      console.error('[OtelaxWisdom Sync Route] Error al sincronizar:', err.message);
       res.status(500).json({
         ok: false,
         mensaje: `Error al sincronizar con GitHub: ${err.message}`,
@@ -84,13 +87,14 @@ router.get(
 
 /**
  * PUT /api/otelaxwisdom/estilo-forense
- * Actualiza el manual de Estilo Forense del Estudio
+ * Actualiza el manual de Estilo Forense del Estudio (solo admin)
  */
 router.put(
   '/estilo-forense',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const { contenido } = req.body;
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del estilo forense no puede estar vacío.');
     }
     const resultado = guardarEstiloForense(contenido);
@@ -100,7 +104,7 @@ router.put(
 
 /**
  * GET /api/otelaxwisdom/memoria-estudio
- * Lista exclusivamente los documentos de la memoria privada del estudio
+ * Lista exclusivamente los documentos de la memoria privada del estudio (excluyendo expedientes ajenos)
  */
 router.get(
   '/memoria-estudio',
@@ -110,7 +114,7 @@ router.get(
       visibilidad: 'PRIVADO_ESTUDIO',
       subtipo,
       busqueda,
-    });
+    }).filter((doc) => puedeAccederDocumento(req.usuario, doc));
     res.json({
       ok: true,
       total: docs.length,
@@ -121,16 +125,20 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/memoria-estudio
- * Guarda un escrito modelo o ficha de expediente en la memoria privada
+ * Guarda un escrito modelo en la memoria privada (solo admin)
  */
 router.post(
   '/memoria-estudio',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const { titulo, subtipo, contenido, fuero } = req.body;
-    if (!titulo || !titulo.trim()) {
+    if (!req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
+    }
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido no puede estar vacío.');
     }
 
@@ -143,6 +151,8 @@ router.post(
       subtipo: subtipo === 'FICHA_EXPEDIENTE' ? 'FICHA_EXPEDIENTE' : 'ESCRITO_MODELO',
       origen: 'MANUAL',
       estado_revision: 'APROBADO',
+      estudioId: req.usuario.estudioId,
+      usuarioPropietario: req.usuario._id,
     });
 
     res.status(201).json({
@@ -165,6 +175,9 @@ router.get(
     if (!doc) {
       throw new ApiError(404, 'Documento no encontrado en OtelaxWisdom.');
     }
+    if (!puedeAccederDocumento(req.usuario, doc)) {
+      throw new ApiError(403, 'No tiene permisos para acceder a este documento privado.');
+    }
     res.json({
       ok: true,
       doc,
@@ -174,10 +187,11 @@ router.get(
 
 /**
  * POST /api/otelaxwisdom/docs
- * Crea un nuevo documento .md y actualiza el índice en memoria al instante
+ * Crea un nuevo documento .md y actualiza el índice en memoria al instante (solo admin)
  */
 router.post(
   '/docs',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const {
       titulo,
@@ -191,13 +205,17 @@ router.post(
       visibilidad,
       subtipo,
       origen,
+      usuariosAutorizados = [],
     } = req.body;
 
-    if (!titulo || !titulo.trim()) {
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título del documento es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del documento no puede estar vacío.');
+    }
+    if (visibilidad === 'PRIVADO_ESTUDIO' && !req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
     }
 
     const guardado = guardarDocumento({
@@ -212,6 +230,9 @@ router.post(
       visibilidad,
       subtipo,
       origen,
+      estudioId: visibilidad === 'PRIVADO_ESTUDIO' ? req.usuario.estudioId : null,
+      usuarioPropietario: visibilidad === 'PRIVADO_USUARIO' ? req.usuario._id : null,
+      usuariosAutorizados,
     });
 
     res.status(201).json({
@@ -224,16 +245,21 @@ router.post(
 
 /**
  * PUT /api/otelaxwisdom/docs/:filename/aprobar
- * Aprueba un documento auto-aprendido
+ * Aprueba un documento auto-aprendido (solo admin — compuerta de validación humana)
  */
 router.put(
   '/docs/:filename(*)/aprobar',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
-    const aprobado = aprobarDocumento(filename);
-    if (!aprobado) {
+    const existente = obtenerDocumento(filename);
+    if (!existente) {
       throw new ApiError(404, 'Documento a aprobar no encontrado.');
     }
+    if (!puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para aprobar este documento privado.');
+    }
+    const aprobado = aprobarDocumento(filename);
     res.json({
       ok: true,
       mensaje: 'Documento aprobado e integrado oficialmente al acervo.',
@@ -244,10 +270,11 @@ router.put(
 
 /**
  * PUT /api/otelaxwisdom/docs/:filename
- * Actualiza un documento .md existente y reindexa
+ * Actualiza un documento .md existente y reindexa (solo admin)
  */
 router.put(
   '/docs/:filename(*)',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
     const {
@@ -264,16 +291,23 @@ router.put(
       origen,
     } = req.body;
 
-    if (!titulo || !titulo.trim()) {
+    if (!titulo || typeof titulo !== 'string' || !titulo.trim()) {
       throw new ApiError(400, 'El título del documento es obligatorio.');
     }
-    if (!contenido || !contenido.trim()) {
+    if (!contenido || typeof contenido !== 'string' || !contenido.trim()) {
       throw new ApiError(400, 'El contenido del documento no puede estar vacío.');
     }
 
     const existente = obtenerDocumento(filename);
     if (!existente) {
       throw new ApiError(404, 'Documento a actualizar no encontrado.');
+    }
+    if (!puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para modificar este documento privado.');
+    }
+    const visibilidadFinal = visibilidad || existente.visibilidad;
+    if (visibilidadFinal === 'PRIVADO_ESTUDIO' && !req.usuario.estudioId) {
+      throw new ApiError(403, 'El usuario administrador no está asociado a un estudio jurídico.');
     }
 
     const guardado = guardarDocumento({
@@ -286,9 +320,14 @@ router.put(
       vigencia: vigencia || existente.vigencia,
       contenido,
       filename,
-      visibilidad: visibilidad || existente.visibilidad,
+      visibilidad: visibilidadFinal,
       subtipo: subtipo || existente.subtipo,
       origen: origen || existente.origen,
+      estudioId: visibilidadFinal === 'PRIVADO_ESTUDIO' ? req.usuario.estudioId : existente.estudioId,
+      usuarioPropietario: visibilidadFinal === 'PRIVADO_USUARIO'
+        ? (existente.usuarioPropietario || req.usuario._id)
+        : existente.usuarioPropietario,
+      usuariosAutorizados: existente.usuariosAutorizados,
     });
 
     res.json({
@@ -301,12 +340,17 @@ router.put(
 
 /**
  * DELETE /api/otelaxwisdom/docs/:filename
- * Elimina el archivo .md y reindexa
+ * Elimina el archivo .md y reindexa (solo admin)
  */
 router.delete(
   '/docs/:filename(*)',
+  authorize('admin'),
   asyncHandler(async (req, res) => {
     const filename = req.params.filename;
+    const existente = obtenerDocumento(filename);
+    if (existente && !puedeAccederDocumento(req.usuario, existente)) {
+      throw new ApiError(403, 'No tiene permisos para eliminar este documento privado.');
+    }
     const eliminado = eliminarDocumento(filename);
     if (!eliminado) {
       throw new ApiError(404, 'Documento a eliminar no encontrado.');
@@ -326,12 +370,12 @@ router.get(
   '/search',
   asyncHandler(async (req, res) => {
     const { q, maxDocs, minScore, fuero, tipo, visibilidad } = req.query;
-    const resultado = buscarEnOtelaxWisdom(q || '', {
-      maxDocs: maxDocs ? Number(maxDocs) : 3,
-      minScore: minScore ? Number(minScore) : 2,
-      fuero,
-      tipo,
-      visibilidad,
+    const resultado = await buscarHibridoOtelaxWisdom(q || '', {
+      maxResultados: maxDocs ? Number(maxDocs) : 3,
+      usuarioId: req.user?.id || req.user?._id || null,
+      rol: req.user?.rol || 'abogado',
+      materia: fuero || null,
+      tipoInstrumento: tipo || null,
     });
     res.json({
       ok: true,

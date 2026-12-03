@@ -25,12 +25,15 @@ const editorRoutes = require('./routes/editor.routes');
 const compression = require('compression');
 const otelaxWisdomRoutes = require('./routes/otelaxWisdom.routes');
 const tokenRoutes = require('./routes/token.routes');
+const { buildContentSecurityPolicies } = require('./config/contentSecurityPolicy');
+const { createCorsOptions } = require('./config/corsOptions');
 
 const app = express();
+const contentSecurityPolicies = buildContentSecurityPolicies();
 
 app.use(compression());
 app.use(helmet({ contentSecurityPolicy: false }));
-app.use(cors());
+app.use(cors(createCorsOptions()));
 app.use(express.json({ limit: '20mb' }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
@@ -69,6 +72,11 @@ app.use(
         rutaArchivo.endsWith('manifest.json')
       ) {
         res.setHeader('Cache-Control', 'no-cache');
+        if (rutaArchivo.endsWith('.html')) {
+          const policy = contentSecurityPolicies.get(path.resolve(rutaArchivo));
+          if (!policy) throw new Error(`No se generó una política CSP para ${rutaArchivo}`);
+          res.setHeader('Content-Security-Policy', policy.header);
+        }
       } else if (
         rutaArchivo.endsWith('.css') ||
         rutaArchivo.endsWith('.js') ||

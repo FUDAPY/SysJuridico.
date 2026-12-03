@@ -115,6 +115,9 @@ async function registrarConsumoTokens({
   textoPrompt = '',
   textoRespuesta = '',
   desdeCache = false,
+  modelo = '',
+  latenciaMs = null,
+  tarea = '',
 }) {
   const periodo = obtenerPeriodoActual();
 
@@ -151,27 +154,45 @@ async function registrarConsumoTokens({
         tokensUsadosGlobal: tokens,
         totalPeticiones: 1,
       },
-      $set: { ultimaActualizacion: new Date() },
+      $set: {
+        ultimaActualizacion: new Date(),
+        ultimoModeloUsado: String(modelo || ''),
+        ultimaLatenciaMs: latenciaMs !== null && latenciaMs !== undefined && Number.isFinite(Number(latenciaMs))
+          ? Number(latenciaMs)
+          : null,
+        ultimaTareaIA: String(tarea || ''),
+      },
     },
     { upsert: true, new: true }
   );
 
-  // 2. Incrementar Cuota Individual
+  // 2. Incrementar Cuota Individual (respetando reinicio mensual si cambió de periodo)
   if (usuarioId) {
-    await Usuario.updateOne(
-      { _id: usuarioId },
+    const actualizadoMismoMes = await Usuario.updateOne(
+      { _id: usuarioId, 'cuotaUso.periodoActual': periodo },
       {
         $inc: { 'cuotaUso.tokensUsadosMes': tokens },
-        $set: { 'cuotaUso.periodoActual': periodo },
       }
     );
+    if (!actualizadoMismoMes || actualizadoMismoMes.matchedCount === 0) {
+      await Usuario.updateOne(
+        { _id: usuarioId },
+        {
+          $set: {
+            'cuotaUso.tokensUsadosMes': tokens,
+            'cuotaUso.archivosUsadosMes': 0,
+            'cuotaUso.periodoActual': periodo,
+          },
+        }
+      );
+    }
   }
 
   return {
     tokensRegistrados: tokens,
-    tokensUsadosGlobal: global.tokensUsadosGlobal,
-    limiteGlobalTokens: global.limiteGlobalTokens,
-    porcentajeGlobal: (global.tokensUsadosGlobal / Math.max(global.limiteGlobalTokens, 1)) * 100,
+    tokensUsadosGlobal: global?.tokensUsadosGlobal || tokens,
+    limiteGlobalTokens: global?.limiteGlobalTokens || 9500000000,
+    porcentajeGlobal: ((global?.tokensUsadosGlobal || tokens) / Math.max(global?.limiteGlobalTokens || 9500000000, 1)) * 100,
   };
 }
 
@@ -181,13 +202,22 @@ async function registrarConsumoTokens({
 async function registrarConsumoArchivo(usuarioId) {
   if (!usuarioId) return;
   const periodo = obtenerPeriodoActual();
-  await Usuario.updateOne(
-    { _id: usuarioId },
-    {
-      $inc: { 'cuotaUso.archivosUsadosMes': 1 },
-      $set: { 'cuotaUso.periodoActual': periodo },
-    }
+  const res = await Usuario.updateOne(
+    { _id: usuarioId, 'cuotaUso.periodoActual': periodo },
+    { $inc: { 'cuotaUso.archivosUsadosMes': 1 } }
   );
+  if (!res || res.matchedCount === 0) {
+    await Usuario.updateOne(
+      { _id: usuarioId },
+      {
+        $set: {
+          'cuotaUso.archivosUsadosMes': 1,
+          'cuotaUso.tokensUsadosMes': 0,
+          'cuotaUso.periodoActual': periodo,
+        },
+      }
+    );
+  }
 }
 
 /**

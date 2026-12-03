@@ -145,12 +145,16 @@ router.delete('/:id/documentos/:docId', eliminarDocumento);
 router.post('/:id/actuaciones', async (req, res, next) => {
   try {
     const { tipo, descripcion, contenido, titulo } = req.body;
-    const Expediente = require('../models/Expediente');
     const DocumentoExpediente = require('../models/DocumentoExpediente');
     const { actualizarRespaldoMdExpediente } = require('../services/memoriaRouterService');
+    const { obtenerExpedienteAutorizado } = require('../services/accessControlService');
 
-    const exp = await Expediente.findById(req.params.id);
-    if (!exp) return res.status(404).json({ success: false, error: 'Expediente no encontrado' });
+    const exp = await obtenerExpedienteAutorizado(req.params.id, req.usuario);
+
+    const TIPOS_HITO_VALIDOS = ['CONSULTA_CHAT', 'ESCRITO_EDITOR', 'ANALISIS_ARCHIVO', 'ACTUACION_PROCESAL', 'NOTA'];
+    const tipoFinal = TIPOS_HITO_VALIDOS.includes(String(tipo || '').toUpperCase())
+      ? String(tipo).toUpperCase()
+      : 'ESCRITO_EDITOR';
 
     const tituloHito = (titulo || descripcion || 'Actuación Procesal').slice(0, 100);
     const textoLimpio = (contenido || descripcion || '').replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim();
@@ -169,14 +173,14 @@ router.post('/:id/actuaciones', async (req, res, next) => {
         textoExtraido: textoLimpio,
         textoExtraidoAt: new Date(),
         resumenIA: `Actuación / Escrito: ${tituloHito}`,
-        esEscritoEditor: true,
+        esEscritoEditor: tipoFinal === 'ESCRITO_EDITOR',
       });
       docExpId = doc._id;
     }
 
     exp.memoriaPersistente.push({
       fecha: new Date(),
-      tipo: 'ESCRITO_EDITOR',
+      tipo: tipoFinal,
       titulo: tituloHito,
       resumenHechosYDecisiones: textoLimpio.slice(0, 350),
       documentoId: docExpId,

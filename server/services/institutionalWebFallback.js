@@ -110,19 +110,40 @@ function extraerTextoLimpio(html, url) {
   return { titulo, contenido };
 }
 
+function esHostPrivadoOReservado(host) {
+  const h = String(host || '').toLowerCase().replace(/^\[|\]$/g, '');
+  if (!h) return true;
+  if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal')) return true;
+  if (h === '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe80')) return true;
+  // IPv4 privadas / loopback / link-local / metadata cloud
+  const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    if (a === 127 || a === 10 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+  }
+  return false;
+}
+
 /**
- * Ejecuta búsqueda web con restricción site:gov.py
-/**
- * Verifica si una URL es adecuada para extracción web (evitando motores y publicidad)
+ * Verifica si una URL es adecuada para extracción web (evitando motores, publicidad y SSRF interno)
  */
 function esUrlValidaParaExtraccion(urlStr) {
   try {
     const parsed = new URL(urlStr);
     const host = parsed.hostname.toLowerCase();
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (esHostPrivadoOReservado(host)) {
+      return false;
+    }
     if (host.includes('duckduckgo.com') || host.includes('google.') || host.includes('bing.') || host.includes('yahoo.')) {
       return false;
     }
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    return true;
   } catch (_) {
     return false;
   }
@@ -265,7 +286,7 @@ async function ejecutarFallbackInstitucional(consulta) {
                 fuero,
                 fuente: fuenteNombre,
                 url_fuente: url,
-                vigencia: 'Vigente',
+                vigencia: 'NO_VERIFICADA',
                 contenido,
                 origen: 'WEB_INSTITUCIONAL_AUTO',
                 estado_revision: 'PENDIENTE_REVISION',
@@ -300,5 +321,6 @@ async function ejecutarFallbackInstitucional(consulta) {
 module.exports = {
   DOMINIOS_OFICIALES_PERMITIDOS,
   esUrlInstitucionalValida,
+  esUrlValidaParaExtraccion,
   ejecutarFallbackInstitucional,
 };
