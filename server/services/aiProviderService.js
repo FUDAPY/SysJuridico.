@@ -6,6 +6,41 @@ const ApiError = require('../utils/ApiError');
 
 const ERRORES_TRANSITORIOS_AI = new Set([429, 502, 503, 504]);
 
+// Algunos modelos del enrutador (p. ej. Nemotron o variantes «thinking») devuelven
+// su cadena de pensamiento dentro del mismo mensaje. Ese texto jamás debe llegar a
+// un escrito judicial, pero tampoco se puede recortar a ciegas: se elimina solo
+// cuando el bloque está delimitado de forma explícita o cuando existe un separador
+// declarado de respuesta final y el remanente sigue siendo sustancial.
+// Si no hay certeza, se devuelve el texto original íntegro y nunca una cadena vacía.
+const BLOQUES_RAZONAMIENTO = [
+  /<thinking>[\s\S]*?<\/thinking>/gi,
+  /<\|thinking\|>[\s\S]*?<\/\|thinking\|>/gi,
+  /<reasoning>[\s\S]*?<\/reasoning>/gi,
+  /\[THINKING\][\s\S]*?\[\/THINKING\]/gi,
+  /```thinking[\s\S]*?```/gi,
+];
+const SEPARADOR_RESPUESTA = /(?:^|\n)[ \t]*(?:\*\*(?:answer|final answer|respuesta(?: final)?)\*\*|#{1,6}[ \t]*(?:answer|respuesta(?: final)?)|(?:final )?answer[ \t]*:|respuesta(?: final)?[ \t]*:)[ \t]*\n/i;
+const MARCADOR_PENSAMIENTO = /(here'?s a thinking process|thinking process|chain of thought|cadena de pensamiento|let me think|vamos a razonar|we need to)/i;
+
+function limpiarCadenaDePensamiento(texto) {
+  if (typeof texto !== 'string' || !texto.trim()) return texto;
+
+  let limpio = texto;
+  for (const patron of BLOQUES_RAZONAMIENTO) limpio = limpio.replace(patron, '');
+  limpio = limpio.replace(/\n{3,}/g, '\n\n').trim();
+
+  const separador = limpio.match(SEPARADOR_RESPUESTA);
+  if (separador) {
+    const encabezado = limpio.slice(0, separador.index + separador[0].length);
+    const remanente = limpio.slice(separador.index + separador[0].length).trim();
+    if (MARCADOR_PENSAMIENTO.test(encabezado) && remanente.length >= 120) {
+      limpio = remanente;
+    }
+  }
+
+  return limpio.trim() ? limpio : texto;
+}
+
 async function consultarFreeLlmApi({ messages, temperatura, maxTokens, tarea }) {
   const chain = await aiModelRouter.getModelChain(tarea);
   if (!chain.length) throw new Error('No hay modelos permitidos disponibles para esta tarea.');
@@ -31,7 +66,7 @@ async function consultarFreeLlmApi({ messages, temperatura, maxTokens, tarea }) 
         headers: aiModelRouter.getHeaders(),
         timeout,
       });
-      const text = response.data?.choices?.[0]?.message?.content || null;
+      const text = limpiarCadenaDePensamiento(response.data?.choices?.[0]?.message?.content || null);
       if (!text) {
         const error = new Error('Empty model response');
         error.code = 'EMPTY_MODEL_RESPONSE';
@@ -417,6 +452,12 @@ async function generarRespuestaIA({
       }
     }
 
+    // Ninguna cadena de pensamiento del modelo llega al documento del abogado.
+    if (typeof textoResultado === 'string') {
+      textoResultado = limpiarCadenaDePensamiento(textoResultado);
+    }
+
+
     // Registro automático de consumo de tokens en la doble barrera
     if (textoResultado) {
       registrarConsumoTokens({
@@ -480,4 +521,9 @@ async function ejecutarInferencia({ prompt, contexto = null, system, temperatura
   };
 }
 
-module.exports = { generarRespuestaIA, ejecutarInferencia, consultarFreeLlmApi };
+module.exports = {
+  generarRespuestaIA,
+  ejecutarInferencia,
+  consultarFreeLlmApi,
+  limpiarCadenaDePensamiento,
+};

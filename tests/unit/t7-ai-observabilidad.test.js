@@ -8,6 +8,7 @@ const {
   buildCitationAuditBlock,
 } = require('../../server/services/citationVerifierService');
 const editorService = require('../../server/services/editorService');
+const { limpiarCadenaDePensamiento } = require('../../server/services/aiProviderService');
 
 // Respuesta forense típica del motor: todas las oraciones relevantes citan normas.
 // Con evidencia recuperada parcial, el saneador antiguo eliminaba el 100% del contenido.
@@ -101,4 +102,41 @@ test('T7.6 el editor no entrega escritos mutilados cuando la evidencia es insufi
   assert.equal(resultado.controlCitas.textoConservado, true);
   assert.ok(resultado.controlCitas.citasMarcadas >= 1);
   assert.match(resultado.controlCitas.bloqueAuditoria, /verificar y completar antes de presentar/);
+});
+
+test('T7.7 elimina la cadena de pensamiento delimitada y conserva la respuesta', () => {
+  const respuesta = '<thinking>El usuario pregunta por el plazo. Debo buscar el art. 222.</thinking>\nEl plazo para contestar la demanda es de diez y ocho días (art. 222 del Código Procesal Civil).';
+  const limpio = limpiarCadenaDePensamiento(respuesta);
+
+  assert.doesNotMatch(limpio, /<thinking>|Debo buscar el art/);
+  assert.match(limpio, /diez y ocho días \(art\. 222 del Código Procesal Civil\)/);
+});
+
+test('T7.8 descarta el preámbulo de razonamiento solo con separador explícito de respuesta', () => {
+  const conSeparador = [
+    "Here's a thinking process:",
+    '1. Analyze the input. 2. Identify the applicable article.',
+    '',
+    'Respuesta final:',
+    'El plazo para contestar la demanda en el proceso de conocimiento es de diez y ocho días, conforme al artículo 222 del Código Procesal Civil paraguayo, y debe computarse desde la notificación del traslado.',
+  ].join('\n');
+  const limpio = limpiarCadenaDePensamiento(conSeparador);
+  assert.doesNotMatch(limpio, /thinking process|Analyze the input/i);
+  assert.match(limpio, /^El plazo para contestar la demanda/);
+
+  // Sin separador declarado no se recorta nada: es preferible mostrar el texto
+  // completo antes que arriesgar la pérdida de contenido jurídico.
+  const sinSeparador = "Here's a thinking process: el caso trata de un cobro de pesos y el actor acompaña titulo ejecutivo, por lo que corresponde analizar la via procesal adecuada.";
+  assert.equal(limpiarCadenaDePensamiento(sinSeparador), sinSeparador);
+});
+
+test('T7.9 la limpieza de razonamiento nunca devuelve vacío ni altera texto limpio', () => {
+  const soloBloque = '<thinking>razonamiento interno sin respuesta</thinking>';
+  assert.equal(limpiarCadenaDePensamiento(soloBloque), soloBloque);
+
+  const escrito = 'PETITORIO: Por lo expuesto, solicito se haga lugar a la demanda con costas.\n\nFundo la pretensión en el artículo 235 del Código Procesal Civil.';
+  assert.equal(limpiarCadenaDePensamiento(escrito), escrito);
+
+  assert.equal(limpiarCadenaDePensamiento(null), null);
+  assert.equal(limpiarCadenaDePensamiento('   '), '   ');
 });
