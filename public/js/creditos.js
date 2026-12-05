@@ -21,28 +21,33 @@ function pintarTabla() {
     ? filtrados
         .map(
           (c) => `<tr>
-            <td>${escapeHtml(nombreClienteCredito(c))}</td>
+            <td><strong>${escapeHtml(nombreClienteCredito(c))}</strong></td>
             <td>${escapeHtml(c.expediente?.caratula || '—')}</td>
             <td>${escapeHtml(c.concepto || '—')}</td>
-            <td>${formatoGs(c.montoTotal)}</td>
-            <td>${formatoGs(c.saldoPendiente)}</td>
+            <td class="sj-monto">${formatoGs(c.montoTotal)}</td>
+            <td class="sj-monto">${formatoGs(c.saldoPendiente)}</td>
             <td>${Number(c.saldoPendiente) > 0
               ? '<span class="badge badge-rojo">Pendiente</span>'
               : '<span class="badge badge-verde">Cancelado</span>'}</td>
             <td>
               ${esAdmin
-                ? `${Number(c.saldoPendiente) > 0
-                    ? `<button class="btn-primario" ${atributosAccionDelegada('abrirCobro', c)} style="padding:6px 10px;font-size:.8rem">💰 Cobrar</button>`
-                    : ''}
-                  <button class="btn-dorado" ${atributosAccionDelegada('reimprimirTicketCredito', c)} style="padding:6px 10px;font-size:.8rem" title="Imprimir Ticket 80mm">🖨️ Ticket</button>
-                  <button class="btn-secundario" ${atributosAccionDelegada('editarCredito', c)}>Editar</button>
-                  <button class="btn-peligro" ${atributosAccionDelegada('eliminarCredito', c._id)}>Eliminar</button>`
+                ? `<div class="sj-acciones">
+                    ${Number(c.saldoPendiente) > 0
+                      ? `<button class="btn-primario btn-sm" ${atributosAccionDelegada('abrirCobro', c)}>Cobrar</button>`
+                      : ''}
+                    <button class="btn-dorado btn-sm" ${atributosAccionDelegada('reimprimirTicketCredito', c)} title="Imprimir ticket de 80 mm">Ticket</button>
+                    <button class="btn-secundario btn-sm" ${atributosAccionDelegada('editarCredito', c)}>Editar</button>
+                    <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarCredito', c._id)}>Eliminar</button>
+                  </div>`
                 : '—'}
             </td>
           </tr>`
         )
         .join('')
     : '<tr><td colspan="7">No hay créditos para los filtros seleccionados.</td></tr>';
+
+  const contador = document.getElementById('contadorCreditos');
+  if (contador) contador.textContent = `${filtrados.length} de ${creditos.length} registros`;
 }
 
 async function cargarCreditos() {
@@ -284,3 +289,21 @@ async function confirmarCobro() {
 }
 
 cargarCreditos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.getElementById('buscador')?.addEventListener('input', pintarTabla);
+document.querySelectorAll('[data-abrir-modal-credito]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalCredito);
+});
+document.querySelectorAll('[data-cerrar-modal-credito]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalCredito);
+});
+document.querySelectorAll('[data-guardar-credito]').forEach((boton) => {
+  boton.addEventListener('click', guardarCredito);
+});
+document.querySelectorAll('[data-cerrar-modal-cobro]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalCobro);
+});
+document.querySelectorAll('[data-confirmar-cobro]').forEach((boton) => {
+  boton.addEventListener('click', confirmarCobro);
+});

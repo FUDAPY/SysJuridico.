@@ -1,11 +1,6 @@
 requerirSesion();
 renderBarraLateral('liquidacion');
 
-const estilo = document.createElement('style');
-estilo.textContent =
-  '.acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.monto-celda{text-align:right;font-variant-numeric:tabular-nums}';
-document.head.appendChild(estilo);
-
 const PASOS = [
   { n: 1, titulo: 'Datos personales' },
   { n: 2, titulo: 'Datos laborales' },
@@ -16,10 +11,14 @@ let pasoActual = 1;
 let ultimoResultado = null;
 
 function pintarIndicador() {
-  document.getElementById('indicadorPasos').innerHTML = PASOS.map(
-    (p) =>
-      `<div class="paso-boton ${p.n === pasoActual ? 'activo' : p.n < pasoActual ? 'completado' : ''}" ${atributosAccionDelegada('irPaso', p.n)}>${p.n}. ${p.titulo}</div>`
-  ).join('');
+  document.getElementById('indicadorPasos').innerHTML = PASOS.map((p) => {
+    const estado = p.n === pasoActual ? 'is-activo' : p.n < pasoActual ? 'is-hecho' : '';
+    const etiqueta = p.n === pasoActual ? `Paso ${p.n} — ${p.titulo}` : `Ir al paso ${p.n}: ${p.titulo}`;
+    return `<button type="button" class="sj-step ${estado}" data-paso="${p.n}" aria-label="${etiqueta}" aria-current="${p.n === pasoActual ? 'step' : 'false'}">
+      <span class="sj-step__num" aria-hidden="true">${p.n}</span>
+      <span>${p.titulo}</span>
+    </button>`;
+  }).join('');
 }
 
 function activarPaso(n) {
@@ -172,26 +171,26 @@ function pintarResultado(data) {
     .map(
       (c) => `<tr>
         <td>${c.concepto}</td>
-        <td style="color:var(--texto-suave);font-size:.8rem">${c.detalle}</td>
-        <td>${c.dias ? c.dias : '—'}</td>
+        <td class="sj-celda-nota">${c.detalle}</td>
+        <td class="sj-celda-nota">${c.dias ? c.dias : '—'}</td>
         <td class="monto-celda">${formatoGs(c.monto)}</td>
       </tr>`
     )
     .join('');
   const filaIps = data.aporteIps
-    ? `<tr><td>IMPORTE A IPS (9%)</td><td style="color:var(--texto-suave);font-size:.8rem">retención</td><td>—</td><td class="monto-celda">-${formatoGs(data.aporteIps)}</td></tr>`
+    ? `<tr><td>IMPORTE A IPS (9%)</td><td class="sj-celda-nota">retención</td><td class="sj-celda-nota">—</td><td class="monto-celda">-${formatoGs(data.aporteIps)}</td></tr>`
     : '';
 
   const doc = document.getElementById('documentoImpresion');
   doc.innerHTML = `
     <div class="tarjeta no-print">
-      <h4 style="margin-top:0">Desglose del cálculo</h4>
+      <h4>Desglose del cálculo</h4>
       <table>
-        <thead><tr><th>Concepto</th><th>Referencia</th><th>Días</th><th>Monto</th></tr></thead>
+        <thead><tr><th scope="col">Concepto</th><th scope="col">Referencia</th><th scope="col">Días</th><th scope="col" class="sj-col-num">Monto</th></tr></thead>
         <tbody>${cuerpo}${filaIps}</tbody>
       </table>
-      <p style="font-size:1.25rem;font-weight:800;color:var(--azul);text-align:right">TOTAL GENERAL: ${formatoGs(data.totalGeneral)}</p>
-      <p style="font-size:.8rem;color:var(--texto-suave)">
+      <p class="sj-total">TOTAL GENERAL: ${formatoGs(data.totalGeneral)}</p>
+      <p class="sj-nota-calculo">
         Antigüedad: ${data.antiguedad.anios} año(s), ${data.antiguedad.meses} mes(es), ${data.antiguedad.dias} día(s)
         &nbsp;|&nbsp; Salario mensual: ${formatoGs(data.salarioMensual)} &nbsp;|&nbsp; Salario diario: ${formatoGs(data.salarioDiario)}
       </p>
@@ -206,11 +205,10 @@ function pintarResultado(data) {
   `;
   document.getElementById('reporteTexto').textContent = data.reporte;
   doc.classList.remove('oculto');
-  ultimoResultado = data;
-  document.getElementById('btnGuardar').style.display = '';
-  document.getElementById('btnImprimir').style.display = '';
+  document.getElementById('btnGuardar').hidden = false;
+  document.getElementById('btnImprimir').hidden = false;
   const btnEditor = document.getElementById('btnGenerarEscritoEditor');
-  if (btnEditor) btnEditor.style.display = '';
+  if (btnEditor) btnEditor.hidden = false;
   doc.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -279,3 +277,39 @@ async function guardar() {
 
 cambiarTipoTrabajador();
 pintarIndicador();
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.addEventListener('click', (evento) => {
+  const objetivo = evento.target instanceof Element ? evento.target : null;
+  if (!objetivo) return;
+
+  const botonPaso = objetivo.closest('[data-paso]');
+  if (botonPaso) {
+    irPaso(Number(botonPaso.dataset.paso) || 1);
+    return;
+  }
+
+  const botonAtras = objetivo.closest('[data-paso-atras]');
+  if (botonAtras) {
+    retrocederPaso(Number(botonAtras.dataset.pasoAtras) || 1);
+    return;
+  }
+
+  if (objetivo.closest('[data-calcular]')) calcular();
+  else if (objetivo.closest('[data-guardar]')) guardar();
+  else if (objetivo.closest('[data-transferir-editor]')) transferirAEditorJudicial();
+  else if (objetivo.closest('[data-imprimir]')) window.print();
+});
+
+document.querySelectorAll('[data-calcular-edad]').forEach((campo) => {
+  campo.addEventListener('change', calcularEdad);
+});
+document.querySelectorAll('[data-cambiar-tipo-trabajador]').forEach((campo) => {
+  campo.addEventListener('change', cambiarTipoTrabajador);
+});
+document.querySelectorAll('[data-calcular-antiguedad]').forEach((campo) => {
+  campo.addEventListener('change', calcularAntiguedad);
+});
+document.querySelectorAll('[data-calcular-salario-diario]').forEach((campo) => {
+  campo.addEventListener('input', calcularSalarioDiario);
+});

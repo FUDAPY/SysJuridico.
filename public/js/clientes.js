@@ -10,20 +10,22 @@ async function cargarClientes(buscar = '') {
     ? clientes
         .map(
           (c) => `<tr>
-            <td>${escapeHtml(c.nombreCompleto)}</td>
+            <td><strong>${escapeHtml(c.nombreCompleto)}</strong></td>
             <td>${escapeHtml(c.cedula)}</td>
             <td>${escapeHtml(c.telefono)}</td>
-            <td>${escapeHtml(c.direccion || '-')}</td>
+            <td>${escapeHtml(c.direccion || '—')}</td>
             <td>
-              ${esAdmin
-                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarCliente', c)}>Editar</button>
-                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarCliente', c._id)}>Eliminar</button>`
-                : '—'}
+              <div class="sj-acciones">
+                ${esAdmin
+                  ? `<button class="btn-secundario btn-sm" ${atributosAccionDelegada('editarCliente', c)}>Editar</button>
+                     <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarCliente', c._id)}>Eliminar</button>`
+                  : '—'}
+              </div>
             </td>
           </tr>`
         )
         .join('')
-    : '<tr><td colspan="5">No hay clientes registrados.</td></tr>';
+    : '<tr><td colspan="5">No hay clientes registrados todavía.</td></tr>';
 }
 
 function buscarClientes() {
@@ -124,6 +126,18 @@ function aplicarTipoCliente(tipo) {
 
 document.querySelectorAll('[data-tipo-cliente]').forEach((boton) => {
   boton.addEventListener('click', () => aplicarTipoCliente(boton.dataset.tipoCliente));
+});
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.getElementById('buscador')?.addEventListener('input', buscarClientes);
+document.querySelectorAll('[data-abrir-modal-cliente]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalCliente);
+});
+document.querySelectorAll('[data-cerrar-modal-cliente]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalCliente);
+});
+document.querySelectorAll('[data-guardar-cliente]').forEach((boton) => {
+  boton.addEventListener('click', guardarCliente);
 });
 
 // La búsqueda global (Ctrl + K) puede llegar como parámetro de URL.

@@ -2,133 +2,137 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>Créditos / Cobranzas - SysJurídico</title>
+<title>Créditos y Cobranzas - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>Créditos y Cobranzas</h2>
-        <div class="topbar-subtitulo">Gestión de cartera, saldos de honorarios y registro de amortizaciones</div>
+        <h2>Créditos y cobranzas</h2>
+        <div class="topbar-subtitulo">Cartera de honorarios, saldos pendientes y registro de amortizaciones.</div>
       </div>
       <div class="topbar-acciones">
-        <button class="btn-primario" data-admin onclick="abrirModalCredito()">
-          <span>+</span> Nuevo Crédito
+        <button class="btn-primario" type="button" data-admin data-abrir-modal-credito>
+          <span aria-hidden="true">+</span> Nuevo crédito
         </button>
       </div>
     </div>
 
-    <div class="tarjeta" style="padding:14px 20px">
-      <input id="buscador" placeholder="🔍 Buscar crédito por cliente, carátula de expediente o concepto..." oninput="pintarTabla()" />
+    <div class="tarjeta sj-toolbar">
+      <input id="buscador" class="sj-buscador" type="search" aria-label="Buscar crédito por cliente, expediente o concepto" placeholder="Buscar por cliente, carátula de expediente o concepto..." />
+      <span class="sj-toolbar__contador" id="contadorCreditos"></span>
     </div>
 
-    <div class="tarjeta">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
-        <h3 style="margin:0">Cartera de Cobros</h3>
-        <span style="font-size:0.82rem; color:var(--texto-muted)">Saldos calculados en Guaraníes (Gs.)</span>
+    <section class="tarjeta" aria-label="Cartera de cobros">
+      <div class="sj-card-head">
+        <h3>Cartera de cobros</h3>
+        <span class="sj-card-meta">Saldos expresados en guaraníes (Gs.)</span>
       </div>
-      <div style="overflow-x:auto">
+      <div class="sj-tabla-scroll">
         <table>
           <thead>
             <tr>
-              <th>Cliente Titular</th>
-              <th>Expediente Vinculado</th>
-              <th>Concepto</th>
-              <th>Monto Total</th>
-              <th>Saldo Pendiente</th>
-              <th>Estado</th>
-              <th style="text-align:right">Acciones</th>
+              <th scope="col">Cliente titular</th>
+              <th scope="col">Expediente vinculado</th>
+              <th scope="col">Concepto</th>
+              <th scope="col" class="sj-col-num">Monto total</th>
+              <th scope="col" class="sj-col-num">Saldo pendiente</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="sj-col-num">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaCreditos"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
-  <!-- Modal Nuevo / Editar Crédito -->
-  <div class="modal-fondo oculto" id="modalCredito">
+  <div class="modal-fondo oculto" id="modalCredito" role="dialog" aria-modal="true" aria-labelledby="tituloModalCredito">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-        <h3 id="tituloModalCredito" style="margin:0">Nuevo Crédito</h3>
-        <button onclick="cerrarModalCredito()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+      <div class="sj-modal-head">
+        <h3 id="tituloModalCredito">Nuevo crédito</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-credito aria-label="Cerrar">&times;</button>
       </div>
       <input type="hidden" id="creditoId" />
-      
-      <label>Cliente Titular</label>
+
+      <label for="crCliente">Cliente titular</label>
       <select id="crCliente"></select>
-      
-      <label style="margin-top:12px">Expediente Asociado</label>
+
+      <label for="crExpediente">Expediente asociado</label>
       <select id="crExpediente"><option value="">— Sin expediente asociado —</option></select>
-      
-      <label style="margin-top:12px">Concepto del Crédito</label>
-      <input id="crConcepto" placeholder="Ej: Saldo de honorarios / Gastos judiciales" />
-      
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px">
+
+      <label for="crConcepto">Concepto del crédito</label>
+      <input id="crConcepto" placeholder="Ej.: saldo de honorarios · gastos judiciales" />
+
+      <div class="sj-form-grid">
         <div>
-          <label>Monto Total (Gs.)</label>
-          <input type="number" id="crMontoTotal" min="0" placeholder="Ej: 3000000" />
+          <label for="crMontoTotal">Monto total (Gs.)</label>
+          <input type="number" id="crMontoTotal" min="0" placeholder="Ej.: 3000000" />
         </div>
         <div>
-          <label>Saldo Pendiente (Gs.)</label>
-          <input type="number" id="crSaldoPendiente" min="0" placeholder="Ej: 3000000" />
+          <label for="crSaldoPendiente">Saldo pendiente (Gs.)</label>
+          <input type="number" id="crSaldoPendiente" min="0" placeholder="Ej.: 3000000" />
         </div>
       </div>
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalCredito()">Cancelar</button>
-        <button class="btn-primario" onclick="guardarCredito()">Guardar Registro</button>
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-credito>Cancelar</button>
+        <button class="btn-primario" type="button" data-guardar-credito>Guardar registro</button>
       </div>
     </div>
   </div>
 
-  <!-- Modal Registrar Cobro -->
-  <div class="modal-fondo oculto" id="modalCobro">
-    <div class="modal" style="max-width:480px">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
-        <h3 style="margin:0">Registrar Pago / Cobro</h3>
-        <button onclick="cerrarModalCobro()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+  <div class="modal-fondo oculto" id="modalCobro" role="dialog" aria-modal="true" aria-labelledby="tituloModalCobro">
+    <div class="modal">
+      <div class="sj-modal-head">
+        <h3 id="tituloModalCobro">Registrar pago / cobro</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-cobro aria-label="Cerrar">&times;</button>
       </div>
-      <div id="cobroInfo" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:12px; padding:12px; font-size:0.88rem; margin-bottom:14px"></div>
-      
-      <label>Monto a Cobrar (Gs.)</label>
+      <div id="cobroInfo" class="sj-info-box"></div>
+
+      <label for="cbMonto">Monto a cobrar (Gs.)</label>
       <input type="number" id="cbMonto" min="0" placeholder="Monto del pago" />
-      
-      <label style="margin-top:12px">Fecha del Cobro</label>
-      <input type="date" id="cbFecha" />
-      
-      <label style="margin-top:12px">Método de Pago</label>
-      <select id="cbMetodo">
-        <option value="efectivo">Efectivo</option>
-        <option value="transferencia">Transferencia Bancaria (SIPAP)</option>
-        <option value="tarjeta">Tarjeta de Débito / Crédito</option>
-        <option value="cheque">Cheque</option>
-        <option value="otro">Otro</option>
-      </select>
-      
-      <label style="margin-top:12px">Observaciones / Nota</label>
-      <input id="cbNota" placeholder="Ej: Pago de cuota 2 según acuerdo" />
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalCobro()">Cancelar</button>
-        <button class="btn-primario" onclick="confirmarCobro()">Confirmar e Imprimir</button>
+
+      <div class="sj-form-grid">
+        <div>
+          <label for="cbFecha">Fecha del cobro</label>
+          <input type="date" id="cbFecha" />
+        </div>
+        <div>
+          <label for="cbMetodo">Método de pago</label>
+          <select id="cbMetodo">
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia bancaria (SIPAP)</option>
+            <option value="tarjeta">Tarjeta de débito / crédito</option>
+            <option value="cheque">Cheque</option>
+            <option value="otro">Otro</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="cbNota">Observaciones</label>
+      <input id="cbNota" placeholder="Ej.: pago de cuota 2 según acuerdo" />
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-cobro>Cancelar</button>
+        <button class="btn-primario" type="button" data-confirmar-cobro>Confirmar e imprimir</button>
       </div>
     </div>
   </div>

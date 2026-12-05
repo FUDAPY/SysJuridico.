@@ -7,20 +7,24 @@ renderBarraLateral('usuarios');
 
 async function cargarUsuarios() {
   const usuarios = await apiFetch('/usuarios');
-  document.getElementById('tablaUsuarios').innerHTML = usuarios
-    .map(
-      (u) => `<tr>
-        <td>${u.nombre}</td>
-        <td>${u.email}</td>
-        <td><span class="badge badge-azul">${u.rol}</span></td>
-        <td><span class="badge ${u.activo ? 'badge-verde' : 'badge-rojo'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
-        <td>
-          <button class="btn-secundario" ${atributosAccionDelegada('alternarActivo', u._id, !u.activo)}>${u.activo ? 'Desactivar' : 'Activar'}</button>
-          <button class="btn-peligro" ${atributosAccionDelegada('eliminarUsuario', u._id)}>Eliminar</button>
-        </td>
-      </tr>`
-    )
-    .join('');
+  document.getElementById('tablaUsuarios').innerHTML = usuarios.length
+    ? usuarios
+        .map(
+          (u) => `<tr>
+            <td><strong>${escapeHtml(u.nombre)}</strong></td>
+            <td>${escapeHtml(u.email)}</td>
+            <td><span class="badge ${u.rol === 'admin' ? 'badge-dorado' : 'badge-azul'}">${escapeHtml(u.rol)}</span></td>
+            <td><span class="badge ${u.activo ? 'badge-verde' : 'badge-rojo'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
+            <td>
+              <div class="sj-acciones">
+                <button class="btn-secundario btn-sm" ${atributosAccionDelegada('alternarActivo', u._id, !u.activo)}>${u.activo ? 'Desactivar' : 'Activar'}</button>
+                <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarUsuario', u._id)}>Eliminar</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('')
+    : '<tr><td colspan="5">Todavía no hay usuarios registrados.</td></tr>';
 }
 
 function abrirModalUsuario() {
@@ -68,3 +72,14 @@ async function eliminarUsuario(id) {
 }
 
 cargarUsuarios().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.querySelectorAll('[data-abrir-modal-usuario]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalUsuario);
+});
+document.querySelectorAll('[data-cerrar-modal-usuario]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalUsuario);
+});
+document.querySelectorAll('[data-guardar-usuario]').forEach((boton) => {
+  boton.addEventListener('click', guardarUsuario);
+});

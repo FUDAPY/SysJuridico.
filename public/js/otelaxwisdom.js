@@ -39,14 +39,25 @@ function cambiarPestana(pestana) {
   pestanaActiva = pestana;
 
   // Actualizar botones de pestaña
-  document.getElementById('tabAcervo').classList.toggle('activa', pestana === 'acervo');
-  document.getElementById('tabMemoria').classList.toggle('activa', pestana === 'memoria');
-  document.getElementById('tabAutoAprendido').classList.toggle('activa', pestana === 'auto');
+  [
+    ['tabAcervo', 'acervo'],
+    ['tabMemoria', 'memoria'],
+    ['tabAutoAprendido', 'auto'],
+  ].forEach(([id, clave]) => {
+    const boton = document.getElementById(id);
+    if (!boton) return;
+    const activa = pestana === clave;
+    boton.classList.toggle('activa', activa);
+    boton.setAttribute('aria-selected', String(activa));
+  });
 
   // Mostrar / Ocultar secciones
-  document.getElementById('seccionAcervo').style.display = pestana === 'acervo' ? 'block' : 'none';
-  document.getElementById('seccionMemoria').style.display = pestana === 'memoria' ? 'block' : 'none';
-  document.getElementById('seccionAutoAprendido').style.display = pestana === 'auto' ? 'block' : 'none';
+  const seccionAcervo = document.getElementById('seccionAcervo');
+  const seccionMemoria = document.getElementById('seccionMemoria');
+  const seccionAutoAprendido = document.getElementById('seccionAutoAprendido');
+  if (seccionAcervo) seccionAcervo.hidden = pestana !== 'acervo';
+  if (seccionMemoria) seccionMemoria.hidden = pestana !== 'memoria';
+  if (seccionAutoAprendido) seccionAutoAprendido.hidden = pestana !== 'auto';
 
   if (pestana === 'acervo') {
     cargarDocumentos();
@@ -445,12 +456,12 @@ function abrirModalNuevo(visibilidad = 'PUBLICO_ACERVO') {
   document.getElementById('docTipo').value = 'LEY';
   document.getElementById('docContenido').value = '';
   document.getElementById('docFilenameSugerido').value = '';
-  document.getElementById('grupoFilename').style.display = 'none';
+  document.getElementById('grupoFilename').hidden = true;
 
   const selectVis = document.getElementById('docVisibilidad');
   if (selectVis) {
     selectVis.value = visibilidad;
-    document.getElementById('grupoVisibilidad').style.display = 'block';
+    document.getElementById('grupoVisibilidad').hidden = false;
   }
 
   ocultarAvisoSubida();
@@ -472,12 +483,12 @@ async function abrirModalEditar(filenameEncoded) {
     document.getElementById('docTipo').value = doc.tipo;
     document.getElementById('docContenido').value = doc.contenido || '';
     document.getElementById('docFilenameSugerido').value = doc.filename;
-    document.getElementById('grupoFilename').style.display = 'block';
+    document.getElementById('grupoFilename').hidden = false;
 
     const selectVis = document.getElementById('docVisibilidad');
     if (selectVis) {
       selectVis.value = doc.visibilidad || 'PUBLICO_ACERVO';
-      document.getElementById('grupoVisibilidad').style.display = 'block';
+      document.getElementById('grupoVisibilidad').hidden = false;
     }
 
     ocultarAvisoSubida();
@@ -587,12 +598,12 @@ function mostrarAvisoSubida(mensaje) {
   const aviso = document.getElementById('avisoSubida');
   if (!aviso) return;
   aviso.textContent = mensaje;
-  aviso.style.display = 'block';
+  aviso.hidden = false;
 }
 
 function ocultarAvisoSubida() {
   const aviso = document.getElementById('avisoSubida');
-  if (aviso) aviso.style.display = 'none';
+  if (aviso) aviso.hidden = true;
 }
 
 function procesarArchivoMd(file) {
@@ -708,8 +719,7 @@ function inicializarImportadorMd() {
       dropZone.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        dropZone.style.borderColor = 'var(--azul-accent)';
-        dropZone.style.background = '#EFF6FF';
+        dropZone.classList.add('is-arrastrando');
       });
     });
 
@@ -717,9 +727,15 @@ function inicializarImportadorMd() {
       dropZone.addEventListener(eventName, (e) => {
         e.preventDefault();
         e.stopPropagation();
-        dropZone.style.borderColor = '#CBD5E1';
-        dropZone.style.background = 'var(--bg-subtle)';
+        dropZone.classList.remove('is-arrastrando');
       });
+    });
+
+    dropZone.addEventListener('click', () => fileInput?.click());
+    dropZone.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Enter' && evento.key !== ' ') return;
+      evento.preventDefault();
+      fileInput?.click();
     });
 
     dropZone.addEventListener('drop', (e) => {
@@ -731,6 +747,35 @@ function inicializarImportadorMd() {
     });
   }
 }
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.querySelectorAll('[data-pestana]').forEach((boton) => {
+  boton.addEventListener('click', () => cambiarPestana(boton.dataset.pestana));
+});
+document.querySelectorAll('[data-sync-github]').forEach((boton) => {
+  boton.addEventListener('click', sincronizarConGithub);
+});
+document.querySelectorAll('[data-abrir-modal-nuevo]').forEach((boton) => {
+  boton.addEventListener('click', () => abrirModalNuevo('PUBLICO_ACERVO'));
+});
+document.querySelectorAll('[data-abrir-modal-privado]').forEach((boton) => {
+  boton.addEventListener('click', () => abrirModalNuevo('PRIVADO_ESTUDIO'));
+});
+document.querySelectorAll('[data-cerrar-modal-doc]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalDoc);
+});
+document.querySelectorAll('[data-guardar-doc]').forEach((boton) => {
+  boton.addEventListener('click', guardarDoc);
+});
+document.querySelectorAll('[data-cerrar-modal-ver]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalVer);
+});
+document.querySelectorAll('[data-guardar-estilo]').forEach((boton) => {
+  boton.addEventListener('click', guardarEstiloEstudio);
+});
+document.querySelectorAll('[data-filtrar-documentos]').forEach((campo) => {
+  campo.addEventListener(campo.tagName === 'SELECT' ? 'change' : 'input', filtrarDocumentos);
+});
 
 document.addEventListener('DOMContentLoaded', () => {
   inicializarImportadorMd();

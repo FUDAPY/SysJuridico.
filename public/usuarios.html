@@ -2,86 +2,86 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>Equipo & Usuarios - SysJurídico</title>
+<title>Equipo y Usuarios - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>Equipo y Control de Acceso</h2>
-        <div class="topbar-subtitulo">Administración de usuarios, abogados del estudio y niveles de permisos</div>
+        <h2>Equipo y control de acceso</h2>
+        <div class="topbar-subtitulo">Usuarios, abogados del estudio y niveles de permiso sobre expedientes y finanzas.</div>
       </div>
       <div class="topbar-acciones">
-        <button class="btn-primario" onclick="abrirModalUsuario()">
-          <span>+</span> Nuevo Usuario
+        <button class="btn-primario" type="button" data-abrir-modal-usuario>
+          <span aria-hidden="true">+</span> Nuevo usuario
         </button>
       </div>
     </div>
 
-    <div class="tarjeta">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
-        <h3 style="margin:0">Usuarios Registrados</h3>
-        <span style="font-size:0.82rem; color:var(--texto-muted)">Perfiles con acceso al sistema</span>
+    <section class="tarjeta" aria-label="Usuarios registrados">
+      <div class="sj-card-head">
+        <h3>Usuarios registrados</h3>
+        <span class="sj-card-meta">Perfiles con acceso al sistema</span>
       </div>
-      <div style="overflow-x:auto">
+      <div class="sj-tabla-scroll">
         <table>
           <thead>
             <tr>
-              <th>Nombre de Usuario</th>
-              <th>Correo Electrónico</th>
-              <th>Rol / Nivel</th>
-              <th>Estado de Cuenta</th>
-              <th style="text-align:right">Acciones</th>
+              <th scope="col">Nombre</th>
+              <th scope="col">Correo electrónico</th>
+              <th scope="col">Rol / nivel</th>
+              <th scope="col">Estado de cuenta</th>
+              <th scope="col" class="sj-col-num">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaUsuarios"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
-  <div class="modal-fondo oculto" id="modalUsuario">
+  <div class="modal-fondo oculto" id="modalUsuario" role="dialog" aria-modal="true" aria-labelledby="tituloModalUsuario">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-        <h3 style="margin:0">Crear Usuario del Estudio</h3>
-        <button onclick="cerrarModalUsuario()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+      <div class="sj-modal-head">
+        <h3 id="tituloModalUsuario">Crear usuario del estudio</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-usuario aria-label="Cerrar">&times;</button>
       </div>
-      
-      <label>Nombre y Apellido</label>
-      <input id="uNombre" placeholder="Ej: Dr. Fernando Benítez" />
-      
-      <label style="margin-top:12px">Correo Electrónico Corporativo</label>
-      <input type="email" id="uEmail" placeholder="abogado@lingroup.com" />
-      
-      <label style="margin-top:12px">Contraseña de Acceso</label>
-      <input type="password" id="uPassword" placeholder="Mínimo 6 caracteres" />
-      
-      <label style="margin-top:12px">Rol de Usuario</label>
+
+      <label for="uNombre">Nombre y apellido</label>
+      <input id="uNombre" placeholder="Ej.: Dr. Fernando Benítez" />
+
+      <label for="uEmail">Correo corporativo</label>
+      <input type="email" id="uEmail" placeholder="abogado@lingroup.com" autocomplete="off" />
+
+      <label for="uPassword">Contraseña de acceso</label>
+      <input type="password" id="uPassword" placeholder="Mínimo 6 caracteres" autocomplete="new-password" />
+
+      <label for="uRol">Rol de usuario</label>
       <select id="uRol">
-        <option value="abogado">Abogado (Acceso a casos asignados y agenda)</option>
-        <option value="admin">Administrador (Acceso total y financiero)</option>
+        <option value="abogado">Abogado · expedientes asignados y agenda</option>
+        <option value="admin">Administrador · acceso total y financiero</option>
       </select>
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalUsuario()">Cancelar</button>
-        <button class="btn-primario" onclick="guardarUsuario()">Crear Usuario</button>
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-usuario>Cancelar</button>
+        <button class="btn-primario" type="button" data-guardar-usuario>Crear usuario</button>
       </div>
     </div>
   </div>

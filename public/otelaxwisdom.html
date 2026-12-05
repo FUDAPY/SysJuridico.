@@ -4,330 +4,195 @@
 <meta charset="UTF-8" />
 <title>OtelaxWisdom - Acervo Jurídico .md - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
-<style>
-  .pestanas-wisdom {
-    display: flex;
-    gap: 8px;
-    border-bottom: 2px solid var(--borde);
-    margin-bottom: 18px;
-    padding-bottom: 2px;
-  }
-  .btn-pestana {
-    background: transparent;
-    border: none;
-    padding: 10px 18px;
-    font-size: 0.92rem;
-    font-weight: 600;
-    color: var(--texto-secundario);
-    cursor: pointer;
-    border-radius: 8px 8px 0 0;
-    transition: var(--trans);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .btn-pestana:hover {
-    color: var(--azul-primary);
-    background: rgba(30, 64, 175, 0.04);
-  }
-  .btn-pestana.activa {
-    color: var(--azul-primary);
-    border-bottom: 3px solid var(--azul-primary);
-    background: #EFF6FF;
-  }
-  .drop-zone {
-    border: 2px dashed #CBD5E1;
-    background: var(--bg-subtle);
-    border-radius: 12px;
-    padding: 18px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: var(--trans);
-    margin-bottom: 16px;
-  }
-  .drop-zone:hover {
-    border-color: var(--azul-accent);
-    background: #EFF6FF;
-  }
-  .aviso-subida-ok {
-    display: none;
-    background: #ECFDF5;
-    border: 1px solid #A7F3D0;
-    color: #065F46;
-    padding: 10px 14px;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    font-weight: 600;
-    margin-bottom: 14px;
-  }
-  .modal-ancho {
-    max-width: 860px;
-    width: 95%;
-  }
-  .editor-md-area {
-    width: 100%;
-    min-height: 280px;
-    max-height: 480px;
-    font-family: 'Liberation Mono', 'Fira Code', 'Courier New', monospace;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    padding: 12px;
-    border: 1px solid var(--borde);
-    border-radius: 8px;
-    background: #FFFFFF;
-    color: var(--texto);
-    resize: vertical;
-  }
-  .preview-md-box {
-    background: var(--bg-subtle);
-    border: 1px solid var(--borde);
-    border-radius: 8px;
-    padding: 16px;
-    font-family: 'Liberation Mono', monospace;
-    font-size: 0.85rem;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    max-height: 520px;
-    overflow-y: auto;
-    color: var(--texto);
-  }
-  .badge-fuero {
-    display: inline-block;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 0.7rem;
-    font-weight: 600;
-    background: #F1F5F9;
-    color: #334155;
-    border: 1px solid #E2E8F0;
-  }
-</style>
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>OtelaxWisdom &mdash; Acervo de Sabiduría Jurídica (.md)</h2>
-        <div class="topbar-subtitulo">Corpus documental oficial de Paraguay, Memoria Privada del Estudio y Fallback Institucional</div>
+        <h2>OtelaxWisdom &mdash; acervo de sabiduría jurídica</h2>
+        <div class="topbar-subtitulo">Corpus documental oficial del Paraguay, memoria privada del estudio y fallback institucional.</div>
       </div>
-      <div class="topbar-acciones" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+      <div class="topbar-acciones">
         <span class="badge badge-dorado" id="badgeTotalDocs">Cargando...</span>
-        <button class="btn-secundario" id="btnSyncGithub" onclick="sincronizarConGithub()">
-          <span>🔄</span> Sincronizar Acervo (GitHub)
+        <button class="btn-secundario" type="button" id="btnSyncGithub" data-sync-github>
+          <span aria-hidden="true">&#128260;</span> Sincronizar acervo
         </button>
-        <button class="btn-primario" onclick="abrirModalNuevo()">
-          <span>+</span> Agregar / Importar .md
+        <button class="btn-primario" type="button" data-abrir-modal-nuevo>
+          <span aria-hidden="true">+</span> Agregar / importar .md
         </button>
       </div>
     </div>
 
-    <!-- Pestañas de Navegación -->
-    <div class="pestanas-wisdom">
-      <button class="btn-pestana activa" id="tabAcervo" onclick="cambiarPestana('acervo')">
-        <span>🏛️</span> Acervo Nacional (ZETTI)
+    <div class="sj-pestanas" role="tablist" aria-label="Colecciones de OtelaxWisdom">
+      <button class="sj-pestana activa" type="button" id="tabAcervo" role="tab" aria-selected="true" data-pestana="acervo">
+        <span aria-hidden="true">&#127963;</span> Acervo nacional (ZETTI)
       </button>
-      <button class="btn-pestana" id="tabMemoria" onclick="cambiarPestana('memoria')">
-        <span>🔒</span> Memoria Privada del Estudio
+      <button class="sj-pestana" type="button" id="tabMemoria" role="tab" aria-selected="false" data-pestana="memoria">
+        <span aria-hidden="true">&#128274;</span> Memoria privada del estudio
       </button>
-      <button class="btn-pestana" id="tabAutoAprendido" onclick="cambiarPestana('auto')">
-        <span>🌐</span> Auto-Aprendido Web Oficial (.gov.py)
+      <button class="sj-pestana" type="button" id="tabAutoAprendido" role="tab" aria-selected="false" data-pestana="auto">
+        <span aria-hidden="true">&#127760;</span> Auto-aprendido web oficial (.gov.py)
       </button>
     </div>
 
-    <!-- SECCIÓN 1: ACERVO NACIONAL -->
-    <div id="seccionAcervo">
-      <!-- Filtros y Búsqueda -->
-      <div class="tarjeta" style="padding:14px 20px; margin-bottom:14px">
-        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center">
-          <div style="flex:1; min-width:260px">
-            <input id="buscadorDoc" placeholder="🔍 Buscar por título, norma, artículo, fuero..." oninput="filtrarDocumentos()" />
-          </div>
-          <div style="width:230px">
-            <select id="filtroFuero" onchange="filtrarDocumentos()">
-              <option value="TODOS">Todos los fueros (9)</option>
-              <option value="CIVIL Y COMERCIAL">Civil y Comercial</option>
-              <option value="CONTENCIOSO ADMINISTRATIVO">Contencioso Administrativo</option>
-              <option value="JUSTICIA DE PAZ">Justicia de Paz</option>
-              <option value="LABORAL">Laboral</option>
-              <option value="NIÑEZ Y ADOLESCENCIA">Niñez y Adolescencia</option>
-              <option value="PENAL">Penal</option>
-              <option value="SALA CONSTITUCIONAL">Sala Constitucional</option>
-              <option value="TRIBUNAL DE CUENTAS">Tribunal de Cuentas</option>
-              <option value="LEYES ESPECIALES Y TRANSVERSALES">Leyes Especiales</option>
-            </select>
-          </div>
-          <div style="width:200px">
-            <select id="filtroTipo" onchange="filtrarDocumentos()">
-              <option value="TODOS">Todos los tipos (10)</option>
-              <option value="CONSTITUCION NACIONAL">Constitución Nacional</option>
-              <option value="CODIGO">Código</option>
-              <option value="LEY">Ley</option>
-              <option value="ACORDADA">Acordada</option>
-              <option value="JURISPRUDENCIA">Jurisprudencia CSJ</option>
-              <option value="DOCTRINA">Doctrina</option>
-              <option value="TRATADO INTERNACIONAL">Tratado Internacional</option>
-              <option value="RESOLUCION">Resolución</option>
-              <option value="PROTOCOLO">Protocolo</option>
-              <option value="OTRO">Otro</option>
-            </select>
-          </div>
-        </div>
+    <section id="seccionAcervo" aria-label="Acervo nacional">
+      <div class="tarjeta sj-toolbar">
+        <input id="buscadorDoc" class="sj-buscador" type="search" aria-label="Buscar documento" placeholder="Buscar por título, norma, artículo o fuero..." data-filtrar-documentos />
+        <select id="filtroFuero" class="sj-buscador" aria-label="Filtrar por fuero" data-filtrar-documentos>
+          <option value="TODOS">Todos los fueros</option>
+          <option value="CIVIL Y COMERCIAL">Civil y Comercial</option>
+          <option value="CONTENCIOSO ADMINISTRATIVO">Contencioso Administrativo</option>
+          <option value="JUSTICIA DE PAZ">Justicia de Paz</option>
+          <option value="LABORAL">Laboral</option>
+          <option value="NIÑEZ Y ADOLESCENCIA">Niñez y Adolescencia</option>
+          <option value="PENAL">Penal</option>
+          <option value="SALA CONSTITUCIONAL">Sala Constitucional</option>
+          <option value="TRIBUNAL DE CUENTAS">Tribunal de Cuentas</option>
+          <option value="LEYES ESPECIALES Y TRANSVERSALES">Leyes Especiales</option>
+        </select>
+        <select id="filtroTipo" class="sj-buscador" aria-label="Filtrar por tipo de documento" data-filtrar-documentos>
+          <option value="TODOS">Todos los tipos</option>
+          <option value="CONSTITUCION NACIONAL">Constitución Nacional</option>
+          <option value="CODIGO">Código</option>
+          <option value="LEY">Ley</option>
+          <option value="ACORDADA">Acordada</option>
+          <option value="JURISPRUDENCIA">Jurisprudencia CSJ</option>
+          <option value="DOCTRINA">Doctrina</option>
+          <option value="TRATADO INTERNACIONAL">Tratado Internacional</option>
+          <option value="RESOLUCION">Resolución</option>
+          <option value="PROTOCOLO">Protocolo</option>
+          <option value="OTRO">Otro</option>
+        </select>
       </div>
 
-      <!-- Tabla de Documentos Curados -->
-      <div class="tarjeta">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+      <section class="tarjeta" aria-label="Documentos del acervo legislativo">
+        <div class="sj-card-head">
           <div>
-            <h3 style="margin:0">Documentos del Acervo Legislativo</h3>
-            <p style="margin:2px 0 0; font-size:0.82rem; color:var(--texto-muted)">
-              Normas, códigos y jurisprudencia paraguaya indexados localmente en <code>data/otelaxwisdom/acervo/</code>
-            </p>
+            <h3>Documentos del acervo legislativo</h3>
+            <p class="sj-card-meta">Normas, códigos y jurisprudencia indexados en <code>data/otelaxwisdom/acervo/</code></p>
           </div>
-          <a href="/lexpy.html" class="boton btn-secundario btn-sm" style="text-decoration:none">
-            <span>🤖</span> Consultar en Techapyrã IA &rarr;
-          </a>
+          <a href="/lexpy.html" class="btn-secundario btn-sm">Consultar en Techapyrã IA &rarr;</a>
         </div>
-        <div style="overflow-x:auto">
+        <div class="sj-tabla-scroll">
           <table>
             <thead>
               <tr>
-                <th>Título / Norma</th>
-                <th>Fuero</th>
-                <th>Tipo</th>
-                <th>Tamaño</th>
-                <th>Fecha</th>
-                <th style="text-align:right">Acciones</th>
+                <th scope="col">Título / norma</th>
+                <th scope="col">Fuero</th>
+                <th scope="col">Tipo</th>
+                <th scope="col" class="sj-col-num">Tamaño</th>
+                <th scope="col">Fecha</th>
+                <th scope="col" class="sj-col-num">Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaOtelaxDocs"></tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </section>
+    </section>
 
-    <!-- SECCIÓN 2: MEMORIA PRIVADA DEL ESTUDIO -->
-    <div id="seccionMemoria" style="display:none">
-      <!-- Editor Maestro de Estilo Forense -->
-      <div class="tarjeta" style="margin-bottom:16px">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px">
-          <div>
-            <h3 style="margin:0; display:flex; align-items:center; gap:8px">
-              <span>✍️</span> Estilo Forense Institucional del Estudio
-              <span class="badge badge-dorado" style="font-size:0.7rem">Inyección Automática en Redacción</span>
-            </h3>
-            <p style="margin:4px 0 0; font-size:0.83rem; color:var(--texto-muted)">
-              Define la identidad, encabezados, fórmulas sacramentales y petitorios que Techapyrã IA utilizará al redactar escritos en el Editor.
-            </p>
-          </div>
-          <button class="btn-primario btn-sm" id="btnGuardarEstilo" onclick="guardarEstiloEstudio()">
-            💾 Guardar Estilo Forense
-          </button>
-        </div>
-        <textarea id="editorEstiloForense" class="editor-md-area" style="min-height:220px" placeholder="Cargando manual de estilo forense..."></textarea>
-      </div>
-
-      <!-- Escritos Modelo y Fichas de Expedientes -->
+    <section id="seccionMemoria" hidden aria-label="Memoria privada del estudio">
       <div class="tarjeta">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+        <div class="sj-card-head">
           <div>
-            <h3 style="margin:0">Escritos Modelo y Fichas de Expedientes Propios</h3>
-            <p style="margin:2px 0 0; font-size:0.82rem; color:var(--texto-muted)">
-              Documentos privados almacenados en <code>data/otelaxwisdom/memoria-estudio/</code> (Estrictamente fuera del repositorio público).
-            </p>
+            <h3>Estilo forense institucional del estudio</h3>
+            <p class="sj-card-meta">Define identidad, encabezados, fórmulas sacramentales y petitorios que Techapyrã IA usará al redactar escritos en el Editor.</p>
           </div>
-          <button class="btn-secundario btn-sm" onclick="abrirModalNuevo('PRIVADO_ESTUDIO')">
-            + Nuevo Modelo / Ficha
-          </button>
+          <button class="btn-primario btn-sm" type="button" id="btnGuardarEstilo" data-guardar-estilo>Guardar estilo forense</button>
         </div>
-        <div style="overflow-x:auto">
+        <textarea id="editorEstiloForense" class="sj-editor-md" placeholder="Cargando manual de estilo forense..."></textarea>
+      </div>
+
+      <section class="tarjeta" aria-label="Escritos modelo y fichas de expedientes">
+        <div class="sj-card-head">
+          <div>
+            <h3>Escritos modelo y fichas de expedientes propios</h3>
+            <p class="sj-card-meta">Documentos privados en <code>data/otelaxwisdom/memoria-estudio/</code>, fuera del repositorio público.</p>
+          </div>
+          <button class="btn-secundario btn-sm" type="button" data-abrir-modal-privado>+ Nuevo modelo / ficha</button>
+        </div>
+        <div class="sj-tabla-scroll">
           <table>
             <thead>
               <tr>
-                <th>Título / Ficha</th>
-                <th>Subtipo</th>
-                <th>Fuero</th>
-                <th>Tamaño</th>
-                <th style="text-align:right">Acciones</th>
+                <th scope="col">Título / ficha</th>
+                <th scope="col">Subtipo</th>
+                <th scope="col">Fuero</th>
+                <th scope="col" class="sj-col-num">Tamaño</th>
+                <th scope="col" class="sj-col-num">Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaMemoriaEstudio"></tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </section>
+    </section>
 
-    <!-- SECCIÓN 3: AUTO-APRENDIDO WEB OFICIAL -->
-    <div id="seccionAutoAprendido" style="display:none">
-      <div class="tarjeta">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+    <section id="seccionAutoAprendido" hidden aria-label="Conocimiento auto-aprendido">
+      <section class="tarjeta">
+        <div class="sj-card-head">
           <div>
-            <h3 style="margin:0">Conocimiento Adquirido desde Portales Oficiales (.gov.py)</h3>
-            <p style="margin:2px 0 0; font-size:0.82rem; color:var(--texto-muted)">
-              Respuestas oficiales captadas automáticamente de BACN, CSJ, Gaceta Oficial y Ministerios al consultar normas no indexadas previamente.
-            </p>
+            <h3>Conocimiento adquirido desde portales oficiales</h3>
+            <p class="sj-card-meta">Respuestas captadas automáticamente de BACN, CSJ, Gaceta Oficial y ministerios al consultar normas no indexadas.</p>
           </div>
         </div>
-        <div style="overflow-x:auto">
+        <div class="sj-tabla-scroll">
           <table>
             <thead>
               <tr>
-                <th>Norma / Título Oficial</th>
-                <th>Portal Fuente</th>
-                <th>Estado de Revisión</th>
-                <th>Fecha de Ingesta</th>
-                <th style="text-align:right">Acciones</th>
+                <th scope="col">Norma / título oficial</th>
+                <th scope="col">Portal fuente</th>
+                <th scope="col">Estado de revisión</th>
+                <th scope="col">Fecha de ingesta</th>
+                <th scope="col" class="sj-col-num">Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaAutoAprendido"></tbody>
           </table>
         </div>
-      </div>
-    </div>
+      </section>
+    </section>
   </div>
 
-  <!-- MODAL: CREAR / EDITAR DOCUMENTO -->
-  <div class="modal-fondo oculto" id="modalDocOtelax">
+  <div class="modal-fondo oculto" id="modalDocOtelax" role="dialog" aria-modal="true" aria-labelledby="tituloModalDoc">
     <div class="modal modal-ancho">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
-        <h3 id="tituloModalDoc" style="margin:0">Nuevo Documento en OtelaxWisdom</h3>
-        <button onclick="cerrarModalDoc()" style="background:transparent; border:none; font-size:1.4rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+      <div class="sj-modal-head">
+        <h3 id="tituloModalDoc">Nuevo documento en OtelaxWisdom</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-doc aria-label="Cerrar">&times;</button>
       </div>
 
-      <!-- Zona de Importación .md Automática -->
-      <input type="file" id="archivoMdInput" accept=".md,.markdown,text/markdown" style="display:none" />
-      <div class="drop-zone" id="dropZoneMd" onclick="document.getElementById('archivoMdInput').click()">
-        <div style="font-size:1.6rem; margin-bottom:4px">📂</div>
-        <strong style="color:var(--azul-primary); font-size:0.92rem">Haz clic aquí o arrastra un archivo .md desde tu computadora</strong>
-        <div style="font-size:0.8rem; color:var(--texto-muted); margin-top:2px">
-          Detecta automáticamente el título, el contenido y preselecciona tipo y fuero
-        </div>
+      <input type="file" id="archivoMdInput" accept=".md,.markdown,text/markdown" hidden />
+      <div class="sj-drop-zone" id="dropZoneMd" role="button" tabindex="0">
+        <div class="sj-drop-zone__icono" aria-hidden="true">&#128194;</div>
+        <span class="sj-drop-zone__titulo">Haz clic o arrastrá un archivo .md desde tu equipo</span>
+        <span class="sj-drop-zone__ayuda">Detecta título y contenido, y preselecciona tipo y fuero.</span>
       </div>
 
-      <div id="avisoSubida" class="aviso-subida-ok"></div>
+      <div id="avisoSubida" class="sj-aviso-ok" hidden></div>
 
-      <div class="grid" style="grid-template-columns: 2fr 1fr 1fr; gap:12px">
+      <div class="sj-form-grid">
         <div>
-          <label>Título del Documento *</label>
-          <input id="docTitulo" placeholder="Ej: Ley Nº 6715/2021 de Procedimientos Administrativos" required />
+          <label for="docTitulo">Título del documento *</label>
+          <input id="docTitulo" placeholder="Ej.: Ley N.º 6715/2021 de Procedimientos Administrativos" required />
         </div>
         <div>
-          <label>Fuero *</label>
+          <label for="docFuero">Fuero *</label>
           <select id="docFuero" required>
             <option value="CIVIL Y COMERCIAL">Civil y Comercial</option>
             <option value="CONTENCIOSO ADMINISTRATIVO">Contencioso Administrativo</option>
@@ -341,7 +206,7 @@
           </select>
         </div>
         <div>
-          <label>Tipo de Documento *</label>
+          <label for="docTipo">Tipo de documento *</label>
           <select id="docTipo" required>
             <option value="CONSTITUCION NACIONAL">Constitución Nacional</option>
             <option value="CODIGO">Código</option>
@@ -357,49 +222,46 @@
         </div>
       </div>
 
-      <div id="grupoVisibilidad" style="display:none; margin-top:10px">
-        <label>Destino de Almacenamiento</label>
+      <div id="grupoVisibilidad" hidden>
+        <label for="docVisibilidad">Destino de almacenamiento</label>
         <select id="docVisibilidad">
-          <option value="PUBLICO_ACERVO">Acervo Legislativo Común</option>
-          <option value="PRIVADO_ESTUDIO">Memoria Privada del Estudio (Confidencial)</option>
+          <option value="PUBLICO_ACERVO">Acervo legislativo común</option>
+          <option value="PRIVADO_ESTUDIO">Memoria privada del estudio (confidencial)</option>
         </select>
       </div>
 
-      <div id="grupoFilename" style="display:none; margin-top:10px">
-        <label>Nombre de archivo asignado</label>
-        <input id="docFilenameSugerido" disabled style="background:var(--bg-subtle); color:var(--texto-muted); font-family:monospace; font-size:0.85rem" />
+      <div id="grupoFilename" hidden>
+        <label for="docFilenameSugerido">Nombre de archivo asignado</label>
+        <input id="docFilenameSugerido" disabled />
       </div>
 
-      <div style="margin-top:12px">
-        <label>Contenido del Documento en Markdown (.md) *</label>
-        <textarea id="docContenido" class="editor-md-area" placeholder="Pega aquí el texto normativo o redacta el contenido en Markdown..." required></textarea>
-      </div>
+      <label for="docContenido">Contenido del documento en Markdown (.md) *</label>
+      <textarea id="docContenido" class="sj-editor-md" placeholder="Pegá el texto normativo o redactá el contenido en Markdown..." required></textarea>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px">
-        <button class="btn-secundario" onclick="cerrarModalDoc()">Cancelar</button>
-        <button class="btn-primario" id="btnGuardarDoc" onclick="guardarDoc()">Guardar Documento</button>
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-doc>Cancelar</button>
+        <button class="btn-primario" type="button" id="btnGuardarDoc" data-guardar-doc>Guardar documento</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: VER DOCUMENTO -->
-  <div class="modal-fondo oculto" id="modalVerDocOtelax">
+  <div class="modal-fondo oculto" id="modalVerDocOtelax" role="dialog" aria-modal="true" aria-labelledby="verDocTitulo">
     <div class="modal modal-ancho">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px">
+      <div class="sj-modal-head">
         <div>
-          <h3 id="verDocTitulo" style="margin:0 0 4px"></h3>
-          <div style="display:flex; gap:8px; align-items:center; font-size:0.8rem; flex-wrap:wrap">
+          <h3 id="verDocTitulo"></h3>
+          <div class="sj-acciones-izq">
             <span id="verDocTipo" class="badge badge-dorado"></span>
-            <span id="verDocFuero" class="badge-fuero"></span>
-            <span id="verDocTamano" style="color:var(--texto-muted); font-family:monospace"></span>
-            <span id="verDocFilename" style="color:var(--texto-muted); font-family:monospace"></span>
+            <span id="verDocFuero" class="sj-badge-fuero"></span>
+            <span id="verDocTamano" class="sj-meta-mono"></span>
+            <span id="verDocFilename" class="sj-meta-mono"></span>
           </div>
         </div>
-        <button onclick="cerrarModalVer()" style="background:transparent; border:none; font-size:1.4rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-ver aria-label="Cerrar">&times;</button>
       </div>
-      <div id="verDocContenido" class="preview-md-box"></div>
-      <div style="display:flex; justify-content:flex-end; margin-top:14px">
-        <button class="btn-secundario" onclick="cerrarModalVer()">Cerrar</button>
+      <div id="verDocContenido" class="sj-preview-md"></div>
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-ver>Cerrar</button>
       </div>
     </div>
   </div>

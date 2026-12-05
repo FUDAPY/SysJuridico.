@@ -2,93 +2,94 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>Requisitos & Trámites - SysJurídico</title>
+<title>Requisitos y Trámites - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>Catálogo de Requisitos y Trámites</h2>
-        <div class="topbar-subtitulo">Guía arancelaria y documentación requerida para gestiones legales y administrativas</div>
+        <h2>Requisitos y trámites</h2>
+        <div class="topbar-subtitulo">Guía arancelaria y documentación exigida para gestiones judiciales, notariales y administrativas.</div>
       </div>
       <div class="topbar-acciones">
-        <button class="btn-primario" data-admin onclick="abrirModalRequisito()">
-          <span>+</span> Nuevo Trámite
+        <button class="btn-primario" type="button" data-admin data-abrir-modal-requisito>
+          <span aria-hidden="true">+</span> Nuevo trámite
         </button>
       </div>
     </div>
 
-    <div class="tarjeta" style="padding:14px 20px">
-      <input id="buscador" placeholder="🔍 Buscar por trámite, categoría (Notarial, Judicial, Migraciones) o palabra clave..." oninput="pintarTabla()" />
+    <div class="tarjeta sj-toolbar">
+      <input id="buscador" class="sj-buscador" type="search" aria-label="Buscar trámite por título, categoría o palabra clave" placeholder="Buscar por trámite, categoría o palabra clave..." />
+      <span class="sj-toolbar__contador" id="contadorRequisitos"></span>
     </div>
 
-    <div class="tarjeta">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
-        <h3 style="margin:0">Trámites Catalogados</h3>
-        <span style="font-size:0.82rem; color:var(--texto-muted)">Aranceles de referencia</span>
+    <section class="tarjeta" aria-label="Catálogo de trámites">
+      <div class="sj-card-head">
+        <h3>Trámites catalogados</h3>
+        <span class="sj-card-meta">Aranceles de referencia en guaraníes</span>
       </div>
-      <div style="overflow-x:auto">
+      <div class="sj-tabla-scroll">
         <table>
           <thead>
             <tr>
-              <th>Título / Trámite</th>
-              <th>Categoría</th>
-              <th>Costo Estimado</th>
-              <th>Requisitos Documentales</th>
-              <th style="text-align:right">Acciones</th>
+              <th scope="col">Título / trámite</th>
+              <th scope="col">Categoría</th>
+              <th scope="col" class="sj-col-num">Costo estimado</th>
+              <th scope="col">Requisitos documentales</th>
+              <th scope="col" class="sj-col-num">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaRequisitos"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
-  <div class="modal-fondo oculto" id="modalRequisito">
-    <div class="modal" style="max-width:600px">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-        <h3 id="tituloModalRequisito" style="margin:0">Nuevo Trámite</h3>
-        <button onclick="cerrarModalRequisito()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+  <div class="modal-fondo oculto" id="modalRequisito" role="dialog" aria-modal="true" aria-labelledby="tituloModalRequisito">
+    <div class="modal modal-ancho">
+      <div class="sj-modal-head">
+        <h3 id="tituloModalRequisito">Nuevo trámite</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-requisito aria-label="Cerrar">&times;</button>
       </div>
       <input type="hidden" id="requisitoId" />
-      
-      <label>Título del Trámite</label>
-      <input id="rqTitulo" placeholder="Ej: Apostillado de La Haya, Poder Especial, Radicación..." />
-      
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px">
+
+      <label for="rqTitulo">Título del trámite</label>
+      <input id="rqTitulo" placeholder="Ej.: apostillado de La Haya, poder especial, radicación..." />
+
+      <div class="sj-form-grid">
         <div>
-          <label>Categoría</label>
-          <input id="rqCategoria" placeholder="Ej: Migraciones, Civil, Notarial..." />
+          <label for="rqCategoria">Categoría</label>
+          <input id="rqCategoria" placeholder="Ej.: Migraciones, Civil, Notarial..." />
         </div>
         <div>
-          <label>Costo Estimado (Gs.)</label>
-          <input type="number" id="rqCosto" min="0" placeholder="Ej: 350000" />
+          <label for="rqCosto">Costo estimado (Gs.)</label>
+          <input type="number" id="rqCosto" min="0" placeholder="Ej.: 350000" />
         </div>
       </div>
-      
-      <label style="margin-top:12px">Requisitos y Documentación Necesaria</label>
+
+      <label for="rqRequisitos">Requisitos y documentación necesaria</label>
       <textarea id="rqRequisitos" rows="6" placeholder="Detalle paso a paso: 1. Certificado original, 2. Fotocopia autenticada..."></textarea>
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalRequisito()">Cancelar</button>
-        <button class="btn-primario" onclick="guardarRequisito()">Guardar Trámite</button>
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-requisito>Cancelar</button>
+        <button class="btn-primario" type="button" data-guardar-requisito>Guardar trámite</button>
       </div>
     </div>
   </div>

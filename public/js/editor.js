@@ -1818,6 +1818,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
+  // Enlazado del panel lateral: sustituye los antiguos atributos onclick/onchange
+  // por listeners explícitos, de modo que la vista funcione con CSP estricta.
+  document.getElementById('btnMicCopilot')?.addEventListener('click', () => window.alternarMicrofonoCopilot());
+  document.getElementById('btnAnalizarPdfGemini')?.addEventListener('click', () => window.analizarExpedienteConGemini());
+  document.getElementById('inputPdfExpediente')?.addEventListener('change', (evento) => {
+    window.leerArchivoExpedienteLocal(evento.target);
+  });
+
   function escapeHtml(str) {
     if (!str) return '';
     return String(str)

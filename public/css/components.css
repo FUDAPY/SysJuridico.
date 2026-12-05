@@ -1151,6 +1151,254 @@ body .lo-save-dot {
   background: var(--brand-gold);
 }
 
+/* --- Cuerpo del panel Techapyrã IA en grafito ------------------------------
+   La cabecera y las pestañas ya se oscurecieron; este bloque completa el
+   cuerpo (contenido de cada pestaña) para que el foco de lectura sea único.
+   -------------------------------------------------------------------------- */
+#loSidebar.lo-sidebar {
+  background: var(--bg-panel-dark);
+  border-left: 1px solid var(--border-dark);
+}
+
+#loSidebar .lo-sidebar-content {
+  background: var(--bg-panel-dark);
+  color: var(--text-on-dark);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sj-panel-marca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-on-dark);
+}
+
+.sj-panel-etiqueta {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-panel-etiqueta--oro {
+  color: var(--brand-gold);
+}
+
+.sj-panel-etiqueta--riesgo {
+  color: #fca5a5;
+}
+
+.sj-panel-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sj-panel-tarjeta--destacada {
+  border-style: dashed;
+  border-color: rgba(184, 146, 74, 0.45);
+}
+
+.sj-panel-campo {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--border-dark) !important;
+  color: var(--text-on-dark) !important;
+  border-radius: var(--radius-sm) !important;
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+}
+
+.sj-panel-campo::placeholder {
+  color: rgba(148, 163, 184, 0.75);
+}
+
+.sj-panel-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sj-chip-ia {
+  padding: 5px 10px;
+  border: 1px solid var(--border-dark);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-on-dark-muted);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.sj-chip-ia:hover {
+  color: var(--text-on-dark);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sj-chip-ia.active {
+  border-color: var(--brand-gold);
+  background: var(--brand-gold-soft);
+  color: var(--brand-gold);
+}
+
+.sj-panel-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-on-dark-muted);
+  cursor: pointer;
+}
+
+.sj-panel-fila-etiqueta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sj-panel-boton-mini {
+  padding: 3px 9px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-on-dark-muted);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sj-panel-boton-mini:hover {
+  color: var(--text-on-dark);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.sj-panel-generar {
+  width: 100%;
+  justify-content: center;
+}
+
+.sj-panel-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.sj-panel-resultado-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #86efac;
+}
+
+.sj-panel-texto {
+  margin: 0;
+  color: var(--text-on-dark);
+  font-family: ui-monospace, 'Liberation Mono', monospace;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.sj-panel-texto--alto {
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.sj-panel-parte {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.sj-panel-acciones {
+  display: flex;
+  gap: 6px;
+}
+
+.sj-panel-acciones .btn-primario {
+  flex: 1 1 auto;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.sj-panel-nota {
+  margin: 0;
+  font-size: 0.73rem;
+  line-height: 1.55;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-panel-lista {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-panel-busqueda {
+  display: flex;
+  gap: 6px;
+}
+
+.sj-panel-archivo {
+  width: 100%;
+  font-size: 0.74rem;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-panel-datos {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-panel-datos dt {
+  margin: 0;
+}
+
+.sj-panel-datos dd {
+  margin: 0;
+  color: var(--text-on-dark);
+  font-weight: 600;
+  text-align: right;
+}
+
 /* --------------------------------------------------------------------------
    15. AJUSTES FINALES DE COMPOSICIÓN
    -------------------------------------------------------------------------- */
@@ -1170,4 +1418,803 @@ body > .sj-auth {
   .contenido {
     max-width: 1480px;
   }
+}
+
+/* --------------------------------------------------------------------------
+   16. VISTAS OPERATIVAS: barras de herramientas, calendario y flujos por pasos
+   Piezas compartidas por agenda, archivos, requisitos, usuarios, créditos y
+   liquidación. Reemplazan estilos y controladores inline por clases del
+   sistema de diseño.
+   -------------------------------------------------------------------------- */
+.sj-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px !important;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.sj-buscador {
+  flex: 1 1 240px;
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  font-family: var(--font-ui);
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sj-buscador::placeholder {
+  color: var(--text-muted);
+}
+
+.sj-buscador:focus {
+  outline: none;
+  border-color: var(--brand-gold);
+  box-shadow: 0 0 0 3px var(--brand-gold-soft);
+}
+
+.sj-toolbar__contador {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sj-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.sj-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sj-card-meta {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.sj-tabla-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sj-celda-texto {
+  white-space: pre-line;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-width: 420px;
+}
+
+.sj-monto {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sj-acciones {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sj-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Cabecera y pie normalizados de los modales de gestión */
+.sj-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sj-modal-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.sj-modal-cerrar {
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.sj-modal-cerrar:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.sj-modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.sj-info-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.sj-info-box strong,
+.sj-info-box b {
+  color: var(--text-primary);
+}
+
+/* Calendario procesal (agenda.html) */
+.sj-cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sj-cal-titulo {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-transform: capitalize;
+}
+
+.sj-cal-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sj-calendario {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 640px;
+}
+
+.sj-cal-dow {
+  text-align: center;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 6px 0;
+}
+
+.sj-cal-celda {
+  min-height: 96px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 140ms ease;
+}
+
+.sj-cal-celda:hover {
+  border-color: var(--border-strong);
+}
+
+.sj-cal-celda--vacia {
+  background: transparent;
+  border-color: transparent;
+}
+
+.sj-cal-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.sj-cal-evento {
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--text-muted);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border-radius: 3px;
+  padding: 3px 6px;
+  font-family: var(--font-ui);
+  font-size: 0.71rem;
+  line-height: 1.35;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sj-cal-evento:hover {
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xs);
+}
+
+.sj-cal-evento--audiencia {
+  border-left-color: var(--status-info-text);
+}
+
+.sj-cal-evento--vencimiento {
+  border-left-color: var(--status-danger-text);
+}
+
+.sj-cal-evento--reunion {
+  border-left-color: var(--status-success-text);
+}
+
+.sj-cal-evento--compromiso {
+  border-left-color: var(--status-warning-text);
+}
+
+.sj-cal-evento--otro {
+  border-left-color: var(--text-muted);
+}
+
+/* Flujo por pasos (liquidacion.html) */
+.sj-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.sj-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.sj-step:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.sj-step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sj-step.is-activo {
+  border-color: var(--brand-navy);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.sj-step.is-activo .sj-step__num {
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: #ffffff;
+}
+
+.sj-step.is-hecho {
+  color: var(--text-secondary);
+}
+
+.sj-step.is-hecho .sj-step__num {
+  background: var(--brand-gold-soft);
+  border-color: rgba(184, 146, 74, 0.4);
+  color: #6b5217;
+}
+
+.sj-paso-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sj-resaltado {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--brand-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Panel oscuro de citas y trazas (editor.html y lexpy.html) */
+.sj-panel-oscuro .sj-citas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.sj-cita {
+  border-left: 2px solid var(--brand-gold);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 8px 10px;
+}
+
+.sj-cita--verificada {
+  border-left-color: #86efac;
+}
+
+.sj-cita--revisar {
+  border-left-color: var(--brand-gold);
+}
+
+.sj-cita__texto {
+  margin: 0;
+  color: var(--text-on-dark);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.sj-cita__fuente {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--brand-gold);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.sj-cita__nota {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-on-dark-muted);
+  font-size: 0.7rem;
+  line-height: 1.5;
+}
+
+/* Aviso de alcance dentro del panel oscuro (honestidad sobre verificacion) */
+.sj-panel-oscuro .sj-aviso {
+  border: 1px dashed var(--border-dark);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  color: var(--text-on-dark-muted);
+  font-size: 0.72rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  .sj-calendario {
+    min-width: 520px;
+  }
+
+  .sj-cal-celda {
+    min-height: 78px;
+  }
+
+  .sj-modal-pie {
+    justify-content: stretch;
+  }
+
+  .sj-modal-pie .btn-primario,
+  .sj-modal-pie .btn-secundario {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .sj-acciones {
+    justify-content: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   17. LIQUIDACIÓN LABORAL (liquidacion.html): dictamen y documento imprimible
+   Reglas migradas desde el bloque <style> de la vista para cumplir CSP.
+   Los nombres de clase se conservan porque liquidacion.js los genera.
+   -------------------------------------------------------------------------- */
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+.membrete {
+  display: none;
+}
+
+.reporte-mtess {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.35;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  margin: 0;
+}
+
+.documento-print {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+
+.titulo-documento {
+  text-align: center;
+  font-family: var(--font-foja);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+  margin: 6px 0 16px;
+}
+
+.nota-legal {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 16px;
+  line-height: 1.65;
+}
+
+.nota-legal p {
+  margin: 8px 0;
+  text-align: justify;
+}
+
+.pie-tecnico {
+  text-align: center;
+  font-weight: 700;
+  margin-top: 14px;
+  color: var(--text-secondary);
+}
+
+.btn-flotante {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 40;
+  border-radius: 999px;
+  padding: 13px 22px;
+  border: 1px solid var(--brand-navy);
+  background: var(--brand-navy);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 16px 30px -18px rgba(15, 23, 42, 0.6);
+  transition: background-color 160ms ease;
+}
+
+.btn-flotante:hover {
+  background: var(--brand-navy-hover);
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .contenido {
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .membrete {
+    display: block;
+    text-align: center;
+    border-bottom: 3px double #122338;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+
+  .membrete .logo-print {
+    width: 60px;
+    height: 60px;
+    object-fit: contain;
+  }
+
+  .membrete h2 {
+    margin: 0;
+    color: #122338;
+    font-size: 1.35rem;
+  }
+
+  .membrete .sub {
+    font-size: 0.8rem;
+    color: #374151;
+    margin: 2px 0;
+  }
+
+  .reporte-mtess {
+    border: none;
+    padding: 0;
+    font-size: 10.5px;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .documento-print {
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .titulo-documento {
+    border-bottom: 1px solid #000000;
+    margin: 0 0 10px;
+    color: #000000;
+  }
+
+  .nota-legal {
+    margin-top: 18px;
+    font-size: 0.8rem;
+    color: #000000;
+  }
+
+  .pie-tecnico {
+  color: #000000;
+  }
+}
+
+/* Piezas del dictamen y del membrete impreso */
+.membrete-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: left;
+}
+
+.monto-celda {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.acciones {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sj-celda-nota {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.sj-total {
+  text-align: right;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--brand-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.sj-nota-calculo {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   18. OTELAXWISDOM (otelaxwisdom.html): acervo documental en Markdown
+   Pestañas, zona de importación y previsualización migradas del <style>
+   inline para cumplir CSP y alinearse al sistema de diseño.
+   -------------------------------------------------------------------------- */
+.modal-ancho {
+  max-width: 860px;
+  width: 95%;
+}
+
+.sj-pestanas {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sj-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 11px 16px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.sj-pestana:hover {
+  color: var(--text-primary);
+  background: var(--bg-subtle);
+}
+
+.sj-pestana.activa {
+  color: var(--text-primary);
+  border-bottom-color: var(--brand-gold);
+}
+
+.sj-drop-zone {
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.sj-drop-zone:hover,
+.sj-drop-zone:focus-visible {
+  border-color: var(--brand-gold);
+  background: var(--bg-surface);
+  outline: none;
+}
+
+.sj-drop-zone.is-arrastrando {
+  border-color: var(--brand-gold);
+  background: var(--bg-surface);
+  box-shadow: 0 0 0 3px var(--brand-gold-soft);
+}
+
+.sj-drop-zone__icono {
+  font-size: 1.5rem;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.sj-drop-zone__titulo {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sj-drop-zone__ayuda {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.sj-aviso-ok {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid rgba(21, 128, 61, 0.24);
+  border-radius: var(--radius-sm);
+  background: var(--status-success-bg);
+  color: var(--status-success-text);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+.sj-editor-md {
+  width: 100%;
+  min-height: 280px;
+  max-height: 480px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'Liberation Mono', 'Courier New', monospace;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.sj-preview-md {
+  max-height: 52vh;
+  padding: 16px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: ui-monospace, 'Liberation Mono', monospace;
+  font-size: 0.82rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-y: auto;
+}
+
+.sj-badge-fuero {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.sj-meta-mono {
+  color: var(--text-muted);
+  font-family: ui-monospace, monospace;
+  font-size: 0.76rem;
+}
+
+.sj-acciones-izq {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  margin-top: 4px;
 }

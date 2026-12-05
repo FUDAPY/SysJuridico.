@@ -16,267 +16,9 @@
 <link rel="stylesheet" href="/css/styles.css" />
 <link rel="stylesheet" href="/css/tokens.css" />
 <link rel="stylesheet" href="/css/layout.css" />
+<link rel="stylesheet" href="/css/lexpy.css" />
 <link rel="stylesheet" href="/css/components.css" />
 <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
-<style>
-  .tabs-lexpy {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-    border-bottom: 1px solid var(--borde);
-    padding-bottom: 12px;
-  }
-  .tab-btn {
-    padding: 10px 18px;
-    border-radius: 12px;
-    border: 1px solid var(--borde);
-    background: var(--bg-card);
-    color: var(--texto-secundario);
-    font-weight: 600;
-    font-size: 0.9rem;
-    cursor: pointer;
-    transition: var(--trans);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .tab-btn:hover {
-    border-color: var(--azul-accent);
-    color: var(--azul-accent);
-  }
-  .tab-btn.activo {
-    background: linear-gradient(135deg, var(--azul-primary), var(--azul-accent));
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
-  }
-
-  .contenedor-tab { display: none; }
-  .contenedor-tab.activo { display: block; }
-
-  /* Chat Box */
-  .chat-caja {
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - 220px);
-    min-height: 520px;
-    border-radius: var(--radius);
-    background: var(--bg-card);
-    border: 1px solid var(--borde);
-    padding: 0;
-    overflow: hidden;
-  }
-  .chat-header {
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--borde);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    background: var(--bg-subtle);
-  }
-  .chat-mensajes {
-    flex: 1;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  .chat-footer {
-    padding: 16px 20px;
-    border-top: 1px solid var(--borde);
-    background: var(--bg-card);
-    display: flex;
-    gap: 10px;
-  }
-  .chat-entrada-input {
-    flex: 1;
-    border-radius: 14px;
-  }
-  .sugerencias-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 10px;
-    margin-top: 14px;
-  }
-  .sugerencia-chip {
-    background: var(--bg-subtle);
-    border: 1px solid var(--borde);
-    border-radius: 12px;
-    padding: 12px 14px;
-    font-size: 0.82rem;
-    color: var(--texto-secundario);
-    cursor: pointer;
-    transition: var(--trans);
-    text-align: left;
-  }
-  .sugerencia-chip:hover {
-    border-color: var(--azul-accent);
-    color: var(--azul-accent);
-    transform: translateY(-1px);
-    box-shadow: var(--sombra-sm);
-  }
-
-  .fuente-tag {
-    font-size: 0.74rem;
-    color: var(--texto-muted);
-    margin-top: -6px;
-    margin-bottom: 6px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .chat-quick-actions {
-    display: none;
-  }
-
-  .fuente-enlace:focus-visible,
-  .chat-quick-action:focus-visible {
-    outline: 3px solid var(--azul-accent);
-    outline-offset: 2px;
-  }
-
-  /* Document Preview */
-  .editor-preview {
-    background: var(--bg-subtle);
-    border: 1px solid var(--borde);
-    border-radius: 14px;
-    padding: 20px;
-    font-family: 'Inter', system-ui, sans-serif;
-    font-size: 0.95rem;
-    line-height: 1.65;
-    color: var(--texto);
-    white-space: pre-wrap;
-    max-height: 600px;
-    overflow-y: auto;
-  }
-
-  @media (max-width: 768px) {
-    .tabs-lexpy {
-      display: flex !important;
-      gap: 6px !important;
-      overflow-x: auto !important;
-      scrollbar-width: none !important;
-      -webkit-overflow-scrolling: touch !important;
-      padding-bottom: 6px !important;
-      margin-bottom: 12px !important;
-      flex-wrap: nowrap !important;
-    }
-    .tabs-lexpy::-webkit-scrollbar {
-      display: none !important;
-    }
-    .tab-btn {
-      padding: 8px 12px !important;
-      font-size: 0.78rem !important;
-      white-space: nowrap !important;
-      flex-shrink: 0 !important;
-      border-radius: 8px !important;
-      gap: 5px !important;
-    }
-    .chat-caja {
-      height: calc(100vh - 180px) !important;
-      min-height: 480px !important;
-    }
-    .chat-header {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 10px !important;
-      padding: 12px 14px !important;
-    }
-    .chat-header-fila1 {
-      width: 100% !important;
-      display: flex !important;
-      align-items: center !important;
-      gap: 10px !important;
-    }
-    .chat-header-fila2 {
-      width: 100% !important;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 8px !important;
-      min-width: 0 !important;
-    }
-    #selectExpedienteChat {
-      max-width: 100% !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-    }
-    .chat-header-fila2 button {
-      width: 100% !important;
-      justify-content: center !important;
-    }
-    .chat-quick-actions {
-      display: grid !important;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--borde);
-      background: #fff;
-    }
-    .chat-quick-action {
-      min-width: 0;
-      min-height: 48px;
-      padding: 7px 8px;
-      border: 1px solid var(--borde);
-      border-radius: 9px;
-      background: var(--bg-subtle);
-      color: var(--texto-secundario);
-      font: inherit;
-      font-size: 0.76rem;
-      font-weight: 700;
-      line-height: 1.25;
-      overflow-wrap: anywhere;
-      touch-action: manipulation;
-    }
-    .chat-quick-action:active {
-      background: var(--azul-light);
-      border-color: var(--azul-accent);
-      color: var(--azul-accent);
-    }
-    .chat-asistente a.fuente-enlace {
-      display: inline-block;
-      max-width: 100%;
-      min-height: 44px;
-      padding: 10px 6px;
-      margin: 0 2px;
-      vertical-align: middle;
-      overflow-wrap: anywhere;
-      line-height: 24px;
-      touch-action: manipulation;
-    }
-    .chat-footer {
-      display: grid !important;
-      grid-template-columns: 44px 44px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 6px !important;
-      padding: 8px 10px !important;
-    }
-    .chat-footer > button {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 6px !important;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .chat-footer > button:last-child {
-      padding: 8px 10px !important;
-      white-space: nowrap;
-    }
-    .chat-entrada-input {
-      min-width: 0;
-      width: 100%;
-      min-height: 44px;
-      font-size: 16px !important;
-    }
-    .sugerencia-chip {
-      min-height: 48px;
-      overflow-wrap: anywhere;
-    }
-  }
-</style>
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
@@ -300,7 +42,7 @@
       <button class="tab-btn" id="tabRedactor" data-lexpy-tab="redactor">
         <span>✍️</span> Redactor Forense
       </button>
-      <a class="tab-btn" href="/otelaxwisdom.html" style="text-decoration:none;">
+      <a class="tab-btn lexpy-tab-enlace" href="/otelaxwisdom.html">
         <span>📚</span> OtelaxWisdom
       </a>
     </div>
@@ -310,17 +52,17 @@
       <div class="chat-caja">
         <div class="chat-header">
           <div class="chat-header-fila1">
-            <div style="width:36px; height:36px; border-radius:10px; background:linear-gradient(135deg, var(--azul-primary), var(--azul-accent)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.1rem">⚖️</div>
+            <div class="chat-avatar" aria-hidden="true">⚖️</div>
             <div>
-              <strong style="display:block; font-size:0.95rem">Techapyrã &bull; Asistente Jurídico</strong>
-              <small style="color:var(--texto-muted)">Legislación Paraguaya &bull; Consulta en tiempo real</small>
+              <strong class="chat-titulo">Techapyrã &bull; Asistente Jurídico</strong>
+              <small class="chat-subtitulo">Legislación Paraguaya &bull; Consulta en tiempo real</small>
             </div>
           </div>
-          <div class="chat-header-fila2" style="display:flex; align-items:center; gap:8px; flex: 1; justify-content: flex-end; min-width: 0;">
-            <select id="selectExpedienteChat" style="max-width:280px; width:100%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; font-size:0.8rem; padding:6px 10px; border-radius:8px; border:1px solid var(--borde); background:var(--bg-input); color:var(--texto);" title="Vincular a una causa judicial">
+          <div class="chat-header-fila2">
+            <select id="selectExpedienteChat" class="chat-select" title="Vincular a una causa judicial">
               <option value="">📁 Vincular a Expediente (Opcional)</option>
             </select>
-            <button class="btn-secundario btn-sm" data-lexpy-action="limpiar-chat" style="white-space:nowrap; flex-shrink:0;">Nueva Conversación</button>
+            <button class="btn-secundario btn-sm chat-btn-limpiar" data-lexpy-action="limpiar-chat">Nueva Conversación</button>
           </div>
         </div>
 
@@ -333,7 +75,7 @@
         <div class="chat-mensajes" id="chatMensajes">
           <div class="chat-burbuja chat-asistente">
             <strong>¡Hola! Soy Techapyrã, el asistente jurídico de LIN GROUP &amp; Asociados.</strong>
-            <p style="margin-top:6px">Estoy conectado a la base jurídica local y fuentes de jurisprudencia de la República del Paraguay. Podés realizar consultas, adjuntar escritos (.docx), resoluciones (.pdf) o fotos de cédulas/notificaciones (.png/.jpg) para analizarlas en tiempo real.</p>
+            <p class="chat-parrafo-intro">Estoy conectado a la base jurídica local y fuentes de jurisprudencia de la República del Paraguay. Podés realizar consultas, adjuntar escritos (.docx), resoluciones (.pdf) o fotos de cédulas/notificaciones (.png/.jpg) para analizarlas en tiempo real.</p>
             
             <div class="sugerencias-grid">
               <div class="sugerencia-chip" data-lexpy-suggestion="plazos">
@@ -350,13 +92,13 @@
         </div>
 
         <!-- Previsualizador de archivos listos para adjuntar -->
-        <div id="cajaArchivosAdjuntosChat" style="padding: 6px 14px; display: none; gap: 8px; flex-wrap: wrap; background: var(--bg-subtle); border-top: 1px solid var(--borde);"></div>
+        <div id="cajaArchivosAdjuntosChat" class="chat-adjuntos"></div>
 
         <div class="chat-footer" id="dropZoneChat">
-          <input type="file" id="inputArchivoChat" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" style="display:none;" data-lexpy-file-input />
-          <input type="file" id="inputCamaraChat" accept="image/*" capture="environment" style="display:none;" data-lexpy-file-input />
-          <button class="btn-secundario" type="button" data-lexpy-file-picker="inputArchivoChat" style="padding: 8px 12px; font-size: 1.15rem;" title="Adjuntar documento (.docx, .pdf) o imagen (.png, .jpg)">📎</button>
-          <button class="btn-secundario" type="button" data-lexpy-file-picker="inputCamaraChat" style="padding: 8px 12px; font-size: 1.15rem;" title="Tomar foto con la cámara del celular">📷</button>
+          <input type="file" id="inputArchivoChat" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" hidden data-lexpy-file-input />
+          <input type="file" id="inputCamaraChat" accept="image/*" capture="environment" hidden data-lexpy-file-input />
+          <button class="btn-secundario chat-btn-adjunto" type="button" data-lexpy-file-picker="inputArchivoChat" title="Adjuntar documento (.docx, .pdf) o imagen (.png, .jpg)">📎</button>
+          <button class="btn-secundario chat-btn-adjunto" type="button" data-lexpy-file-picker="inputCamaraChat" title="Tomar foto con la cámara del celular">📷</button>
           <input class="chat-entrada-input" id="entradaChat" placeholder="Escriba su consulta o arrastre archivos (.docx, .pdf, .png)..." />
           <button class="btn-primario" id="btnEnviarPregunta">
             <span>Enviar</span> &rarr;
@@ -368,10 +110,10 @@
     <!-- PANEL 2: REDACTOR DE ESCRITOS Y CONTRATOS -->
     <div class="contenedor-tab" id="panelRedactor">
       <div class="tarjeta">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px">
+        <div class="sj-card-head">
           <div>
-            <h3 style="margin:0">Generador de Escritos Judiciales y Contratos</h3>
-            <p style="margin:2px 0 0; font-size:0.85rem; color:var(--texto-muted)">Redacta piezas procesales completas vinculadas con los datos del expediente y del cliente</p>
+            <h3>Generador de Escritos Judiciales y Contratos</h3>
+            <p class="sj-card-meta">Redacta piezas procesales completas vinculadas con los datos del expediente y del cliente</p>
           </div>
           <span class="badge badge-dorado">Techapyrã IA · Motor OtelaxWisdom</span>
         </div>
@@ -399,21 +141,21 @@
           </div>
         </div>
 
-        <div style="margin-top:14px">
+        <div class="lexpy-campo-espaciado">
           <label>Hechos, Pretensión e Instrucciones Particulares del Caso</label>
           <textarea id="borradorInstrucciones" rows="3" placeholder="Detalle los hechos concretos: fecha de mora, juzgado, número de pagaré, reclamo de horas extras, daños alegados..."></textarea>
         </div>
 
-        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px">
+        <div class="sj-modal-pie">
           <button class="btn-dorado" id="btnGenerarEscrito">
             <span>⚡</span> Redactar Documento con Techapyrã IA
           </button>
         </div>
 
-        <div id="cajaBorrador" class="oculto" style="margin-top:20px; border-top:1px solid var(--borde); padding-top:16px">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px">
-            <h4 style="margin:0">Borrador Generado</h4>
-            <div style="display:flex; gap:8px">
+        <div id="cajaBorrador" class="oculto chat-borrador">
+          <div class="chat-borrador-cabecera">
+            <h4 class="chat-borrador-titulo">Borrador Generado</h4>
+            <div class="sj-acciones">
               <button class="btn-secundario btn-sm" id="btnCopiarBorrador">📋 Copiar Texto</button>
             </div>
           </div>

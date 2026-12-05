@@ -16,18 +16,23 @@ function pintarTabla() {
           (r) => `<tr>
             <td><strong>${r.titulo || '—'}</strong></td>
             <td>${r.categoria || '—'}</td>
-            <td>${formatoGs(r.costo)}</td>
-            <td style="white-space:pre-line; font-size:.85rem; max-width:420px">${r.requisitos || '—'}</td>
+            <td class="sj-monto">${formatoGs(r.costo)}</td>
+            <td class="sj-celda-texto">${r.requisitos || '—'}</td>
             <td>
-              ${esAdmin
-                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarRequisito', r)}>Editar</button>
-                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarRequisito', r._id)}>Eliminar</button>`
-                : '—'}
+              <div class="sj-acciones">
+                ${esAdmin
+                  ? `<button class="btn-secundario btn-sm" ${atributosAccionDelegada('editarRequisito', r)}>Editar</button>
+                     <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarRequisito', r._id)}>Eliminar</button>`
+                  : '—'}
+              </div>
             </td>
           </tr>`
         )
         .join('')
     : '<tr><td colspan="5">No hay requisitos para los filtros seleccionados.</td></tr>';
+
+  const contador = document.getElementById('contadorRequisitos');
+  if (contador) contador.textContent = `${filtrados.length} de ${requisitos.length} trámites`;
 }
 
 async function cargarRequisitos() {
@@ -85,3 +90,15 @@ async function eliminarRequisito(id) {
 }
 
 cargarRequisitos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.getElementById('buscador')?.addEventListener('input', pintarTabla);
+document.querySelectorAll('[data-abrir-modal-requisito]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalRequisito);
+});
+document.querySelectorAll('[data-cerrar-modal-requisito]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalRequisito);
+});
+document.querySelectorAll('[data-guardar-requisito]').forEach((boton) => {
+  boton.addEventListener('click', guardarRequisito);
+});

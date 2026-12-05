@@ -2,83 +2,84 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>Ubicación de Archivos - SysJurídico</title>
+<title>Archivo Físico - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="mobile-table-controls archivos-table-controls">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>Archivo Físico y Expedientes en Papel</h2>
-        <div class="topbar-subtitulo">Inventario y localización física de carpetas, tomos, legajos y estantes</div>
+        <h2>Archivo físico y expedientes en papel</h2>
+        <div class="topbar-subtitulo">Inventario y localización de carpetas, tomos, legajos y estantes del estudio.</div>
       </div>
       <div class="topbar-acciones">
-        <button class="btn-primario" data-admin onclick="abrirModalArchivo()">
-          <span>+</span> Registrar Ubicación
+        <button class="btn-primario" type="button" data-admin data-abrir-modal-archivo>
+          <span aria-hidden="true">+</span> Registrar ubicación
         </button>
       </div>
     </div>
 
-    <div class="tarjeta" style="padding:14px 20px">
-      <input id="buscador" type="search" aria-label="Buscar archivo por caso o ubicación" placeholder="🔍 Buscar por nombre del caso, carátula, tomo o estante..." oninput="pintarTabla()" />
-    </div>
+    <div class="mobile-table-controls archivos-table-controls">
+      <div class="tarjeta sj-toolbar">
+        <input id="buscador" class="sj-buscador" type="search" aria-label="Buscar archivo por caso o ubicación" placeholder="Buscar por carátula, tomo, caja o estante..." />
+        <span class="sj-toolbar__contador" id="contadorArchivos"></span>
+      </div>
     </div>
 
-    <div class="tarjeta">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
-        <h3 style="margin:0">Inventario de Archivos Físicos</h3>
-        <span style="font-size:0.82rem; color:var(--texto-muted)">Registro de legajos en estantería</span>
+    <section class="tarjeta" aria-label="Inventario de archivos físicos">
+      <div class="sj-card-head">
+        <h3>Inventario de legajos</h3>
+        <span class="sj-card-meta">Registro de carpetas en estantería</span>
       </div>
-      <div style="overflow-x:auto">
+      <div class="sj-tabla-scroll">
         <table class="tabla-archivos-responsive">
           <thead>
             <tr>
-              <th>Nombre de la Carpeta / Caso</th>
-              <th>Ubicación Física (Tomo / Estante / Caja)</th>
-              <th>Fecha de Registro</th>
-              <th style="text-align:right">Acciones</th>
+              <th scope="col">Carpeta / caso</th>
+              <th scope="col">Ubicación física</th>
+              <th scope="col">Fecha de registro</th>
+              <th scope="col" class="sj-col-num">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaArchivos"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
-  <div class="modal-fondo oculto" id="modalArchivo">
-    <div class="modal" style="max-width:520px">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-        <h3 id="tituloModalArchivo" style="margin:0">Registrar Ubicación de Archivo</h3>
-        <button onclick="cerrarModalArchivo()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+  <div class="modal-fondo oculto" id="modalArchivo" role="dialog" aria-modal="true" aria-labelledby="tituloModalArchivo">
+    <div class="modal">
+      <div class="sj-modal-head">
+        <h3 id="tituloModalArchivo">Registrar ubicación de archivo</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-archivo aria-label="Cerrar">&times;</button>
       </div>
       <input type="hidden" id="archivoId" />
-      
-      <label>Nombre de la Carpeta / Caso Judicial</label>
-      <input id="afNombre" placeholder="Ej: Perez c/ Banco Itaú / Sucesión Gonzalez" />
-      
-      <label style="margin-top:12px">Ubicación Física Específica</label>
-      <input id="afUbicacion" placeholder="Ej: Estante 4, Tomo II, Caja Archivera 12" />
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalArchivo()">Cancelar</button>
-        <button class="btn-primario" onclick="guardarArchivo()">Guardar Ubicación</button>
+
+      <label for="afNombre">Nombre de la carpeta o caso judicial</label>
+      <input id="afNombre" placeholder="Ej.: Pérez c/ Banco Itaú · Sucesión González" />
+
+      <label for="afUbicacion">Ubicación física específica</label>
+      <input id="afUbicacion" placeholder="Ej.: Estante 4, Tomo II, caja archivera 12" />
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-archivo>Cancelar</button>
+        <button class="btn-primario" type="button" data-guardar-archivo>Guardar ubicación</button>
       </div>
     </div>
   </div>

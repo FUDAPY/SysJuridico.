@@ -1418,217 +1418,132 @@
       </div>
 
       <!-- 6. Panel Lateral Plegable Estilo LibreOffice Writer -->
-      <aside class="lo-sidebar" id="loSidebar">
-        <!-- Encabezado del Panel -->
+      <aside class="lo-sidebar sj-panel-oscuro" id="loSidebar" aria-label="Asistente judicial forense">
         <div class="lo-sidebar-header">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <span style="font-size: 1.1rem;">⚖️</span>
-            <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-primary);">Asistente Judicial Forense</span>
+          <div class="sj-panel-marca">
+            <span aria-hidden="true">&#9878;</span>
+            <span>Asistente Judicial Forense</span>
           </div>
-          <button class="lo-btn" id="btnCloseSidebar" title="Cerrar barra lateral">✕</button>
+          <button class="lo-btn" id="btnCloseSidebar" title="Cerrar barra lateral" aria-label="Cerrar barra lateral">&#10005;</button>
         </div>
 
-        <!-- Pestañas de la Barra Lateral -->
-        <div class="lo-sidebar-tabs">
-          <button class="lo-tab-btn active" data-tab="tabCopilot">🤖 Copiloto IA</button>
-          <button class="lo-tab-btn" data-tab="tabCausa">📁 Expediente</button>
-          <button class="lo-tab-btn" data-tab="tabJurisprudencia">⚖️ CSJ</button>
-          <button class="lo-tab-btn" data-tab="tabFormato">📑 Página</button>
+        <div class="lo-sidebar-tabs" role="tablist" aria-label="Secciones del asistente">
+          <button class="lo-tab-btn active" data-tab="tabCopilot" role="tab" aria-selected="true">Copiloto IA</button>
+          <button class="lo-tab-btn" data-tab="tabCausa" role="tab" aria-selected="false">Expediente</button>
+          <button class="lo-tab-btn" data-tab="tabJurisprudencia" role="tab" aria-selected="false">CSJ</button>
+          <button class="lo-tab-btn" data-tab="tabFormato" role="tab" aria-selected="false">Página</button>
         </div>
 
-        <!-- Contenido de Pestañas -->
         <div class="lo-sidebar-content">
-          <!-- Pestaña 1: Copiloto Techapyrã IA -->
           <div id="tabCopilot" class="sidebar-tab-pane">
-            <div style="background: rgba(37,99,235,0.06); border: 1px solid rgba(59,130,246,0.25); border-radius: 6px; padding: 10px; margin-bottom: 10px;">
-              <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary); margin-bottom: 4px;">CAUSA ACTIVA</div>
-              <select class="form-input" id="copilotExpediente" style="width: 100%; font-size: 0.8rem;">
+            <div class="sj-panel-tarjeta">
+              <span class="sj-panel-etiqueta">Causa activa</span>
+              <select class="form-input sj-panel-campo" id="copilotExpediente" aria-label="Expediente vinculado al copiloto">
                 <option value="">— Sin expediente vinculado —</option>
               </select>
             </div>
 
-            <!-- Acciones Rápidas con Chips -->
-            <label style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 6px;">
-              Acciones de Redacción IA
-            </label>
-            <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px;">
-              <button class="btn-chip" data-action="mejorar_todo" title="Mejora todo el escrito del editor">🌟 Mejorar Todo</button>
-              <button class="btn-chip" data-action="mejorar" title="Mejora el texto seleccionado">✨ Mejorar Selección</button>
-              <button class="btn-chip" data-action="fundamentar_csj" title="Agrega fundamentos y citas CSJ">⚖️ Citar CSJ</button>
-              <button class="btn-chip" data-action="hechos" title="Redacta la sección de hechos">📝 Hechos</button>
-              <button class="btn-chip" data-action="derecho" title="Redacta fundamentación de derecho">📜 Derecho</button>
-              <button class="btn-chip" data-action="petitorio" title="Redacta petitorio judicial">🎯 Petitorio</button>
-              <button class="btn-chip" data-action="excepcion" title="Redacta excepción previa o de fondo">🏛️ Excepción</button>
-              <button class="btn-chip" data-action="pulir" title="Pule estilo y ortografía">✒️ Pulir Estilo</button>
+            <span class="sj-panel-etiqueta">Acciones de redacción IA</span>
+            <div class="sj-panel-chips">
+              <button class="btn-chip sj-chip-ia" data-action="mejorar_todo" title="Mejorar todo el escrito del editor">Mejorar todo</button>
+              <button class="btn-chip sj-chip-ia" data-action="mejorar" title="Mejorar el texto seleccionado">Mejorar selección</button>
+              <button class="btn-chip sj-chip-ia" data-action="fundamentar_csj" title="Agregar fundamentos y citas CSJ">Citar CSJ</button>
+              <button class="btn-chip sj-chip-ia" data-action="hechos" title="Redactar la sección de hechos">Hechos</button>
+              <button class="btn-chip sj-chip-ia" data-action="derecho" title="Redactar la fundamentación de derecho">Derecho</button>
+              <button class="btn-chip sj-chip-ia" data-action="petitorio" title="Redactar el petitorio judicial">Petitorio</button>
+              <button class="btn-chip sj-chip-ia" data-action="excepcion" title="Redactar excepción previa o de fondo">Excepción</button>
+              <button class="btn-chip sj-chip-ia" data-action="pulir" title="Pulir estilo y ortografía">Pulir estilo</button>
             </div>
 
-            <!-- Opciones RAG Avanzadas -->
-            <div style="display: flex; flex-direction: column; gap: 6px; background: var(--bg-hover); padding: 8px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 10px;">
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem; cursor: pointer; color: var(--text-primary);">
+            <div class="sj-panel-tarjeta">
+              <label class="sj-panel-check">
                 <input type="checkbox" id="checkUsarExpediente" checked>
-                <span>Utilizar antecedentes y documentos del expediente</span>
+                <span>Usar antecedentes y documentos del expediente</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.75rem; cursor: pointer; color: var(--text-primary);">
+              <label class="sj-panel-check">
                 <input type="checkbox" id="checkUsarCSJ" checked>
                 <span>Vincular jurisprudencia y acordadas de la CSJ</span>
               </label>
             </div>
 
-            <!-- Indicador de Selección Activa -->
-            <div id="boxTextoSeleccionado" style="display: none; background: rgba(59,130,246,0.08); border-left: 3px solid #3b82f6; padding: 6px 8px; border-radius: 4px; font-size: 0.75rem; color: var(--text-primary); margin-bottom: 8px;">
-              <strong>Texto seleccionado:</strong> <span id="previewSeleccion">...</span>
+            <div id="boxTextoSeleccionado" class="sj-panel-tarjeta" style="display:none">
+              <span class="sj-panel-etiqueta">Texto seleccionado</span>
+              <p class="sj-panel-texto" id="previewSeleccion">...</p>
             </div>
 
-            <!-- Input de Instrucciones Libres con Micrófono -->
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-              <label style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin:0;">
-                Instrucciones Específicas
-              </label>
-              <button class="lo-btn" id="btnMicCopilot" onclick="alternarMicrofonoCopilot()" title="Dictar por voz a Techapyrã IA" style="padding:2px 8px; font-size:0.75rem; color:#60a5fa;">
-                🎤 Dictar
-              </button>
+            <div class="sj-panel-fila-etiqueta">
+              <span class="sj-panel-etiqueta">Instrucciones específicas</span>
+              <button type="button" class="sj-panel-boton-mini" id="btnMicCopilot" title="Dictar por voz a Techapyrã IA">Dictar</button>
             </div>
-            <textarea id="copilotPrompt" class="form-input" rows="3" placeholder="Ej: Redacta la demanda por cobro de guaraníes o agrega la excepción de prescripción del Art. 659 CC..." style="font-size: 0.82rem; margin-bottom: 8px;"></textarea>
+            <textarea id="copilotPrompt" class="form-input sj-panel-campo" rows="3" placeholder="Ej.: redactá la demanda por cobro de guaraníes o agregá la excepción de prescripción del art. 659 CC..."></textarea>
 
-            <button class="boton btn-primario" id="btnGenerarCopilot" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 8px;">
-              ⚡ Generar con Techapyrã IA (Split-Brain)
-            </button>
+            <button class="boton btn-primario sj-panel-generar" id="btnGenerarCopilot">Generar con Techapyrã IA (Split-Brain)</button>
 
-            <!-- Resultado Generado Split-Brain -->
-            <div id="copilotResultadoBox" style="display: none; margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 6px;">
-                <span style="font-size: 0.75rem; font-weight: 700; color: #10b981;">🧠 Razonamiento Split-Brain</span>
-                <button id="btnDescartarBorrador" style="background: transparent; border: none; font-size: 0.75rem; color: var(--text-muted); cursor: pointer;">✕ Descartar</button>
+            <div id="copilotResultadoBox" class="sj-panel-resultado" style="display:none">
+              <div class="sj-panel-resultado-cabecera">
+                <span>Razonamiento Split-Brain</span>
+                <button type="button" class="sj-panel-boton-mini" id="btnDescartarBorrador">Descartar</button>
               </div>
 
-              <!-- PARTE A: TEXTO LIMPIO DEL ESCRITO -->
-              <div style="margin-bottom: 12px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                  <strong style="font-size: 0.75rem; color: var(--primary);">PARTE A: TEXTO DEL ESCRITO JUDICIAL</strong>
-                </div>
-                <div id="copilotTextoGenerado" style="font-size: 0.78rem; line-height: 1.5; max-height: 160px; overflow-y: auto; white-space: pre-wrap; padding: 8px; background: var(--bg-hover); border-radius: 4px; border: 1px solid var(--border-color); color: var(--text-primary); font-family: 'Liberation Mono', monospace;"></div>
-                <div style="display: flex; gap: 4px; margin-top: 6px;">
-                  <button class="boton btn-primario btn-sm" id="btnInsertarEnCursor" style="flex: 1; font-size: 0.75rem; justify-content: center;">
-                    ✓ Insertar en Foja
-                  </button>
-                  <button class="boton btn-secundario btn-sm" id="btnCopiarBorrador" title="Copiar al portapapeles" style="padding: 0 8px;">
-                    📋 Copiar
-                  </button>
-                </div>
+              <span class="sj-panel-etiqueta">Parte A · texto del escrito judicial</span>
+              <div id="copilotTextoGenerado" class="sj-panel-texto sj-panel-texto--alto"></div>
+              <div class="sj-panel-acciones">
+                <button class="boton btn-primario btn-sm" id="btnInsertarEnCursor">Insertar en foja</button>
+                <button class="boton btn-secundario btn-sm" id="btnCopiarBorrador" title="Copiar al portapapeles">Copiar</button>
               </div>
 
-              <!-- PARTE B: RAZONAMIENTO ESTRATÉGICO & CHECKLIST DE RIESGOS -->
-              <div id="copilotParteBContainer" style="background: rgba(30, 41, 59, 0.4); border: 1px solid var(--border-color); border-radius: 6px; padding: 10px;">
-                <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #fbbf24; margin-bottom: 4px;">
-                  PARTE B: ESTRATEGIA, BASES Y RIESGOS
-                </div>
-                
-                <!-- Estrategia -->
-                <div style="font-size: 0.75rem; color: var(--text-primary); margin-bottom: 8px;" id="copilotEstrategiaTexto">
-                  <em>Sin estrategia procesal generada.</em>
-                </div>
+              <div id="copilotParteBContainer" class="sj-panel-parte">
+                <span class="sj-panel-etiqueta sj-panel-etiqueta--oro">Parte B · estrategia, bases y riesgos</span>
+                <div id="copilotEstrategiaTexto" class="sj-panel-texto"><em>Sin estrategia procesal generada.</em></div>
 
-                <!-- Citas respaldadas por fragmentos recuperados; la vigencia requiere verificación independiente -->
-                <div style="font-size: 0.7rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">
-                  Fuentes y citas rastreables:
-                </div>
-                <div id="copilotBasesNormativas" style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px;">
-                  <!-- Inyectado dinámicamente -->
-                </div>
-                <div id="copilotControlCitas" style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 8px;" aria-live="polite"></div>
+                <span class="sj-panel-etiqueta">Fuentes y citas rastreables</span>
+                <div id="copilotBasesNormativas" class="sj-citas"></div>
+                <div id="copilotControlCitas" class="sj-panel-nota" role="status" aria-live="polite"></div>
 
-                <!-- Checklist de Riesgos Procesales -->
-                <div style="font-size: 0.7rem; font-weight: 700; color: #f87171; text-transform: uppercase; margin-bottom: 4px;">
-                  Checklist de Riesgos Procesales (Caducidad Art. 172 CPC / Excepciones):
-                </div>
-                <ul id="copilotChecklistRiesgos" style="margin: 0; padding-left: 18px; font-size: 0.74rem; color: var(--text-secondary); line-height: 1.4;">
-                  <!-- Inyectado dinámicamente -->
-                </ul>
+                <span class="sj-panel-etiqueta sj-panel-etiqueta--riesgo">Checklist de riesgos procesales (caducidad art. 172 CPC / excepciones)</span>
+                <ul id="copilotChecklistRiesgos" class="sj-panel-lista"></ul>
               </div>
             </div>
           </div>
 
-          <!-- Pestaña 2: Expediente & Lectura Multimodal de PDF -->
-          <div id="tabCausa" class="sidebar-tab-pane" style="display: none;">
+          <div id="tabCausa" class="sidebar-tab-pane" style="display:none">
             <div id="infoCausaDetalle">
-              <p style="font-size: 0.8rem; color: var(--text-muted); text-align: center; padding: 10px 0;">
-                Vincula un expediente para ver las partes, el juzgado y los antecedentes.
-              </p>
+              <p class="sj-panel-nota">Vinculá un expediente para ver las partes, el juzgado y los antecedentes.</p>
             </div>
 
-            <!-- Analizador Multimodal de Expedientes PDF con Gemini 2.5 Pro -->
-            <div style="margin-top: 14px; padding: 12px; border: 1px dashed var(--primary); border-radius: 8px; background: rgba(37, 99, 235, 0.05);">
-              <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
-                <span style="font-size:1.1rem;">📄</span>
-                <strong style="font-size: 0.8rem; color: var(--primary);">Lectura de Expediente (Gemini 2.5 Pro)</strong>
-              </div>
-              <p style="font-size: 0.72rem; color: var(--text-muted); margin: 0 0 8px;">
-                Carga un PDF o texto de la causa para extraer providencias, hechos y calcular riesgo de caducidad:
-              </p>
-              <input type="file" id="inputPdfExpediente" accept=".pdf,.txt" style="font-size: 0.75rem; margin-bottom: 8px; width: 100%;" onchange="leerArchivoExpedienteLocal(this)" />
-              <button class="boton btn-secundario btn-sm" id="btnAnalizarPdfGemini" onclick="analizarExpedienteConGemini()" style="width: 100%; font-size: 0.75rem; justify-content: center;">
-                ⚡ Analizar Causa con Gemini 2.5 Pro
-              </button>
-              <div id="resultadoAnalisisPdf" style="display: none; font-size: 0.75rem; margin-top: 8px; max-height: 200px; overflow-y: auto; padding: 8px; background: var(--bg-hover); border: 1px solid var(--border-color); border-radius: 6px; line-height: 1.45; white-space: pre-wrap; color: var(--text-primary);"></div>
+            <div class="sj-panel-tarjeta sj-panel-tarjeta--destacada">
+              <span class="sj-panel-etiqueta sj-panel-etiqueta--oro">Lectura de expediente (Gemini 2.5 Pro)</span>
+              <p class="sj-panel-nota">Cargá un PDF o el texto de la causa para extraer providencias, hechos y riesgo de caducidad.</p>
+              <input type="file" id="inputPdfExpediente" accept=".pdf,.txt" class="sj-panel-archivo" aria-label="Cargar PDF o texto del expediente" />
+              <button class="boton btn-secundario btn-sm" id="btnAnalizarPdfGemini">Analizar causa con Gemini 2.5 Pro</button>
+              <div id="resultadoAnalisisPdf" class="sj-panel-texto sj-panel-texto--alto" style="display:none"></div>
             </div>
           </div>
 
-          <!-- Pestaña 3: Jurisprudencia verificable (acervo + catálogo, sin invenciones) -->
-          <div id="tabJurisprudencia" class="sidebar-tab-pane" style="display: none;">
-            <label for="inputBuscarCSJ" class="sj-campo-label" style="display:block; margin-bottom:4px;">Buscar jurisprudencia</label>
-            <div class="sj-filtros" style="margin-bottom:8px;">
-              <div class="sj-buscador" style="flex:1 1 100%;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="search" id="inputBuscarCSJ" class="sj-input" placeholder="Hechos, materia o argumento (Ej: prescripción, caducidad Art. 172)" aria-label="Buscar jurisprudencia por hechos, materia o argumento" />
-              </div>
-              <button type="button" class="sj-btn sj-btn--primario sj-btn--sm" id="btnBuscarCSJ">Buscar</button>
+          <div id="tabJurisprudencia" class="sidebar-tab-pane" style="display:none">
+            <label for="inputBuscarCSJ" class="sj-panel-etiqueta">Buscar jurisprudencia</label>
+            <div class="sj-panel-busqueda">
+              <input type="search" id="inputBuscarCSJ" class="form-input sj-panel-campo" placeholder="Hechos, materia o argumento (ej.: prescripción, caducidad art. 172)" aria-label="Buscar jurisprudencia por hechos, materia o argumento" />
+              <button type="button" class="boton btn-primario btn-sm" id="btnBuscarCSJ">Buscar</button>
             </div>
-            <p class="sj-section-hint" id="estadoBusquedaCSJ" role="status" aria-live="polite" style="margin:0 0 8px;">
+            <p class="sj-panel-nota" id="estadoBusquedaCSJ" role="status" aria-live="polite">
               Escribí los hechos o la cuestión jurídica. Solo se muestran referencias existentes en el acervo; ninguna se da por verificada sin cotejo.
             </p>
-            <div id="listaJurisprudenciaCSJ" style="display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto;">
-              <!-- Inyectado por JS -->
-            </div>
-            <div id="panelReferenciaSeleccionada" style="margin-top: 10px;">
-              <!-- Ficha contextual de la referencia seleccionada en la foja -->
-            </div>
+            <div id="listaJurisprudenciaCSJ" class="sj-citas"></div>
+            <div id="panelReferenciaSeleccionada"></div>
           </div>
 
-          <!-- Pestaña 4: Página y Márgenes CSJ -->
-          <div id="tabFormato" class="sidebar-tab-pane" style="display: none;">
-            <label style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); display: block; margin-bottom: 6px;">
-              Configuración de Página (LibreOffice)
-            </label>
-            <div style="display: flex; flex-direction: column; gap: 8px; font-size: 0.8rem;">
-              <div style="display: flex; justify-content: space-between;">
-                <span>Formato de Papel:</span>
-                <strong>A4 (21,0 cm × 29,7 cm)</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <span>Orientación:</span>
-                <strong>Vertical</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <span>Margen Izquierdo (Cosido):</span>
-                <strong>4,00 cm</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <span>Margen Superior (Cargos):</span>
-                <strong>3,50 cm</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <span>Margen Derecho:</span>
-                <strong>2,00 cm</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between;">
-                <span>Margen Inferior:</span>
-                <strong>2,50 cm</strong>
-              </div>
-              <hr style="border: none; border-top: 1px solid var(--border-color); margin: 6px 0;">
-              <button class="boton btn-secundario btn-sm" id="btnInsertarSaltoPagina" style="justify-content: center;">
-                📄 Insertar Salto de Foja (Ctrl+Enter)
-              </button>
-            </div>
+          <div id="tabFormato" class="sidebar-tab-pane" style="display:none">
+            <span class="sj-panel-etiqueta">Configuración de página (LibreOffice)</span>
+            <dl class="sj-panel-datos">
+              <dt>Formato de papel</dt><dd>A4 (21,0 × 29,7 cm)</dd>
+              <dt>Orientación</dt><dd>Vertical</dd>
+              <dt>Margen izquierdo (cosido)</dt><dd>4,00 cm</dd>
+              <dt>Margen superior (cargos)</dt><dd>3,50 cm</dd>
+              <dt>Margen derecho</dt><dd>2,00 cm</dd>
+              <dt>Margen inferior</dt><dd>2,50 cm</dd>
+            </dl>
+            <button class="boton btn-secundario btn-sm" id="btnInsertarSaltoPagina">Insertar salto de foja (Ctrl+Enter)</button>
           </div>
         </div>
       </aside>

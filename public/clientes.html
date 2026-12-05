@@ -4,70 +4,68 @@
 <meta charset="UTF-8" />
 <title>Clientes - SysJurídico</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
+  <meta name="theme-color" content="#141821" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SysJurídico" />
   <link rel="manifest" href="/manifest.json" />
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
-<link rel="icon" type="image/x-icon" href="/img/logo.ico" />
-<link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
-<link rel="stylesheet" href="/css/styles.css" />
-<link rel="stylesheet" href="/css/tokens.css" />
-<link rel="stylesheet" href="/css/layout.css" />
-<link rel="stylesheet" href="/css/components.css" />
-<link rel="stylesheet" href="/css/sysjuridico-ui.css" />
+  <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
+  <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido">
-    <div class="topbar-operativa">
+    <div class="topbar-operativa sj-page-head">
       <div class="topbar-titulo">
-        <h2>Directorio de Clientes</h2>
-        <div class="topbar-subtitulo">Registro general de representados, personas físicas y jurídicas</div>
+        <h2>Directorio de clientes</h2>
+        <div class="topbar-subtitulo">Registro general de representados, personas físicas y jurídicas del estudio.</div>
       </div>
       <div class="topbar-acciones">
-        <button class="btn-primario" data-admin onclick="abrirModalCliente()">
-          <span>+</span> Nuevo Cliente
+        <button class="btn-primario" type="button" data-admin data-abrir-modal-cliente>
+          <span aria-hidden="true">+</span> Nuevo cliente
         </button>
       </div>
     </div>
 
-    <div class="tarjeta" style="padding:14px 20px">
-      <div style="position:relative">
-        <input id="buscador" placeholder="🔍 Buscar por nombre, cédula de identidad, RUC o teléfono..." oninput="buscarClientes()" />
-      </div>
+    <div class="tarjeta sj-toolbar">
+      <input id="buscador" class="sj-buscador" type="search" aria-label="Buscar cliente" placeholder="Buscar por nombre, cédula, RUC o teléfono..." />
     </div>
 
-    <div class="tarjeta">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
-        <h3 style="margin:0">Clientes Activos</h3>
-        <span style="font-size:0.82rem; color:var(--texto-muted)">Padrón general del estudio</span>
+    <section class="tarjeta" aria-label="Clientes activos">
+      <div class="sj-card-head">
+        <h3>Clientes activos</h3>
+        <span class="sj-card-meta">Padrón general del estudio</span>
       </div>
-      <div style="overflow-x:auto">
+      <div class="sj-tabla-scroll">
         <table>
           <thead>
             <tr>
-              <th>Cliente / Razón Social</th>
-              <th>Cédula / Documento</th>
-              <th>Teléfono de Contacto</th>
-              <th>Domicilio Legal</th>
-              <th style="text-align:right">Acciones</th>
+              <th scope="col">Cliente / razón social</th>
+              <th scope="col">Cédula / documento</th>
+              <th scope="col">Teléfono de contacto</th>
+              <th scope="col">Domicilio legal</th>
+              <th scope="col" class="sj-col-num">Acciones</th>
             </tr>
           </thead>
           <tbody id="tablaClientes"></tbody>
         </table>
       </div>
-    </div>
+    </section>
   </div>
 
-  <div class="modal-fondo oculto" id="modalCliente">
+  <div class="modal-fondo oculto" id="modalCliente" role="dialog" aria-modal="true" aria-labelledby="tituloModalCliente">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px">
-        <h3 id="tituloModalCliente" style="margin:0">Nuevo Cliente</h3>
-        <button onclick="cerrarModalCliente()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
+      <div class="sj-modal-head">
+        <h3 id="tituloModalCliente">Nuevo cliente</h3>
+        <button class="sj-modal-cerrar" type="button" data-cerrar-modal-cliente aria-label="Cerrar">&times;</button>
       </div>
       <input type="hidden" id="clienteId" />
 
@@ -80,21 +78,21 @@
         </button>
       </div>
 
-      <label id="labelNombreCliente">Nombre y apellido</label>
-      <input id="fNombre" placeholder="Ej: Juan Pérez" autocomplete="off" />
+      <label id="labelNombreCliente" for="fNombre">Nombre y apellido</label>
+      <input id="fNombre" placeholder="Ej.: Juan Pérez" autocomplete="off" />
 
-      <label id="labelDocumentoCliente" class="sj-campo-secundario">Cédula de identidad</label>
-      <input id="fCedula" placeholder="Ej: 3.456.789" autocomplete="off" />
-      
-      <label style="margin-top:12px">Teléfono de Contacto</label>
-      <input id="fTelefono" placeholder="Ej: 0981 123456" />
-      
-      <label style="margin-top:12px">Dirección / Domicilio</label>
-      <input id="fDireccion" placeholder="Ej: Avda. Mcal. López c/ Perú, Asunción" />
-      
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px">
-        <button class="btn-secundario" onclick="cerrarModalCliente()">Cancelar</button>
-        <button class="btn-primario" onclick="guardarCliente()">Guardar Ficha</button>
+      <label id="labelDocumentoCliente" class="sj-campo-secundario" for="fCedula">Cédula de identidad</label>
+      <input id="fCedula" placeholder="Ej.: 3.456.789" autocomplete="off" />
+
+      <label for="fTelefono">Teléfono de contacto</label>
+      <input id="fTelefono" placeholder="Ej.: 0981 123456" />
+
+      <label for="fDireccion">Dirección / domicilio</label>
+      <input id="fDireccion" placeholder="Ej.: Avda. Mcal. López c/ Perú, Asunción" />
+
+      <div class="sj-modal-pie">
+        <button class="btn-secundario" type="button" data-cerrar-modal-cliente>Cancelar</button>
+        <button class="btn-primario" type="button" data-guardar-cliente>Guardar ficha</button>
       </div>
     </div>
   </div>

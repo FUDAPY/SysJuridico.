@@ -18,15 +18,20 @@ function pintarTabla() {
             <td data-label="Ubicación física">${escapeHtml(a.ubicacion || '—')}</td>
             <td data-label="Fecha de registro">${formatoFecha(a.createdAt)}</td>
             <td data-label="Acciones">
-              ${esAdmin
-                ? `<button class="btn-secundario" ${atributosAccionDelegada('editarArchivo', a)}>Editar</button>
-                   <button class="btn-peligro" ${atributosAccionDelegada('eliminarArchivo', a._id)}>Eliminar</button>`
-                : '—'}
+              <div class="sj-acciones">
+                ${esAdmin
+                  ? `<button class="btn-secundario btn-sm" ${atributosAccionDelegada('editarArchivo', a)}>Editar</button>
+                     <button class="btn-peligro btn-sm" ${atributosAccionDelegada('eliminarArchivo', a._id)}>Eliminar</button>`
+                  : '—'}
+              </div>
             </td>
           </tr>`
         )
         .join('')
-    : '<tr><td colspan="4">No hay archivos registrados.</td></tr>';
+    : '<tr><td colspan="4">No hay archivos registrados todavía.</td></tr>';
+
+  const contador = document.getElementById('contadorArchivos');
+  if (contador) contador.textContent = `${filtrados.length} de ${archivos.length} legajos`;
 }
 
 async function cargarArchivos() {
@@ -85,3 +90,15 @@ async function eliminarArchivo(id) {
 }
 
 cargarArchivos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.getElementById('buscador')?.addEventListener('input', pintarTabla);
+document.querySelectorAll('[data-abrir-modal-archivo]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalArchivo);
+});
+document.querySelectorAll('[data-cerrar-modal-archivo]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalArchivo);
+});
+document.querySelectorAll('[data-guardar-archivo]').forEach((boton) => {
+  boton.addEventListener('click', guardarArchivo);
+});

@@ -1,5 +1,5 @@
 // SysJurídico - Service Worker PWA (Offline Shell Cache)
-const CACHE_NAME = 'sysjuridico-shell-v4';
+const CACHE_NAME = 'sysjuridico-shell-v5';
 const OFFLINE_FALLBACK = '/offline.html';
 const STATIC_ASSETS = [
   '/',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   '/css/tokens.css',
   '/css/layout.css',
   '/css/components.css',
+  '/css/lexpy.css',
   '/css/sysjuridico-ui.css',
   '/js/api.js',
   '/js/layoutShell.js',

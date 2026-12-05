@@ -25,9 +25,10 @@ function pintarCalendario(anio, mes) {
   const nombresDias = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
   const primerDiaSemana = new Date(anio, mes, 1).getDay();
   const diasEnMes = new Date(anio, mes + 1, 0).getDate();
+  const TIPOS_CALENDARIO = ['audiencia', 'vencimiento', 'reunion', 'compromiso', 'otro'];
 
-  let html = nombresDias.map((d) => `<div class="cabecera-cal">${d}</div>`).join('');
-  for (let i = 0; i < primerDiaSemana; i += 1) html += '<div></div>';
+  let html = nombresDias.map((d) => `<div class="sj-cal-dow">${d}</div>`).join('');
+  for (let i = 0; i < primerDiaSemana; i += 1) html += '<div class="sj-cal-celda sj-cal-celda--vacia"></div>';
 
   for (let dia = 1; dia <= diasEnMes; dia += 1) {
     // Compara año, mes y día: evita arrastrar eventos de otros meses que
@@ -40,13 +41,15 @@ function pintarCalendario(anio, mes) {
         fecha.getDate() === dia
       );
     });
-    html += `<div class="dia-cal">
-      <div class="numero">${dia}</div>
+    html += `<div class="sj-cal-celda">
+      <div class="sj-cal-num">${dia}</div>
       ${eventosDelDia
-        .map(
-          (e) =>
-            `<div class="evento" title="${escapeHtml(e.titulo)}" ${atributosAccionDelegada('verEvento', e)}>${new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })} ${escapeHtml(e.titulo)}</div>`
-        )
+        .map((e) => {
+          const tipo = String(e.tipo || 'otro').toLowerCase();
+          const claseTipo = TIPOS_CALENDARIO.includes(tipo) ? tipo : 'otro';
+          const hora = new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' });
+          return `<button type="button" class="sj-cal-evento sj-cal-evento--${claseTipo}" title="${escapeHtml(e.titulo)}" ${atributosAccionDelegada('verEvento', e)}>${hora} ${escapeHtml(e.titulo)}</button>`;
+        })
         .join('')}
     </div>`;
   }
@@ -96,3 +99,17 @@ async function guardarEvento() {
 }
 
 cargarMes().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// Enlazado de la vista: sin manejadores inline, tolerante a CSP estricta.
+document.querySelectorAll('[data-abrir-modal-evento]').forEach((boton) => {
+  boton.addEventListener('click', abrirModalEvento);
+});
+document.querySelectorAll('[data-cerrar-modal-evento]').forEach((boton) => {
+  boton.addEventListener('click', cerrarModalEvento);
+});
+document.querySelectorAll('[data-guardar-evento]').forEach((boton) => {
+  boton.addEventListener('click', guardarEvento);
+});
+document.querySelectorAll('[data-cambiar-mes]').forEach((boton) => {
+  boton.addEventListener('click', () => cambiarMes(Number(boton.dataset.cambiarMes) || 0));
+});

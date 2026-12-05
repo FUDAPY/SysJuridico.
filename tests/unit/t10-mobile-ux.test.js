@@ -7,6 +7,8 @@ const publicDir = path.resolve(__dirname, '../../public');
 const readPublic = (file) => fs.readFileSync(path.join(publicDir, file), 'utf8');
 const sharedStyles = readPublic('css/styles.css');
 const chatPage = readPublic('lexpy.html');
+// Las reglas de vista del asistente se movieron a /css/lexpy.css para cumplir CSP.
+const chatStyles = readPublic('css/lexpy.css');
 const chatScript = readPublic('js/lexpy.js');
 const casesPage = readPublic('expedientes.html');
 const archivePage = readPublic('archivos.html');
@@ -20,7 +22,7 @@ test('T10.1 Chat muestra acciones rápidas móviles y completa consultas sin env
   ]) {
     assert.match(chatPage, new RegExp(`data-chat-action="${action}"[^>]*>[^<]*${label}`));
   }
-  assert.match(chatPage, /@media \(max-width: 768px\)[\s\S]*?\.chat-quick-actions\s*\{\s*display: grid/);
+  assert.match(chatStyles, /@media \(max-width: 768px\)[\s\S]*?\.chat-quick-actions\s*\{\s*display: grid/);
   assert.match(chatScript, /const promptsAccionChat = \{[\s\S]*?ley:[\s\S]*?caso:[\s\S]*?internet:/);
   assert.match(chatScript, /campo\.value = campo\.value\.trim\(\) \? `\$\{campo\.value\.trim\(\)\}\\n\\n\$\{prompt\}` : prompt/);
   assert.match(chatScript, /campo\.focus\(\)/);
@@ -28,8 +30,8 @@ test('T10.1 Chat muestra acciones rápidas móviles y completa consultas sin env
 
 test('T10.2 enlaces de fuentes conservan navegación segura y un área táctil móvil', () => {
   assert.match(chatScript, /class="fuente-enlace"[^>]+rel="noopener noreferrer"/);
-  assert.match(chatPage, /@media \(max-width: 768px\)[\s\S]*?\.chat-asistente a\.fuente-enlace\s*\{[\s\S]*?min-height:\s*44px/);
-  assert.match(chatPage, /\.fuente-enlace:focus-visible/);
+  assert.match(chatStyles, /@media \(max-width: 768px\)[\s\S]*?\.chat-asistente a\.fuente-enlace\s*\{[\s\S]*?min-height:\s*44px/);
+  assert.match(chatStyles, /\.fuente-enlace:focus-visible/);
 });
 
 test('T10.3 búsqueda y acciones principales quedan adheridas arriba en expedientes e inventario documental', () => {
@@ -51,6 +53,6 @@ test('T10.4 tarjetas de expedientes y documentos tienen campos identificables y 
 
 test('T10.5 mobile controls constrain chat and table layouts to the viewport', () => {
   assert.match(sharedStyles, /@media \(max-width: 768px\)\s*\{[\s\S]*?overflow-x:\s*hidden\s*!important/);
-  assert.match(chatPage, /grid-template-columns:\s*44px 44px minmax\(0, 1fr\) auto/);
-  assert.match(chatPage, /\.chat-quick-actions\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(chatStyles, /grid-template-columns:\s*44px 44px minmax\(0, 1fr\) auto/);
+  assert.match(chatStyles, /\.chat-quick-actions\s*\{[\s\S]*?grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
 });
