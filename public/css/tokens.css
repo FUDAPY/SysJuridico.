@@ -72,12 +72,21 @@
   --toque-min: 44px;
 
   /* ---------- Overlay institucional (Palacio de Justicia) ---------------- */
+  /* Gradiente único reutilizado por el hero del Inicio y por el login.
+     Se declara con paradas explícitas para que la imagen del Palacio de
+     Justicia nunca quede sin la capa de contraste grafito. */
   --overlay-institucional: linear-gradient(
-    90deg,
+    95deg,
     rgba(20, 24, 33, 0.92) 0%,
-    rgba(20, 24, 33, 0.68) 60%,
+    rgba(20, 24, 33, 0.72) 55%,
     rgba(20, 24, 33, 0.45) 100%
   );
+  --overlay-acceso: linear-gradient(
+    135deg,
+    rgba(20, 24, 33, 0.88) 0%,
+    rgba(20, 24, 33, 0.68) 100%
+  );
+  --imagen-institucional: url('/img/fondo.jpg');
 }
 
 /* ==========================================================================

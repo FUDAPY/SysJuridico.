@@ -575,12 +575,29 @@ async function cargarMetricasTokensAdmin() {
     ]);
 
     if (estado?.global) {
-      const { tokensUsados, limiteTokens, porcentaje, totalPeticiones, peticionesDesdeCache } = estado.global;
+      // El backend expone los campos con los nombres `*Global*`; se aceptan los
+      // alias cortos por compatibilidad y todo valor no numérico cae a 0.
+      const global = estado.global;
+      const aNumero = (valor) => {
+        const numero = Number(valor);
+        return Number.isFinite(numero) && numero >= 0 ? numero : 0;
+      };
+      const tokensUsados = aNumero(global.tokensUsadosGlobal ?? global.tokensUsados);
+      const limiteTokens = aNumero(global.limiteGlobalTokens ?? global.limiteTokens);
+      const totalPeticiones = aNumero(global.totalPeticiones);
+      const peticionesDesdeCache = aNumero(global.peticionesDesdeCache);
+      const porcentaje = Number.isFinite(Number(global.porcentajeGlobal ?? global.porcentaje))
+        ? Number(global.porcentajeGlobal ?? global.porcentaje)
+        : limiteTokens > 0
+          ? Math.min(100, Math.round((tokensUsados / limiteTokens) * 1000) / 10)
+          : 0;
+
       const formatNum = (num) => {
-        if (num >= 1000000000) return (num / 1000000000).toFixed(2) + 'B';
-        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
-        if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
-        return String(num);
+        const n = aNumero(num);
+        if (n >= 1000000000) return (n / 1000000000).toFixed(2) + 'B';
+        if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+        if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+        return String(n);
       };
 
       const elUsados = document.getElementById('kpiTokensUsadosAdmin');
@@ -620,15 +637,25 @@ async function cargarMetricasTokensAdmin() {
           tabla.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:12px; color:var(--texto-muted);">Sin registros de consumo aún.</td></tr>';
         } else {
           tabla.innerHTML = ranking.map((r) => {
-            const pct = r.limiteMensual > 0 ? Math.round((r.tokensUsadosMes / r.limiteMensual) * 100) : 0;
-            const formatShort = (n) => (n >= 1000000 ? (n / 1000000).toFixed(1) + 'M' : (n >= 1000 ? (n / 1000).toFixed(0) + 'k' : n));
+            const limiteMensual = Number.isFinite(Number(r.limiteMensual)) ? Number(r.limiteMensual) : 0;
+            const tokensMes = Number.isFinite(Number(r.tokensUsadosMes)) ? Number(r.tokensUsadosMes) : 0;
+            const pct = limiteMensual > 0 ? Math.round((tokensMes / limiteMensual) * 100) : 0;
+            const formatShort = (n) => {
+              const valor = Number.isFinite(Number(n)) ? Number(n) : 0;
+              if (valor >= 1000000000) return (valor / 1000000000).toFixed(2) + 'B';
+              if (valor >= 1000000) return (valor / 1000000).toFixed(1) + 'M';
+              if (valor >= 1000) return (valor / 1000).toFixed(0) + 'k';
+              return String(valor);
+            };
+            const nombre = r.nombre || r.email || 'Sin identificar';
+            const rol = r.rol || 'abogado';
             return `
               <tr>
-                <td><strong>${escapeHtml(r.nombre)}</strong><br><small style="color:var(--texto-muted);">${escapeHtml(r.email)}</small></td>
-                <td><span class="badge" style="background:var(--bg-subtle); color:var(--texto-muted); font-size:0.7rem;">${escapeHtml(r.rol)}</span></td>
-                <td style="font-weight:700; color:var(--azul-accent);">${formatShort(r.tokensUsadosMes)}</td>
-                <td>${formatShort(r.limiteMensual)} (${pct}%)</td>
-                <td>${r.archivosUsadosMes || 0} / ${r.limiteArchivosMensual || 100}</td>
+                <td><strong>${escapeHtml(nombre)}</strong><br><small style="color:var(--texto-muted);">${escapeHtml(r.email || '—')}</small></td>
+                <td><span class="badge" style="background:var(--bg-subtle); color:var(--texto-muted); font-size:0.7rem;">${escapeHtml(rol)}</span></td>
+                <td style="font-weight:700; color:var(--azul-accent);">${formatShort(tokensMes)}</td>
+                <td>${formatShort(limiteMensual)} (${pct}%)</td>
+                <td>${Number(r.archivosUsadosMes) || 0} / ${Number(r.limiteArchivosMensual) || 100}</td>
                 <td>
                   <span class="badge ${pct >= 98 ? 'badge-rojo' : pct >= 80 ? 'badge-dorado' : 'badge-verde'}">
                     ${pct >= 98 ? 'Bloqueado' : pct >= 80 ? 'Alerta' : 'Normal'}

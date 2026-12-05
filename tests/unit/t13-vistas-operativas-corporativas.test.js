@@ -110,9 +110,10 @@ test('T13.3 todo atributo data-* de enlace tiene su selector registrado en el JS
   assert.deepEqual(pendientes, [], `Atributos sin listener: ${pendientes.join(', ')}`);
 });
 
-test('T13.4 el Service Worker precachea la hoja del asistente y versiona el shell v5', () => {
+test('T13.4 el Service Worker precachea la hoja del asistente y versiona el shell actual', () => {
   const sw = readPublic('sw.js');
-  assert.match(sw, /CACHE_NAME\s*=\s*['"]sysjuridico-shell-v5['"]/);
+  const version = Number((sw.match(/sysjuridico-shell-v(\d+)/) || [])[1]);
+  assert.ok(version >= 6, `el shell debe estar en v6 o superior (actual: v${version})`);
   assert.match(sw, /'\/css\/lexpy\.css'/);
   assert.match(sw, /'\/css\/components\.css'/);
 });

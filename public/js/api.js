@@ -416,10 +416,13 @@ const ICONOS_NAV = {
   mas: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 
-function iconoSvg(clave) {
+function iconoSvg(clave, tamano) {
   const trazo = ICONOS_NAV[clave];
   if (!trazo) return '';
-  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${trazo}</svg>`;
+  // Tamaño explícito en el propio SVG: sin atributos width/height el navegador
+  // lo expande hasta llenar el contenedor (íconos de cientos de píxeles).
+  const medida = Number(tamano) > 0 ? Number(tamano) : 19;
+  return `<svg width="${medida}" height="${medida}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${trazo}</svg>`;
 }
 
 // Construye la barra lateral de navegación según el rol del usuario (100% Blanco Institucional)
@@ -706,7 +709,7 @@ function inyectarWidgetLexpyFlotante(paginaActiva) {
   btn.setAttribute('aria-label', 'Consultar a Techapyrã IA');
   // Ícono de asistente en trazo fino; el color y el fondo los define layout.css.
   btn.innerHTML =
-    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4.5" y="7" width="15" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M9.5 16.5h5"/></svg>';
+    '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4.5" y="7" width="15" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M9.5 16.5h5"/></svg>';
   document.body.appendChild(btn);
 }
 

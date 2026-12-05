@@ -155,7 +155,10 @@ test('T11.3 api.js y lexpy.js se ejecutan juntos y agregarBurbuja puede crear ac
 
 test('T11.4 el Service Worker invalida su shell anterior y usa red primero para HTML y JS', () => {
   const sw = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*['"]sysjuridico-shell-v5['"]/);
+  // El shell se versiona con un sufijo creciente: al desplegar una hoja nueva
+  // la versión debe subir para purgar la caché anterior de los clientes.
+  const version = Number((sw.match(/sysjuridico-shell-v(\d+)/) || [])[1]);
+  assert.ok(version >= 6, `el shell debe estar en v6 o superior (actual: v${version})`);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(sw, /key\.startsWith\(['"]sysjuridico-shell-['"]\)/);

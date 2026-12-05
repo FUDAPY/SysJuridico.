@@ -2218,3 +2218,19 @@ body > .sj-auth {
   justify-content: flex-start;
   margin-top: 4px;
 }
+
+/* --------------------------------------------------------------------------
+   17. UTILIDADES COMPARTIDAS POR EL SHELL
+   Clases usadas por los modales y formularios inyectados desde public/js/api.js.
+   -------------------------------------------------------------------------- */
+.w-full {
+  width: 100%;
+}
+
+.error-msg {
+  color: var(--status-danger-text);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  font-weight: 500;
+}
+

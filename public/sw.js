@@ -1,5 +1,7 @@
 // SysJurídico - Service Worker PWA (Offline Shell Cache)
-const CACHE_NAME = 'sysjuridico-shell-v5';
+// v6: purga las hojas CSS cacheadas con el orden de cascada anterior
+// (styles.css/sysjuridico-ui.css después del sistema de diseño).
+const CACHE_NAME = 'sysjuridico-shell-v6';
 const OFFLINE_FALLBACK = '/offline.html';
 const STATIC_ASSETS = [
   '/',

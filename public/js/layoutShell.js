@@ -36,14 +36,15 @@
   function icono(clave, tamano) {
     const trazo = TRAZOS[clave];
     if (!trazo) return null;
+    // Tamaño explícito obligatorio: un SVG sin width/height dentro de un
+    // contenedor flex se expande hasta ocupar cientos de píxeles.
+    const medida = Number(tamano) > 0 ? Number(tamano) : 18;
     const svg = document.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(medida));
+    svg.setAttribute('height', String(medida));
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
-    if (tamano) {
-      svg.setAttribute('width', String(tamano));
-      svg.setAttribute('height', String(tamano));
-    }
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', trazo);
     path.setAttribute('fill', 'none');
