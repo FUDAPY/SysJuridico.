@@ -11,6 +11,16 @@ const {
   validarObjectId,
 } = require('../services/accessControlService');
 const { verificarDisponibilidadTokens, registrarConsumoArchivo } = require('../services/tokenAccountingService');
+const {
+  LIMITE_MENSAJES_CONTEXTO,
+  leerMemoriaExpediente,
+  construirContextoContinuidad,
+  normalizarMensajesRecientes,
+} = require('../services/chatMemoryService');
+const {
+  resolverEstudioId,
+  registrarTurnoMemoria,
+} = require('./lexpyMemoriaController');
 
 const EXTENSIONES_ADJUNTOS_PERMITIDAS = new Set(['pdf', 'docx', 'doc', 'txt', 'html', 'png', 'jpg', 'jpeg', 'webp']);
 const MAX_ADJUNTOS_TURNO = 5;
@@ -34,6 +44,33 @@ const chat = asyncHandler(async (req, res) => {
     sesionExistente = await SesionChat.findById(sesionId);
     if (sesionExistente && !esAdmin(req.usuario) && String(sesionExistente.usuario) !== String(req.usuario._id)) {
       throw new ApiError(403, 'No tiene permisos para continuar esta sesión de chat.');
+    }
+  }
+
+  // Memoria conversacional persistente: se lee la bitácora .md del expediente y
+  // los últimos turnos para inyectar continuidad sin repetir explicaciones.
+  let contextoMemoria = '';
+  let estudioMemoria = null;
+  if (expedienteAutorizado) {
+    try {
+      estudioMemoria = resolverEstudioId(req.usuario, expedienteAutorizado);
+      const memoriaMd = leerMemoriaExpediente({
+        estudioId: estudioMemoria,
+        expedienteId: expedienteAutorizado._id,
+      });
+      const sesionPrevia = sesionExistente
+        || await SesionChat.findOne({ usuario: req.usuario._id, expediente: expedienteAutorizado._id })
+          .sort({ updatedAt: -1 })
+          .lean();
+      contextoMemoria = construirContextoContinuidad({
+        memoriaMd,
+        mensajes: sesionPrevia?.mensajes || [],
+        caratula: expedienteAutorizado.caratula,
+        limite: LIMITE_MENSAJES_CONTEXTO,
+      });
+    } catch (errMem) {
+      console.warn('[LexPY] No se pudo cargar la memoria persistente del expediente:', errMem.message);
+      contextoMemoria = '';
     }
   }
 
@@ -142,6 +179,7 @@ const chat = asyncHandler(async (req, res) => {
     modo: modo || 'MODO_CHAT',
     archivosAdjuntos: archivosProcesados,
     forzarWeb: Boolean(forzarWeb),
+    contextoMemoria,
   });
 
   if (resultado.bloqueado) {
@@ -159,6 +197,7 @@ const chat = asyncHandler(async (req, res) => {
   if (!sesion) {
     sesion = await SesionChat.create({
       usuario: req.usuario._id,
+      estudioId: expedienteAutorizado ? (expedienteAutorizado.estudioId || req.usuario.estudioId || null) : (req.usuario.estudioId || null),
       titulo: pregunta.slice(0, 60),
       cliente: cliente || null,
       expediente: expedienteAutorizado ? expedienteAutorizado._id : null,
@@ -168,7 +207,23 @@ const chat = asyncHandler(async (req, res) => {
 
   sesion.mensajes.push({ rol: 'usuario', contenido: pregunta });
   sesion.mensajes.push({ rol: 'asistente', contenido: respuesta, fuenteRespuesta: fuente });
+  // Cota de seguridad: la ventana deslizante vive en la bitácora .md, no en el array.
+  if (sesion.mensajes.length > 120) sesion.mensajes = sesion.mensajes.slice(-120);
   await sesion.save();
+
+  // Bitácora .md por expediente: append del turno + resumen vivo actualizado.
+  if (expedienteAutorizado && estudioMemoria) {
+    await registrarTurnoMemoria({
+      expediente: expedienteAutorizado,
+      estudioId: estudioMemoria,
+      usuarioId: req.usuario._id,
+      usuarioNombre: req.usuario.nombre || req.usuario.nombreCompleto || 'Abogado',
+      sesion,
+      pregunta,
+      respuesta,
+      fuenteRespuesta: fuente,
+    });
+  }
 
   // Enrutamiento inteligente de memoria persistente (Destino A, B o C)
   enrutarMemoriaTurno({

@@ -184,10 +184,10 @@ Todo el razonamiento de Techapyrã IA emana de un único archivo: `server/config
 | `Usuario` | `usuarios` | `nombreCompleto`, `email`, `password`, `rol` (`admin`, `abogado`), `matriculaCSJ`, `cedula`, `csjCredentialsEncrypted`, `cuotaUso` (límite y consumo de tokens y archivos mensual). |
 | `ConsumoGlobalIA` | `consumo_global_ia` | `periodo` (YYYY-MM), `tokensUsadosGlobal`, `limiteGlobalTokens` (9.5B default), `totalPeticiones`, `peticionesDesdeCache`. |
 | `NormativaCache` | `normativa_caches` | `hashPregunta`, `preguntaNormalizada`, `respuesta`, `fuente`, `docsOtelax`, TTL automático de 7 días (0 tokens consumidos). |
-| `Expediente` | `expedientes` | `caratula`, `numero`, `ano`, `juzgado`, `fuero`, `materia`, `cliente`, `abogadoAsignado`, `estado`, `honorariosTotales`, `saldoPendiente`, `planPagos`, `memoriaPersistente`. |
+| `Expediente` | `expedientes` | `caratula`, `numero`, `ano`, `juzgado`, `fuero`, `materia`, `cliente`, `abogadoAsignado`, `estado`, `honorariosTotales`, `saldoPendiente`, `planPagos`, `memoriaPersistente`, `memoriaIA` (rutas relativas de `memoria_ia.md` / `chat_historial.md`, último acceso y total de turnos). |
 | `DocumentoExpediente` | `documentos_expedientes` | `expediente`, `nombre`, `tipo`, `tamano`, `datos` (Buffer), `textoExtraido`, `textoExtraidoAt`, `resumenIA`, `esEscaneado`, `esEscritoEditor`, `version`, `versiones`. |
 | `BorradorEditor` | `borradores_editor` | `usuario`, `expediente`, `titulo`, `contenidoHtml`, `contenidoTexto`, `versionActual`, `versiones` (historial cronológico), `documentoExpediente`. |
-| `SesionChat` | `sesiones_chat` | `usuario`, `titulo`, `cliente`, `expediente`, `mensajes` (`rol`, `contenido`, `fuenteRespuesta`). |
+| `SesionChat` | `sesiones_chat` | `usuario`, `estudioId`, `titulo`, `cliente`, `expediente`, `mensajes` (`rol`, `contenido`, `fuenteRespuesta`, `fuentes`), `resumenMemoriaMd`, `rutaMemoriaMd`, `rutaHistorialMd`, `ultimaActividad`, `totalTurnos`. |
 | `Cliente` | `clientes` | `nombreCompleto`, `cedula`, `ruc`, `telefono`, `email`, `direccion`, `creadoPor`. |
 | `Credito` | `creditos` | `cliente`, `expediente`, `concepto`, `montoTotal`, `saldoPendiente`, `pagos` (control de honorarios). |
 | `EventoAgenda` | `eventos_agenda` | `titulo`, `tipo` (`vencimiento`, `audiencia`, `reunion`), `fechaInicio`, `fechaFin`, `expediente`, `responsable`, `estado`. |
@@ -215,6 +215,10 @@ Todo el razonamiento de Techapyrã IA emana de un único archivo: `server/config
 | `POST` | `/api/expedientes/:id/documentos` | `protect` | Sube archivo (.pdf, .docx, .png), extrae texto y genera resumen analítico. |
 | `POST` | `/api/lexpy/chat` | `protect` | Consulta a Techapyrã IA con verificación de tokens, RAG quirúrgico, caché de 7 días y DuckDuckGo backend search. |
 | `POST` | `/api/lexpy/redactar` | `protect` | Genera borradores completos de demandas, contestaciones y contratos. |
+| `GET` | `/api/lexpy/sesion?expedienteId=` | `protect` | Reanuda la conversación: últimos turnos, memoria viva (`memoria_ia.md`) y fecha de última actividad. Con ACL + aislamiento por `estudioId`. |
+| `POST` | `/api/lexpy/sesion/nueva` | `protect` | Archiva la conversación actual (marca de corte en `chat_historial.md`) sin tocar la memoria; `reiniciarMemoria=true` la reinicia (sólo titular/admin). |
+| `GET` | `/api/lexpy/memoria/:expedienteId/descargar?tipo=memoria\|historial` | `protect` | Descarga autenticada del `.md` (`text/markdown; charset=utf-8`, `Content-Disposition: attachment`). Nunca expone `/app/data`. |
+| `POST` | `/api/lexpy/memoria/:expedienteId/resumen` | `protect` | Refresca el resumen consolidado de la memoria desde la cronología del expediente (0 tokens de IA). |
 | `POST` | `/api/v1/editor/guardar` | `protect` | Guarda y versiona automáticamente escritos judiciales vinculados o independientes. |
 | `GET` | `/api/v1/editor/borradores` | `protect` | Lista borradores guardados del usuario en el Editor Forense. |
 | `POST` | `/api/v1/editor/borradores/:id/restaurar/:v` | `protect` | Restaura una versión histórica previa del escrito resguardando la actual. |
@@ -251,6 +255,7 @@ El sistema requiere las siguientes variables de configuración en su entorno de 
 | `LEXPY_AI_API_KEY` | No | Clave de API para proveedores alternativos de IA. |
 | `LEXPY_AI_BASE_URL` | No | URL base de la API de IA alternativa (ej. `https://api.deepseek.com/v1`). |
 | `LEXPY_AI_MODEL` | No | Modelo a emplear en el proveedor alternativo (ej. `deepseek-chat`). |
+| `CHAT_MEMORY_DIR` | No | Raíz de la memoria conversacional por expediente (por defecto `/app/data/expedientes_memoria`). Debe vivir dentro del volumen persistente; estructura `estudio_<id>/expediente_<id>/{memoria_ia.md,chat_historial.md}`. |
 
 ---
 

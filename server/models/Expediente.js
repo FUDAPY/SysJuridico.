@@ -123,6 +123,18 @@ const expedienteSchema = new mongoose.Schema(
         autorNombre: { type: String, default: '' },
       },
     ],
+
+    // ---- Memoria conversacional persistente de Techapyrã IA (archivos .md) ----
+    // Las rutas son relativas al volumen persistente: nunca se exponen como
+    // carpeta estática; la descarga pasa siempre por un endpoint autenticado.
+    memoriaIA: {
+      rutaMemoriaMd: { type: String, default: '' },
+      rutaHistorialMd: { type: String, default: '' },
+      resumenMd: { type: String, default: '' },
+      ultimaActividad: { type: Date, default: null },
+      totalTurnos: { type: Number, default: 0, min: 0 },
+      actualizadaEn: { type: Date, default: null },
+    },
   },
   { timestamps: true }
 );

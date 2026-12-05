@@ -58,6 +58,7 @@ function buildTechapyraPrompt({
   modo = 'MODO_CHAT',
   estiloForense = '',
   contextoExpedientes = '',
+  contextoMemoria = '',
   contextoOtelaxWisdom = '',
   reglasAdicionales = '',
 } = {}) {
@@ -75,6 +76,12 @@ function buildTechapyraPrompt({
 
   if (contextoExpedientes && contextoExpedientes.trim()) {
     bloques.push(contextoExpedientes.trim());
+  }
+
+  // Memoria conversacional persistente del expediente: se ubica junto al
+  // contexto de la causa porque pertenece a la misma Capa 1 (memoria privada).
+  if (contextoMemoria && contextoMemoria.trim()) {
+    bloques.push(contextoMemoria.trim());
   }
 
   if (contextoOtelaxWisdom && contextoOtelaxWisdom.trim()) {

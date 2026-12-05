@@ -356,3 +356,155 @@
 .chat-borrador-titulo {
   margin: 0;
 }
+
+/* --------------------------------------------------------------------------
+   Barra discreta de estado de la memoria persistente del expediente
+   -------------------------------------------------------------------------- */
+.lexpy-memoria-barra {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding: 8px 16px;
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.lexpy-memoria-barra[hidden] {
+  display: none !important;
+}
+
+.lexpy-memoria-barra__punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-gold, #b8924a);
+  box-shadow: 0 0 0 3px rgba(184, 146, 74, 0.16);
+  flex-shrink: 0;
+}
+
+.lexpy-memoria-barra__texto {
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lexpy-memoria-barra__acciones {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.lexpy-memoria-barra__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+.lexpy-memoria-barra__btn:hover {
+  border-color: var(--brand-gold, #b8924a);
+  color: var(--text-primary);
+  background: var(--brand-gold-soft, #f8f3e8);
+}
+
+.lexpy-memoria-barra__btn:focus-visible {
+  outline: 2px solid var(--brand-gold, #b8924a);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Modal ligero de lectura del resumen consolidado (.md)
+   -------------------------------------------------------------------------- */
+.lexpy-modal-memoria {
+  max-width: 760px;
+  width: min(760px, 94vw);
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lexpy-modal-memoria__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lexpy-modal-memoria__cabecera h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.lexpy-modal-memoria__cerrar {
+  border: none;
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.lexpy-modal-memoria__meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.lexpy-modal-memoria__texto {
+  width: 100%;
+  resize: vertical;
+  min-height: 320px;
+  max-height: 62vh;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm, 10px);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.lexpy-modal-memoria__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 768px) {
+  .lexpy-memoria-barra {
+    padding: 8px 10px;
+  }
+
+  .lexpy-memoria-barra__acciones {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .lexpy-memoria-barra__btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 40px;
+  }
+}

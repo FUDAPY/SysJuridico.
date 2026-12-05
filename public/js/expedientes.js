@@ -306,6 +306,9 @@ async function cargarExpedientes() {
               <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('verDetalleExpediente', e)} title="Ver detalles y documentación">
                 👁️ Ver
               </button>
+              <a href="/lexpy.html?expediente=${encodeURIComponent(e._id)}" class="boton btn-secundario btn-sm" title="Retomar la conversación con Techapyrã IA en esta causa">
+                💬 IA
+              </a>
               <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('abrirModalGestionPDF', e._id, e.caratula || '')} title="Subir y gestionar PDFs">
                 📎 PDFs / Docs
               </button>
@@ -447,6 +450,87 @@ function verDetalleExpediente(expediente) {
   }
 
   cargarDocumentosExpediente(expediente._id);
+  cargarEstadoMemoriaIA(expediente._id);
+}
+
+// ---------- Memoria conversacional persistente de Techapyrã IA (.md) ----------
+let estadoMemoriaExpediente = null;
+
+function acortarTextoMemoria(texto, maximo = 320) {
+  const limpio = String(texto || '')
+    .replace(/^---[\s\S]*?---/, '')
+    .replace(/[#*_`>]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!limpio) return '';
+  return limpio.length > maximo ? `${limpio.slice(0, maximo)}…` : limpio;
+}
+
+async function cargarEstadoMemoriaIA(expedienteId) {
+  const badge = document.getElementById('detMemoriaEstado');
+  const resumen = document.getElementById('detMemoriaResumen');
+  const btnMemoria = document.getElementById('btnDescargarMemoriaIA');
+  const btnHistorial = document.getElementById('btnDescargarHistorialIA');
+  estadoMemoriaExpediente = null;
+
+  if (btnMemoria) btnMemoria.disabled = true;
+  if (btnHistorial) btnHistorial.disabled = true;
+
+  try {
+    const info = await apiFetch(`/lexpy/sesion?expedienteId=${encodeURIComponent(expedienteId)}`);
+    estadoMemoriaExpediente = info && typeof info === 'object' ? info : null;
+
+    if (badge) {
+      const tiene = Boolean(info?.tieneMemoria);
+      badge.textContent = tiene
+        ? `Memoria activa · ${Number(info?.totalTurnos) || 0} turno(s)`
+        : 'Sin memoria registrada';
+      badge.style.background = tiene ? '#F0FDF4' : '#F8FAFC';
+      badge.style.color = tiene ? '#16A34A' : '#475569';
+      badge.style.borderColor = tiene ? '#BBF7D0' : '#E2E8F0';
+    }
+
+    if (resumen) {
+      const extracto = acortarTextoMemoria(info?.memoriaMd);
+      resumen.textContent = extracto || 'Todavía no hay consultas registradas con Techapyrã IA en esta causa.';
+    }
+
+    if (btnMemoria) btnMemoria.disabled = !info?.tieneMemoria;
+    if (btnHistorial) btnHistorial.disabled = !info?.tieneHistorial;
+  } catch (err) {
+    if (badge) badge.textContent = 'Memoria no disponible';
+    if (resumen) resumen.textContent = `No se pudo leer la memoria del expediente: ${err.message}`;
+  }
+}
+
+function retomarChatMemoriaIA() {
+  if (!expedienteActual) return;
+  window.location.href = `/lexpy.html?expediente=${encodeURIComponent(expedienteActual._id)}`;
+}
+
+async function descargarMemoriaIAExpediente(tipo = 'memoria') {
+  if (!expedienteActual) return;
+  try {
+    const { token } = obtenerSesion();
+    const respuesta = await fetch(
+      `/api/lexpy/memoria/${encodeURIComponent(expedienteActual._id)}/descargar?tipo=${tipo === 'historial' ? 'historial' : 'memoria'}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    if (!respuesta.ok) throw new Error('El archivo de memoria no está disponible.');
+
+    const blob = await respuesta.blob();
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `${tipo === 'historial' ? 'chat_historial' : 'memoria_ia'}.md`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+    URL.revokeObjectURL(url);
+    mostrarToast('Archivo Markdown descargado.');
+  } catch (err) {
+    mostrarToast(`No se pudo descargar la memoria: ${err.message}`, { tipo: 'error' });
+  }
 }
 
 function cerrarModalDetalle() {
@@ -1113,3 +1197,8 @@ cargarSelects().then(() => {
   cargarExpedientes();
   verificarEstadoCSJ();
 }).catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+
+// ---- Memoria IA (.md) dentro de la ficha del expediente ----
+document.getElementById('btnRetomarMemoriaIA')?.addEventListener('click', retomarChatMemoriaIA);
+document.getElementById('btnDescargarMemoriaIA')?.addEventListener('click', () => descargarMemoriaIAExpediente('memoria'));
+document.getElementById('btnDescargarHistorialIA')?.addEventListener('click', () => descargarMemoriaIAExpediente('historial'));

@@ -3,6 +3,118 @@ renderBarraLateral('lexpy');
 
 let sesionId = null;
 
+// ==========================================================================
+// MEMORIA CONVERSACIONAL PERSISTENTE (por expediente, archivos .md)
+// ==========================================================================
+const CLAVE_ULTIMO_EXPEDIENTE_LEXP = 'sysjuridico_lexpy_ultimo_expediente';
+
+const estadoMemoria = {
+  expedienteId: null,
+  sesionId: null,
+  caratula: '',
+  memoriaMd: '',
+  ultimaActividad: null,
+  totalTurnos: 0,
+  descargas: null,
+};
+
+function formatearFechaHoraMemoria(valor) {
+  if (!valor) return '';
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return '';
+  return fecha.toLocaleString('es-PY', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function recordarUltimoExpediente(expedienteId) {
+  try {
+    if (expedienteId) localStorage.setItem(CLAVE_ULTIMO_EXPEDIENTE_LEXP, expedienteId);
+    else localStorage.removeItem(CLAVE_ULTIMO_EXPEDIENTE_LEXP);
+  } catch (err) {
+    // Almacenamiento no disponible (navegación privada): se reanuda sólo en memoria.
+  }
+}
+
+function leerUltimoExpediente() {
+  try {
+    return localStorage.getItem(CLAVE_ULTIMO_EXPEDIENTE_LEXP) || '';
+  } catch (err) {
+    return '';
+  }
+}
+
+function actualizarBarraMemoria() {
+  const barra = document.getElementById('memoriaBarra');
+  const texto = document.getElementById('memoriaBarraTexto');
+  if (!barra) return;
+
+  const activa = Boolean(estadoMemoria.expedienteId);
+  if (barra.classList) barra.classList.toggle('lexpy-memoria-barra--activa', activa);
+  barra.hidden = !activa;
+  if (!activa || !texto) return;
+
+  const fecha = formatearFechaHoraMemoria(estadoMemoria.ultimaActividad);
+  texto.textContent = fecha
+    ? `Memoria activa · Última sesión: ${fecha}`
+    : 'Memoria activa · Primera sesión de esta causa';
+}
+
+function renderHistorialMemoria(mensajes) {
+  const contenedor = document.getElementById('chatMensajes');
+  if (!contenedor || !Array.isArray(mensajes) || !mensajes.length) return;
+
+  contenedor.innerHTML = '';
+  mensajes.forEach((mensaje) => {
+    const contenido = mensaje && mensaje.contenido ? mensaje.contenido : '';
+    if (!contenido) return;
+    const esUsuario = mensaje.rol === 'usuario';
+    agregarBurbuja(contenido, esUsuario, esUsuario ? null : (mensaje.fuenteRespuesta || null), null);
+  });
+}
+
+async function cargarMemoriaExpediente(expedienteId, { reanudar = true } = {}) {
+  if (!expedienteId) {
+    estadoMemoria.expedienteId = null;
+    estadoMemoria.sesionId = null;
+    estadoMemoria.caratula = '';
+    estadoMemoria.memoriaMd = '';
+    estadoMemoria.ultimaActividad = null;
+    estadoMemoria.descargas = null;
+    actualizarBarraMemoria();
+    return;
+  }
+
+  try {
+    const datos = await apiFetch(`/lexpy/sesion?expedienteId=${encodeURIComponent(expedienteId)}`);
+    const info = datos && !Array.isArray(datos) ? datos : {};
+
+    estadoMemoria.expedienteId = info.expedienteId || expedienteId;
+    estadoMemoria.sesionId = info.sesionId || null;
+    estadoMemoria.caratula = info.caratula || '';
+    estadoMemoria.memoriaMd = info.memoriaMd || '';
+    estadoMemoria.ultimaActividad = info.ultimaActividad || null;
+    estadoMemoria.totalTurnos = Number(info.totalTurnos) || 0;
+    estadoMemoria.descargas = info.descargas || null;
+
+    sesionId = estadoMemoria.sesionId;
+    recordarUltimoExpediente(estadoMemoria.expedienteId);
+    actualizarBarraMemoria();
+
+    if (reanudar && Array.isArray(info.mensajes) && info.mensajes.length) {
+      renderHistorialMemoria(info.mensajes);
+    }
+  } catch (err) {
+    console.warn('No se pudo cargar la memoria del expediente:', err.message);
+    estadoMemoria.expedienteId = expedienteId;
+    actualizarBarraMemoria();
+  }
+}
+
 function seleccionarTab(tab) {
   document.getElementById('tabChat').classList.toggle('activo', tab === 'chat');
   document.getElementById('tabRedactor').classList.toggle('activo', tab === 'redactor');
@@ -16,14 +128,7 @@ function usarSugerencia(texto) {
 }
 
 function limpiarChat() {
-  sesionId = null;
-  const contenedor = document.getElementById('chatMensajes');
-  contenedor.innerHTML = `
-    <div class="chat-burbuja chat-asistente">
-      <strong>¡Nueva conversación iniciada!</strong>
-      <p style="margin-top:4px">¿En qué asunto legal o trámite procesal puedo ayudarte?</p>
-    </div>
-  `;
+  iniciarNuevaConversacion();
 }
 
 async function cargarSelectsRedactor() {
@@ -315,6 +420,116 @@ function manejarSeleccionArchivosChat(event) {
   });
 })();
 
+async function descargarMemoriaIA(tipo = 'memoria') {
+  const expedienteId = estadoMemoria.expedienteId;
+  if (!expedienteId) {
+    mostrarToast('Seleccioná un expediente para descargar su memoria.', { tipo: 'aviso' });
+    return;
+  }
+
+  try {
+    const { token } = obtenerSesion();
+    const respuesta = await fetch(
+      `/api/lexpy/memoria/${encodeURIComponent(expedienteId)}/descargar?tipo=${tipo === 'historial' ? 'historial' : 'memoria'}`,
+      { headers: token ? { Authorization: `Bearer ${token}` } : {} }
+    );
+    if (!respuesta.ok) throw new Error('No se pudo descargar el archivo de memoria.');
+
+    const blob = await respuesta.blob();
+    const url = URL.createObjectURL(blob);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `${tipo === 'historial' ? 'chat_historial' : 'memoria_ia'}.md`;
+    document.body.appendChild(enlace);
+    enlace.click();
+    document.body.removeChild(enlace);
+    URL.revokeObjectURL(url);
+    mostrarToast('Memoria descargada en formato Markdown.');
+  } catch (err) {
+    mostrarToast(`Error al descargar la memoria: ${err.message}`, { tipo: 'error' });
+  }
+}
+
+function abrirModalMemoria() {
+  const modal = document.getElementById('modalMemoriaIA');
+  if (!modal) return;
+
+  const meta = document.getElementById('memoriaModalMeta');
+  const texto = document.getElementById('memoriaModalTexto');
+
+  if (meta) {
+    meta.textContent = estadoMemoria.expedienteId
+      ? `${estadoMemoria.caratula || 'Expediente'} · ${estadoMemoria.totalTurnos} turno(s) registrados`
+      : 'Sin expediente vinculado: la memoria sólo se guarda por causa.';
+  }
+  if (texto) {
+    texto.value = estadoMemoria.memoriaMd
+      || 'Todavía no hay memoria registrada para esta causa. Realizá una consulta para generarla.';
+  }
+
+  modal.classList.remove('oculto');
+}
+
+function cerrarModalMemoria() {
+  const modal = document.getElementById('modalMemoriaIA');
+  if (modal) modal.classList.add('oculto');
+}
+
+async function actualizarResumenMemoria() {
+  const expedienteId = estadoMemoria.expedienteId;
+  if (!expedienteId) {
+    mostrarToast('Seleccioná un expediente para actualizar su memoria.', { tipo: 'aviso' });
+    return;
+  }
+
+  const boton = document.getElementById('btnActualizarResumenMemoria');
+  if (boton) boton.disabled = true;
+
+  try {
+    const datos = await apiFetch(`/lexpy/memoria/${encodeURIComponent(expedienteId)}/resumen`, { method: 'POST' });
+    if (datos && typeof datos === 'object' && datos.memoriaMd) {
+      estadoMemoria.memoriaMd = datos.memoriaMd;
+      estadoMemoria.totalTurnos = Number(datos.totalTurnos) || estadoMemoria.totalTurnos;
+      estadoMemoria.ultimaActividad = datos.actualizadaEn || new Date().toISOString();
+      const texto = document.getElementById('memoriaModalTexto');
+      if (texto) texto.value = datos.memoriaMd;
+      actualizarBarraMemoria();
+    }
+    mostrarToast('Resumen .md actualizado.');
+  } catch (err) {
+    mostrarToast(`No se pudo actualizar el resumen: ${err.message}`, { tipo: 'error' });
+  } finally {
+    if (boton) boton.disabled = false;
+  }
+}
+
+async function iniciarNuevaConversacion() {
+  const expedienteId = estadoMemoria.expedienteId;
+  sesionId = null;
+  estadoMemoria.sesionId = null;
+
+  const contenedor = document.getElementById('chatMensajes');
+  if (contenedor) {
+    contenedor.innerHTML = `
+      <div class="chat-burbuja chat-asistente">
+        <strong>¡Nueva conversación iniciada!</strong>
+        <p class="chat-parrafo-intro">¿En qué asunto legal o trámite procesal puedo ayudarte?</p>
+      </div>
+    `;
+  }
+
+  if (!expedienteId) return;
+
+  try {
+    await apiFetch('/lexpy/sesion/nueva', { method: 'POST', body: { expedienteId } });
+    estadoMemoria.ultimaActividad = new Date().toISOString();
+    actualizarBarraMemoria();
+    mostrarToast('Conversación archivada. La memoria del caso se mantiene intacta.');
+  } catch (err) {
+    mostrarToast(`No se pudo archivar la conversación: ${err.message}`, { tipo: 'error' });
+  }
+}
+
 async function cargarSelectExpedientesChat() {
   try {
     const expedientes = await apiFetch('/expedientes').catch(() => []);
@@ -324,11 +539,16 @@ async function cargarSelectExpedientesChat() {
         '<option value="">📁 Vincular a Expediente (Opcional)</option>' +
         expedientes.map((e) => `<option value="${e._id}">${escaparHtml(e.caratula)} (N° ${e.numero || 'S/N'})</option>`).join('');
 
-      // Si viene expedienteId en la URL, preseleccionarlo
+      // Reanudación: ?expediente= / ?expedienteId= tienen prioridad; si no hay
+      // parámetro se retoma el último expediente recordado en localStorage.
       const params = new URLSearchParams(window.location.search);
-      const expUrl = params.get('expedienteId');
-      if (expUrl) {
+      const expUrl = params.get('expediente') || params.get('expedienteId') || leerUltimoExpediente();
+      const existe = expUrl && expedientes.some((e) => String(e._id) === String(expUrl));
+      if (existe) {
         el.value = expUrl;
+        await cargarMemoriaExpediente(expUrl);
+      } else {
+        actualizarBarraMemoria();
       }
     }
   } catch (err) {
@@ -393,6 +613,16 @@ async function enviarPregunta() {
     tempMsg.remove();
     sesionId = data.sesionId;
     agregarBurbuja(data.respuesta, false, data.fuente, data);
+
+    // La memoria del expediente se refresca tras cada turno (bitácora .md).
+    if (expSeleccionado) {
+      recordarUltimoExpediente(expSeleccionado);
+      estadoMemoria.expedienteId = expSeleccionado;
+      estadoMemoria.sesionId = data.sesionId || estadoMemoria.sesionId;
+      estadoMemoria.ultimaActividad = new Date().toISOString();
+      estadoMemoria.totalTurnos = (Number(estadoMemoria.totalTurnos) || 0) + 1;
+      actualizarBarraMemoria();
+    }
   } catch (err) {
     clearInterval(timerPasos);
     tempMsg.remove();
@@ -455,6 +685,33 @@ document.querySelectorAll('[data-lexpy-file-picker]').forEach((button) => {
 document.getElementById('btnEnviarPregunta').addEventListener('click', enviarPregunta);
 document.getElementById('btnGenerarEscrito').addEventListener('click', redactarBorrador);
 document.getElementById('btnCopiarBorrador').addEventListener('click', copiarBorrador);
+
+// ---- Memoria persistente: selector de expediente y acciones de la barra ----
+document.getElementById('selectExpedienteChat')?.addEventListener('change', async (event) => {
+  const expedienteId = event.target.value || '';
+  if (!expedienteId) {
+    recordarUltimoExpediente('');
+    sesionId = null;
+    await cargarMemoriaExpediente(null);
+    return;
+  }
+  await cargarMemoriaExpediente(expedienteId);
+});
+
+document.getElementById('btnMemoriaDescargar')?.addEventListener('click', () => descargarMemoriaIA('memoria'));
+document.getElementById('btnMemoriaVer')?.addEventListener('click', abrirModalMemoria);
+document.getElementById('btnMemoriaNueva')?.addEventListener('click', iniciarNuevaConversacion);
+document.getElementById('btnActualizarResumenMemoria')?.addEventListener('click', actualizarResumenMemoria);
+document.getElementById('btnCerrarMemoriaModal')?.addEventListener('click', cerrarModalMemoria);
+document.getElementById('btnCerrarMemoriaModalPie')?.addEventListener('click', cerrarModalMemoria);
+
+document.getElementById('modalMemoriaIA')?.addEventListener('click', (event) => {
+  if (event.target === event.currentTarget) cerrarModalMemoria();
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') cerrarModalMemoria();
+});
 
 async function redactarBorrador() {
   const btn = document.getElementById('btnGenerarEscrito');

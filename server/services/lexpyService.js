@@ -281,6 +281,7 @@ async function procesarConsultaTecnica({
   modo = 'MODO_CHAT',
   archivosAdjuntos = [],
   forzarWeb = false,
+  contextoMemoria = '',
 }) {
   // 0. Búsqueda y Lectura Profunda de Expedientes, Memoria Persistente y Documentos PDF/Word/PNG
   let contextoExpedientes = null;
@@ -474,6 +475,7 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
     modo,
     estiloForense: obtenerEstiloForense(),
     contextoExpedientes: contextoExpedientes || '',
+    contextoMemoria: contextoMemoria || '',
     reglasAdicionales: buildRouterRules(routerResult),
   });
 
@@ -541,6 +543,7 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
   const modo = typeof payload === 'object' && payload !== null ? payload.modo : 'MODO_CHAT';
   const archivosAdjuntos = typeof payload === 'object' && payload !== null ? payload.archivosAdjuntos || [] : [];
   const forzarWeb = typeof payload === 'object' && payload !== null ? !!payload.forzarWeb : false;
+  const contextoMemoria = typeof payload === 'object' && payload !== null ? payload.contextoMemoria || '' : '';
 
   // 1. Verificación de doble barrera de tokens (< 10B Global + Cuota Individual)
   const checkTokens = await verificarDisponibilidadTokens({
@@ -583,6 +586,7 @@ async function procesarConsultaLexPY(payload, usuarioIdParam, expedienteIdParam,
     modo,
     archivosAdjuntos,
     forzarWeb,
+    contextoMemoria,
   });
 
   // Caché de respuestas deshabilitada por seguridad; no persistir documentos privados ni respuestas derivadas de ellos.

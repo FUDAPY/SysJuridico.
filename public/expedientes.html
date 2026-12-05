@@ -128,6 +128,22 @@
         </div>
       </div>
 
+      <!-- Memoria conversacional persistente de Techapyrã IA (archivos .md) -->
+      <div class="tarjeta" style="background:var(--bg-subtle); padding:16px; margin-bottom:18px">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+          <h4 style="margin:0; font-size:1rem; display:flex; align-items:center; gap:6px;">
+            <span>💬</span> Memoria IA (.md)
+          </h4>
+          <span id="detMemoriaEstado" class="badge" style="background:#F8FAFC; color:#475569; border:1px solid #E2E8F0; font-size:0.75rem;">Consultando…</span>
+        </div>
+        <p id="detMemoriaResumen" style="margin:8px 0 0; font-size:0.82rem; color:var(--texto-muted);">Cargando la memoria del caso…</p>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button type="button" class="btn-secundario btn-sm" id="btnRetomarMemoriaIA">💬 Retomar en Techapyrã IA</button>
+          <button type="button" class="btn-secundario btn-sm" id="btnDescargarMemoriaIA">⬇ memoria_ia.md</button>
+          <button type="button" class="btn-secundario btn-sm" id="btnDescargarHistorialIA">⬇ chat_historial.md</button>
+        </div>
+      </div>
+
       <div class="tarjeta" style="background:var(--bg-subtle); padding:16px; margin-bottom:18px">
         <h4 style="margin:0; font-size:1rem">Documentos Procesales (.doc / .docx / .pdf / .png)</h4>
         <div id="listaDocs" style="margin:10px 0; font-size:0.85rem"></div>

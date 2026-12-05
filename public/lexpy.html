@@ -72,6 +72,17 @@
           <button type="button" class="chat-quick-action" data-chat-action="internet">🌐 Buscar en internet</button>
         </div>
 
+        <!-- Barra discreta de estado de la memoria persistente del expediente -->
+        <div class="lexpy-memoria-barra" id="memoriaBarra" aria-live="polite" hidden>
+          <span class="lexpy-memoria-barra__punto" aria-hidden="true"></span>
+          <span class="lexpy-memoria-barra__texto" id="memoriaBarraTexto">Memoria activa</span>
+          <div class="lexpy-memoria-barra__acciones">
+            <button type="button" class="lexpy-memoria-barra__btn" id="btnMemoriaDescargar" title="Descargar la memoria del caso en Markdown">⬇ .md</button>
+            <button type="button" class="lexpy-memoria-barra__btn" id="btnMemoriaVer" title="Ver el resumen consolidado de la memoria">👁 Ver resumen</button>
+            <button type="button" class="lexpy-memoria-barra__btn" id="btnMemoriaNueva" title="Archivar esta conversación e iniciar una nueva">＋ Nueva conversación</button>
+          </div>
+        </div>
+
         <div class="chat-mensajes" id="chatMensajes">
           <div class="chat-burbuja chat-asistente">
             <strong>¡Hola! Soy Techapyrã, el asistente jurídico de LIN GROUP &amp; Asociados.</strong>
@@ -161,6 +172,22 @@
           </div>
           <div id="resultadoBorrador" class="editor-preview"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ligero: resumen consolidado de la memoria del caso (.md) -->
+  <div class="modal-fondo oculto" id="modalMemoriaIA">
+    <div class="modal lexpy-modal-memoria" role="dialog" aria-modal="true" aria-labelledby="memoriaModalTitulo">
+      <div class="lexpy-modal-memoria__cabecera">
+        <h3 id="memoriaModalTitulo">Memoria del caso (.md)</h3>
+        <button type="button" class="lexpy-modal-memoria__cerrar" id="btnCerrarMemoriaModal" aria-label="Cerrar el resumen de memoria">&times;</button>
+      </div>
+      <p class="lexpy-modal-memoria__meta" id="memoriaModalMeta">Sin expediente vinculado.</p>
+      <textarea id="memoriaModalTexto" class="lexpy-modal-memoria__texto" readonly rows="16" aria-label="Resumen de la memoria del caso en Markdown"></textarea>
+      <div class="lexpy-modal-memoria__pie">
+        <button type="button" class="btn-secundario" id="btnActualizarResumenMemoria">↻ Actualizar resumen .md</button>
+        <button type="button" class="btn-primario" id="btnCerrarMemoriaModalPie">Cerrar</button>
       </div>
     </div>
   </div>
