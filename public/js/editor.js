@@ -972,6 +972,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
+      // Referencias jurisprudenciales reales encontradas en el acervo (nunca inventadas)
+      renderizarInvestigacionJurisprudencial(datos.investigacionJurisprudencial);
+
       const elRiesgos = document.getElementById('copilotChecklistRiesgos');
       if (elRiesgos && Array.isArray(datos.checklistRiesgos) && datos.checklistRiesgos.length > 0) {
         elRiesgos.innerHTML = datos.checklistRiesgos.map((r) => `
@@ -1077,67 +1080,329 @@ document.addEventListener('DOMContentLoaded', async () => {
     loSidebar?.classList.add('collapsed');
   });
 
-  // Búsqueda de Jurisprudencia CSJ en vivo
+  // -------------------------------------------------------------------------
+  // 9.b JURISPRUDENCIA VERIFICABLE (GET /api/jurisprudencia/buscar)
+  // Regla: nunca se atribuye una resolución a un tribunal, número o fecha que
+  // el acervo no informe. Lo ausente se declara "No disponible".
+  // -------------------------------------------------------------------------
+  let referenciasJurisprudencia = [];
+
+  function formatearFechaReferencia(iso) {
+    if (!iso) return '';
+    const fecha = new Date(iso);
+    if (Number.isNaN(fecha.getTime())) return '';
+    return fecha.toLocaleDateString('es-PY', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  function datoReferencia(valor) {
+    const limpio = valor == null ? '' : String(valor).trim();
+    return limpio ? escapeHtml(limpio) : '<span style="color:var(--texto-muted);">No disponible</span>';
+  }
+
+  function citaLegalDeReferencia(ref) {
+    const partes = [];
+    const tipo = ref.tipoResolucion || 'Resolución';
+    const numero = ref.numeroResolucion ? ` N.º ${ref.numeroResolucion}` : '';
+    const fecha = ref.fecha ? ` del ${formatearFechaReferencia(ref.fecha)}` : '';
+    partes.push(`${tipo}${numero}${fecha}`.trim());
+    if (ref.tribunal) partes.push(ref.tribunal);
+    if (ref.sala) partes.push(`Sala ${ref.sala}`);
+    partes.push(`«${ref.caratula}»`);
+    return partes.filter(Boolean).join(', ');
+  }
+
+  function badgeEstadoReferencia(ref) {
+    if (ref.verificado) return '<span class="sj-badge sj-badge--ok">Verificada</span>';
+    if (ref.origen === 'jurisprudencia') return '<span class="sj-badge sj-badge--neutro">Informativa · sin verificar</span>';
+    return '<span class="sj-badge sj-badge--alerta">Sin verificar</span>';
+  }
+
+  function tarjetaReferencia(ref, indice) {
+    const datos = [
+      ['Tribunal', ref.tribunal],
+      ['Sala', ref.sala],
+      ['Resolución', ref.numeroResolucion],
+      ['Fecha', formatearFechaReferencia(ref.fecha)],
+      ['Expediente', ref.numeroExpediente],
+    ];
+
+    return `
+      <article class="sj-referencia ${ref.verificado ? 'sj-referencia--verificada' : (ref.origen === 'jurisprudencia' ? 'sj-referencia--informativa' : 'sj-referencia--pendiente')}">
+        <div style="display:flex; justify-content:space-between; gap:6px; align-items:flex-start;">
+          <div class="sj-referencia-titulo">${escapeHtml(ref.caratula)}</div>
+          ${badgeEstadoReferencia(ref)}
+        </div>
+        <dl class="sj-referencia-datos">
+          ${datos.map(([etiqueta, valor]) => `<dt>${etiqueta}</dt><dd>${datoReferencia(valor)}</dd>`).join('')}
+        </dl>
+        <div style="color:var(--texto-secundario); line-height:1.45;">${escapeHtml((ref.fundamentoExtracto || '').slice(0, 240))}${ref.fundamentoExtracto && ref.fundamentoExtracto.length > 240 ? '…' : ''}</div>
+        ${ref.motivoNoVerificado ? `<div style="color:var(--rojo-texto); line-height:1.4;">⚠ ${escapeHtml(ref.motivoNoVerificado)}</div>` : ''}
+        <div class="sj-referencia-acciones">
+          <button type="button" class="sj-btn sj-btn--primario sj-btn--sm" ${atributosAccionDelegada('insertarReferenciaJurisprudencial', indice)}>Insertar en la foja</button>
+          ${/^https:\/\//i.test(ref.urlFuente || '') ? `<a class="sj-btn sj-btn--sm" href="${escapeHtml(ref.urlFuente)}" target="_blank" rel="noopener noreferrer">Abrir fuente</a>` : ''}
+          ${/^https:\/\//i.test(ref.urlPdf || '') ? `<a class="sj-btn sj-btn--sm" href="${escapeHtml(ref.urlPdf)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ''}
+        </div>
+      </article>
+    `;
+  }
+
   async function cargarJurisprudenciaCSJ(termino = '') {
     const lista = document.getElementById('listaJurisprudenciaCSJ');
+    const estado = document.getElementById('estadoBusquedaCSJ');
     if (!lista) return;
 
-    lista.innerHTML = '<div style="font-size:0.75rem; color:var(--text-muted); text-align:center;">Consultando OtelaxWisdom...</div>';
+    const consulta = String(termino || '').trim();
+    lista.innerHTML = '<div class="sj-skeleton sj-skeleton--linea"></div><div class="sj-skeleton sj-skeleton--linea"></div>';
+    if (estado) estado.textContent = 'Consultando el acervo verificado y el catálogo interno…';
 
     try {
-      const res = await apiFetch('/obsidian/grafo');
-      const data = res?.data || res;
-      const nodosCSJ = (data.nodos || []).filter((n) =>
-        ['acordada', 'institucion', 'ensenanza', 'codigo'].includes(n.tipo) &&
-        (!termino || n.etiqueta.toLowerCase().includes(termino.toLowerCase()) || (n.detalle || '').toLowerCase().includes(termino.toLowerCase()))
-      ).slice(0, 10);
+      const res = await apiFetch(`/jurisprudencia/buscar?q=${encodeURIComponent(consulta)}&limite=6`);
+      const datos = res?.datos || res?.data || {};
+      referenciasJurisprudencia = Array.isArray(datos.referencias) ? datos.referencias : [];
 
-      if (!nodosCSJ.length) {
-        lista.innerHTML = '<div style="font-size:0.75rem; color:var(--text-muted); text-align:center;">No se encontraron criterios vinculados.</div>';
+      if (!referenciasJurisprudencia.length) {
+        lista.innerHTML = `
+          <div class="sj-vacio">
+            <div class="sj-vacio-titulo">Sin referencias disponibles</div>
+            <div>No se encontró jurisprudencia registrada para esta consulta. No se generarán citas para no atribuir resoluciones inexistentes.</div>
+          </div>`;
+        if (estado) {
+          estado.textContent = (datos.avisos && datos.avisos[0]) || 'El acervo no devolvió referencias para este término.';
+        }
         return;
       }
 
-      lista.innerHTML = nodosCSJ.map((n) => `
-        <div style="background:var(--bg-hover); border:1px solid var(--border-color); border-radius:6px; padding:8px; font-size:0.75rem;">
-          <div style="font-weight:700; color:var(--primary); margin-bottom:4px;">${escapeHtml(n.etiqueta)}</div>
-          <div style="color:var(--text-secondary); line-height:1.45; margin-bottom:6px;">${escapeHtml((n.detalle || n.contenido || '').slice(0, 220))}...</div>
-          <button class="boton btn-secundario btn-sm" ${atributosAccionDelegada('insertarJurisprudenciaCSJ', n.id)} style="padding:2px 8px; font-size:0.7rem; gap:4px;">
-            <span>+</span> Insertar Cita en Foja
-          </button>
-        </div>
-      `).join('');
+      lista.innerHTML = referenciasJurisprudencia.map((ref, indice) => tarjetaReferencia(ref, indice)).join('');
+      if (estado) {
+        const verificadas = referenciasJurisprudencia.filter((r) => r.verificado).length;
+        estado.textContent = `${referenciasJurisprudencia.length} referencia(s) encontrada(s) en ${(datos.fuentesConsultadas || []).length} fuente(s) · ${verificadas} con verificación registrada.`;
+      }
     } catch (e) {
-      lista.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Error: ${e.message}</div>`;
+      lista.innerHTML = `<div class="sj-aviso sj-aviso--error">No se pudo consultar la jurisprudencia: ${escapeHtml(e.message)}</div>`;
+      if (estado) estado.textContent = 'Consulta fallida. No se muestran resultados para evitar citas sin respaldo.';
     }
   }
 
-  window.insertarJurisprudenciaCSJ = async function(id) {
-    try {
-      const res = await apiFetch('/obsidian/grafo');
-      const nodos = res?.nodos || res?.data?.nodos || [];
-      const nodo = nodos.find((n) => n.id === id);
-      if (!nodo) return;
 
-      const cita = `
-        <blockquote style="margin: 1.2rem 2.5rem; padding-left: 1rem; border-left: 3px solid #3b82f6; font-style: italic; color: #1e293b;">
-          "${escapeHtml(nodo.detalle || nodo.contenido || nodo.etiqueta)}"
-          <div style="text-align: right; font-style: normal; font-weight: 600; font-size: 0.85em; margin-top: 4px;">
-            — Corte Suprema de Justicia del Paraguay (${escapeHtml(nodo.etiqueta)})
-          </div>
-        </blockquote>
-        <p>&nbsp;</p>
-      `;
+  // Referencias en la foja: estados rojo (pendiente) / verde (aprobada) / gris (informativa)
+  // Referencias candidatas devueltas por /editor/razonamiento: se muestran en la
+  // PARTE B del copiloto para que el profesional decida si las incorpora.
+  function renderizarInvestigacionJurisprudencial(investigacion) {
+    const ancla = document.getElementById('copilotBasesNormativas');
+    if (!ancla || !ancla.parentElement) return;
 
-      hoja.focus();
-      document.execCommand('insertHTML', false, cita);
-      actualizarMetricas();
-    } catch (e) {
-      mostrarToast('Error insertando jurisprudencia: ' + e.message);
+    let bloque = document.getElementById('copilotJurisprudencia');
+    if (!bloque) {
+      bloque = document.createElement('div');
+      bloque.id = 'copilotJurisprudencia';
+      bloque.style.cssText = 'margin:8px 0; display:flex; flex-direction:column; gap:6px;';
+      ancla.parentElement.insertBefore(bloque, ancla.nextSibling);
     }
+
+    const referencias = Array.isArray(investigacion?.referencias) ? investigacion.referencias : [];
+    referenciasJurisprudencia = referencias;
+
+    if (!referencias.length) {
+      bloque.innerHTML = investigacion?.requerida
+        ? '<div class="sj-aviso sj-aviso--aviso">El análisis sugiere respaldo jurisprudencial, pero el acervo no devolvió referencias registradas. No se agregaron citas.</div>'
+        : '';
+      return;
+    }
+
+    bloque.innerHTML = `
+      <div class="sj-section-hint" style="font-weight:700; text-transform:uppercase;">Jurisprudencia candidata (${referencias.length})</div>
+      <div class="sj-section-hint">${escapeHtml(investigacion?.nota || '')}</div>
+      ${referencias.map((ref, indice) => tarjetaReferencia(ref, indice)).join('')}
+    `;
+  }
+
+  function buscarReferenciaEnFoja(id) {
+    return Array.from(hoja.querySelectorAll('.ref-juris')).find((el) => el.dataset.refId === id) || null;
+  }
+
+  function datosReferenciaEnFoja(el) {
+    try {
+      return JSON.parse(el.dataset.refJson || '{}') || {};
+    } catch {
+      return {};
+    }
+  }
+
+  function fichaReferenciaHTML(ref, enFoja) {
+    const filas = [
+      ['Carátula', ref.caratula],
+      ['Tribunal', ref.tribunal],
+      ['Sala', ref.sala],
+      ['N.º de resolución', ref.numeroResolucion],
+      ['Tipo', ref.tipoResolucion],
+      ['Fecha', formatearFechaReferencia(ref.fecha)],
+      ['N.º de expediente', ref.numeroExpediente],
+      ['Fuente de origen', ref.fuenteOrigen],
+      ['Estado de verificación', ref.estadoVerificacion],
+      ['Vigencia', ref.estadoVigencia],
+    ];
+
+    return `
+      <section class="sj-referencia ${ref.verificado ? 'sj-referencia--verificada' : 'sj-referencia--pendiente'}">
+        <div style="display:flex; justify-content:space-between; gap:6px; align-items:flex-start;">
+          <div class="sj-referencia-titulo">${escapeHtml(ref.caratula || 'Referencia sin carátula')}</div>
+          ${badgeEstadoReferencia(ref)}
+        </div>
+        <dl class="sj-referencia-datos">
+          ${filas.map(([etiqueta, valor]) => `<dt>${etiqueta}</dt><dd>${datoReferencia(valor)}</dd>`).join('')}
+        </dl>
+        ${ref.fundamentoExtracto ? `<div style="line-height:1.45;"><strong>Fundamento registrado:</strong> ${escapeHtml(ref.fundamentoExtracto)}</div>` : '<div style="color:var(--rojo-texto);">El acervo no expone el texto del fundamento para esta referencia.</div>'}
+        ${ref.relacionArgumento ? `<div><strong>Relación con el argumento:</strong> ${escapeHtml(ref.relacionArgumento)}</div>` : ''}
+        ${ref.motivoNoVerificado ? `<div style="color:var(--rojo-texto); line-height:1.4;">⚠ ${escapeHtml(ref.motivoNoVerificado)}</div>` : ''}
+        ${(ref.camposNoDisponibles || []).length ? `<div style="color:var(--texto-muted);">Datos no informados por la fuente: ${escapeHtml((ref.camposNoDisponibles || []).join(', '))}</div>` : ''}
+        <div class="sj-referencia-acciones">
+          ${enFoja ? `
+            <button type="button" class="sj-btn sj-btn--sm sj-btn--primario" ${atributosAccionDelegada('aprobarReferenciaJurisprudencial', ref.id)}>Aprobar referencia</button>
+            <button type="button" class="sj-btn sj-btn--sm" ${atributosAccionDelegada('rechazarReferenciaJurisprudencial', ref.id)}>Rechazar</button>
+            <button type="button" class="sj-btn sj-btn--sm" ${atributosAccionDelegada('sustituirReferenciaJurisprudencial', ref.id)}>Sustituir</button>
+          ` : `
+            <button type="button" class="sj-btn sj-btn--sm sj-btn--primario" ${atributosAccionDelegada('insertarReferenciaJurisprudencialPorId', ref.id)}>Insertar en la foja</button>
+          `}
+          ${/^https:\/\//i.test(ref.urlFuente || '') ? `<a class="sj-btn sj-btn--sm" href="${escapeHtml(ref.urlFuente)}" target="_blank" rel="noopener noreferrer">Abrir fuente original</a>` : '<span class="sj-btn sj-btn--sm" aria-disabled="true" title="La fuente no informó un enlace verificable">Sin enlace disponible</span>'}
+          ${/^https:\/\//i.test(ref.urlPdf || '') ? `<a class="sj-btn sj-btn--sm" href="${escapeHtml(ref.urlPdf)}" target="_blank" rel="noopener noreferrer">Descargar PDF</a>` : ''}
+        </div>
+      </section>
+    `;
+  }
+
+  function abrirFichaReferencia(id) {
+    const contenedor = document.getElementById('panelReferenciaSeleccionada');
+    if (!contenedor) return;
+
+    const el = buscarReferenciaEnFoja(id);
+    const desdeAcervo = referenciasJurisprudencia.find((ref) => ref.id === id);
+    const ref = el ? datosReferenciaEnFoja(el) : desdeAcervo;
+    if (!ref || !ref.id) {
+      contenedor.innerHTML = '';
+      return;
+    }
+
+    const aprobada = Boolean(el && el.dataset.refAprobada === 'true');
+    contenedor.innerHTML = fichaReferenciaHTML({ ...ref, verificado: aprobada || Boolean(ref.verificado) }, Boolean(el));
+    contenedor.scrollIntoView({ block: 'nearest' });
+  }
+
+  window.insertarReferenciaJurisprudencial = function (indice) {
+    const ref = referenciasJurisprudencia[indice];
+    if (!ref) return;
+
+    const cita = `(${citaLegalDeReferencia(ref)})`;
+    const clase = ref.verificado ? 'ref-juris--verificada' : 'ref-juris--pendiente';
+    const html = `<span class="ref-juris ${clase}" contenteditable="false" tabindex="0" role="button" data-ref-id="${escapeHtml(ref.id)}" data-ref-verificada="${ref.verificado ? 'true' : 'false'}" data-ref-json="${escapeHtml(JSON.stringify(ref))}" title="${ref.verificado ? 'Referencia verificada en el acervo' : 'Referencia pendiente de verificación profesional'}">${escapeHtml(cita)}</span>&nbsp;`;
+
+    hoja.focus();
+    document.execCommand('insertHTML', false, html);
+    actualizarMetricas();
+    marcarEstadoGuardado('pendiente');
+    mostrarToast(
+      ref.verificado
+        ? 'Referencia verificada insertada en la foja.'
+        : 'Referencia insertada en rojo: requiere verificación y aprobación profesional.',
+      { tipo: ref.verificado ? 'exito' : 'aviso' }
+    );
+    abrirFichaReferencia(ref.id);
   };
 
-  document.getElementById('inputBuscarCSJ')?.addEventListener('input', (e) => {
-    cargarJurisprudenciaCSJ(e.target.value.trim());
+  window.insertarReferenciaJurisprudencialPorId = function (id) {
+    const indice = referenciasJurisprudencia.findIndex((ref) => ref.id === id);
+    if (indice >= 0) window.insertarReferenciaJurisprudencial(indice);
+  };
+
+  window.aprobarReferenciaJurisprudencial = function (id) {
+    const el = buscarReferenciaEnFoja(id);
+    if (!el) return;
+    el.classList.remove('ref-juris--pendiente', 'ref-juris--informativa');
+    el.classList.add('ref-juris--verificada');
+    el.dataset.refVerificada = 'true';
+    el.dataset.refAprobada = 'true';
+    el.title = `Aprobada por el profesional el ${new Date().toLocaleDateString('es-PY')}`;
+    marcarEstadoGuardado('pendiente');
+    mostrarToast('Referencia aprobada: se muestra en verde en el escrito.', { tipo: 'exito' });
+    abrirFichaReferencia(id);
+  };
+
+  // Búsqueda: Enter, botón y escritura con retardo (evita ráfagas de peticiones)
+  const inputBuscarCSJ = document.getElementById('inputBuscarCSJ');
+  const btnBuscarCSJ = document.getElementById('btnBuscarCSJ');
+  let timerBusquedaCSJ = null;
+
+  inputBuscarCSJ?.addEventListener('input', (e) => {
+    const termino = e.target.value.trim();
+    clearTimeout(timerBusquedaCSJ);
+    if (termino.length < 3) return;
+    timerBusquedaCSJ = setTimeout(() => cargarJurisprudenciaCSJ(termino), 600);
+  });
+
+  inputBuscarCSJ?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    clearTimeout(timerBusquedaCSJ);
+    cargarJurisprudenciaCSJ(e.target.value);
+  });
+
+  btnBuscarCSJ?.addEventListener('click', () => {
+    clearTimeout(timerBusquedaCSJ);
+    cargarJurisprudenciaCSJ(inputBuscarCSJ?.value || '');
+  });
+
+  window.rechazarReferenciaJurisprudencial = function (id) {
+    const el = buscarReferenciaEnFoja(id);
+    if (!el) return;
+    // Se conserva el texto del escrito: solo se retira la marca de cita.
+    const textoCita = el.textContent || '';
+    el.replaceWith(document.createTextNode(textoCita));
+    marcarEstadoGuardado('pendiente');
+    mostrarToast('Marca de referencia retirada. El texto del escrito se conserva intacto.', { tipo: 'info' });
+    const contenedor = document.getElementById('panelReferenciaSeleccionada');
+    if (contenedor) contenedor.innerHTML = '';
+  };
+
+  window.sustituirReferenciaJurisprudencial = function (id) {
+    const el = buscarReferenciaEnFoja(id);
+    if (!el) return;
+    const entrada = document.getElementById('inputBuscarCSJ');
+    const ficha = datosReferenciaEnFoja(el);
+    if (entrada) {
+      entrada.value = ficha.caratula || '';
+      entrada.focus();
+      entrada.select();
+    }
+    mostrarToast('Buscá la referencia de reemplazo y retirá la marca anterior con "Rechazar".', { tipo: 'info' });
+  };
+
+  // Al seleccionar una referencia en la foja, el panel de jurisprudencia debe
+  // quedar visible: se activa su pestaña y, si el panel está cerrado, se abre.
+  function asegurarPanelJurisprudenciaVisible() {
+    const botonTab = document.querySelector('.lo-tab-btn[data-tab="tabJurisprudencia"]');
+    if (botonTab && !botonTab.classList.contains('active')) botonTab.click();
+
+    const sidebar = document.getElementById('loSidebar');
+    const visible = sidebar && sidebar.getBoundingClientRect().width > 0 && getComputedStyle(sidebar).display !== 'none';
+    if (!visible) {
+      document.getElementById('btnToggleSidebar')?.click();
+    }
+  }
+
+  // Clic o teclado sobre una referencia del escrito: abre su ficha contextual
+  hoja.addEventListener('click', (evento) => {
+    const referencia = evento.target.closest('.ref-juris');
+    if (!referencia) return;
+    evento.preventDefault();
+    asegurarPanelJurisprudenciaVisible();
+    abrirFichaReferencia(referencia.dataset.refId);
+  });
+
+  hoja.addEventListener('keydown', (evento) => {
+    if (evento.key !== 'Enter' && evento.key !== ' ') return;
+    const referencia = evento.target.closest('.ref-juris');
+    if (!referencia) return;
+    evento.preventDefault();
+    abrirFichaReferencia(referencia.dataset.refId);
   });
 
   // =========================================================================
@@ -1222,6 +1487,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   // =========================================================================
   let borradorActualId = null;
 
+  // Indicador honesto de estado de guardado en la barra superior.
+  // No altera la persistencia: solo refleja lo que ocurrió con la última petición.
+  const elEstadoGuardado = document.getElementById('loEstadoGuardado');
+  const elEstadoGuardadoTexto = document.getElementById('loEstadoGuardadoTexto');
+
+  function marcarEstadoGuardado(estado) {
+    if (!elEstadoGuardado || !elEstadoGuardadoTexto) return;
+    const etiquetas = {
+      guardado: 'Guardado',
+      pendiente: 'Cambios sin guardar',
+      guardando: 'Guardando…',
+      error: 'No se pudo guardar',
+    };
+    elEstadoGuardado.dataset.estado = estado;
+    if (estado === 'guardado') {
+      const hora = new Date().toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' });
+      elEstadoGuardadoTexto.textContent = `Guardado ${hora}`;
+    } else {
+      elEstadoGuardadoTexto.textContent = etiquetas[estado] || estado;
+    }
+    elEstadoGuardado.title = elEstadoGuardadoTexto.textContent;
+  }
+
   async function guardarEscritoEnBackend(forzarModal = false) {
     const expId = expedienteActivo?._id || (selectGuardarExpediente?.value || null);
     if (!expId && forzarModal) {
@@ -1233,6 +1521,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const contenidoHTML = hoja.innerHTML;
 
     try {
+      marcarEstadoGuardado('guardando');
       const resp = await apiFetch('/v1/editor/guardar', {
         method: 'POST',
         body: {
@@ -1252,9 +1541,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const elVer = document.getElementById('statusVersionDoc');
         if (elVer) elVer.textContent = `v${nuevaVer} · Guardado`;
       }
+      marcarEstadoGuardado('guardado');
       return resp;
     } catch (err) {
       console.warn('[Editor] Error al persistir borrador en MongoDB:', err.message);
+      marcarEstadoGuardado('error');
     }
   }
 
@@ -1262,6 +1553,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let timerAutoGuardado = null;
   hoja.addEventListener('input', () => {
     actualizarMetricas();
+    marcarEstadoGuardado('pendiente');
     clearTimeout(timerAutoGuardado);
     timerAutoGuardado = setTimeout(() => {
       guardarEscritoEnBackend(false);
@@ -1291,6 +1583,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       btnConfirmarGuardarCaso.disabled = true;
       btnConfirmarGuardarCaso.textContent = 'Guardando...';
+      marcarEstadoGuardado('guardando');
 
       const contenidoHTML = hoja.innerHTML;
       const tituloFinal = tituloDocInput?.value.trim() || nombre;
@@ -1312,9 +1605,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       mostrarToast(`¡Escrito judicial guardado con éxito en el expediente! (Versión v${nuevaVer})`);
+      marcarEstadoGuardado('guardado');
       modalGuardarCaso?.classList.add('oculto');
     } catch (e) {
       mostrarToast('Error guardando en el expediente: ' + e.message);
+      marcarEstadoGuardado('error');
     } finally {
       btnConfirmarGuardarCaso.disabled = false;
       btnConfirmarGuardarCaso.textContent = 'Guardar en Expediente';

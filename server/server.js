@@ -25,6 +25,7 @@ const editorRoutes = require('./routes/editor.routes');
 const compression = require('compression');
 const otelaxWisdomRoutes = require('./routes/otelaxWisdom.routes');
 const tokenRoutes = require('./routes/token.routes');
+const jurisprudenciaRoutes = require('./routes/jurisprudencia.routes');
 const { buildContentSecurityPolicies } = require('./config/contentSecurityPolicy');
 const { createCorsOptions } = require('./config/corsOptions');
 
@@ -63,6 +64,7 @@ app.use('/api/editor', editorRoutes);
 app.use('/api/otelaxwisdom', otelaxWisdomRoutes);
 app.use('/api/tokens', tokenRoutes);
 app.use('/api/v1/tokens', tokenRoutes);
+app.use('/api/jurisprudencia', jurisprudenciaRoutes);
 
 app.use(
   express.static(path.join(__dirname, '..', 'public'), {

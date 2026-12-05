@@ -13,6 +13,21 @@ const Usuario = require('../models/Usuario');
 const { protect } = require('../middleware/auth');
 const { obtenerExpedienteAutorizado } = require('../services/accessControlService');
 const { verificarDisponibilidadTokens } = require('../services/tokenAccountingService');
+const { buscarReferenciasJurisprudenciales } = require('../services/jurisprudenciaService');
+
+/**
+ * Detecta si la petición exige respaldo jurisprudencial.
+ * Heurística explícita y auditable: no simula razonamiento del modelo.
+ */
+function requiereRespaldoJurisprudencial({ accion = '', instruccion = '', texto = '' }) {
+  const contenido = `${accion} ${instruccion} ${texto}`.toLowerCase();
+  const senales = [
+    'fundament', 'jurisprudenc', 'precedente', 'criterio de la corte', 'corte suprema',
+    'acuerdo y sentencia', 'doctrina', 'casación', 'recurso', 'excepci', 'prescripci',
+    'caducidad', 'nulidad', 'inconstitucional', 'amparo', 'contradicci',
+  ];
+  return senales.some((senal) => contenido.includes(senal));
+}
 
 // Exportación nativa a .docx (requiere autenticación)
 router.post('/export-docx', protect, async (req, res, next) => {
@@ -109,10 +124,44 @@ router.post('/razonamiento', protect, async (req, res, next) => {
       rol: usuario?.rol || 'abogado',
     });
 
+    // Investigación jurisprudencial (solo lectura del acervo y catálogo existentes).
+    // Nunca se adjunta una resolución que no exista en una fuente registrada.
+    let referenciasJurisprudenciales = [];
+    let fuentesJurisprudencia = [];
+    let avisosJurisprudencia = [];
+    try {
+      const busqueda = await buscarReferenciasJurisprudenciales({
+        consulta: instruccion || textoSeleccionado || textoCompleto || '',
+        usuarioId: usuario?._id || usuario?.id || null,
+        estudioId: usuario?.estudioId || null,
+        rol: usuario?.rol || 'abogado',
+        limite: 4,
+      });
+      referenciasJurisprudenciales = busqueda.referencias;
+      fuentesJurisprudencia = busqueda.fuentesConsultadas;
+      avisosJurisprudencia = busqueda.avisos;
+    } catch (error) {
+      avisosJurisprudencia = [`No fue posible consultar el acervo jurisprudencial: ${error.message}`];
+    }
+
     res.json({
       ok: true,
       success: true,
-      datos: resultado,
+      datos: {
+        ...resultado,
+        investigacionJurisprudencial: {
+          requerida: requiereRespaldoJurisprudencial({
+            accion: accion || 'redactar',
+            instruccion: instruccion || '',
+            texto: `${textoCompleto || ''} ${textoSeleccionado || ''}`,
+          }),
+          referencias: referenciasJurisprudenciales,
+          fuentesConsultadas: fuentesJurisprudencia,
+          avisos: avisosJurisprudencia,
+          nota:
+            'Las referencias provienen del acervo y del catálogo interno. Ninguna se inserta automáticamente en el escrito ni se presume verificada.',
+        },
+      },
     });
   } catch (err) {
     if (err.statusCode) return next(err);

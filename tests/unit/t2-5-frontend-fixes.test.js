@@ -32,9 +32,9 @@ test('T2.5.1 editor.js: versiones dentro de DOMContentLoaded, sin símbolos inde
   assert.match(src, /readAsDataURL/, 'Debe leer PDFs como base64 con readAsDataURL');
   assert.match(src, /bufferBase64/, 'Debe enviar bufferBase64 a /v1/editor/analizar-pdf');
 
-  // apiFetch unwrap seguro para borradorId y nodos
+  // apiFetch unwrap seguro para borradorId y respuestas de jurisprudencia
   assert.match(src, /resp\?\.borradorId\s*\|\|\s*resp\?\.data\?\.borradorId/, 'Debe soportar respuesta desenvuelta por apiFetch');
-  assert.match(src, /res\?\.nodos\s*\|\|\s*res\?\.data\?\.nodos/, 'Debe soportar nodos desenvueltos por apiFetch');
+  assert.match(src, /res\?\.datos\s*\|\|\s*res\?\.data/, 'Debe soportar respuesta desenvuelta por apiFetch en jurisprudencia');
 });
 
 test('T2.5.2 expedientes.js: sin escaparHtml indefinido, usuario._id||id, /usuarios/compartibles y CSJ disponible:false', () => {

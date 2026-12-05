@@ -398,6 +398,29 @@ function inyectarEnlaceSaltarContenido() {
   document.body.insertBefore(enlace, document.body.firstChild);
 }
 
+// Iconografía de navegación: SVG local y uniforme (sin fuentes ni CDN).
+// Cada trazo usa currentColor para heredar el estado activo/hover del enlace.
+const ICONOS_NAV = {
+  inicio: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  expedientes: '<path d="M3 7a2 2 0 0 1 2-2h3.6l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  clientes: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0 1 11 0"/><path d="M16.5 11.2a2.6 2.6 0 1 0 0-5.2"/><path d="M17.8 20a5 5 0 0 0-2.3-4.2"/>',
+  agenda: '<rect x="3.5" y="5" width="17" height="16" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h2M14 14h2M8 17.5h2"/>',
+  creditos: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  liquidacion: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18h6"/>',
+  requisitos: '<path d="M9 4h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2z"/><path d="M9 4v2h6V4"/><path d="M8.5 12.5l1.8 1.8 3.4-3.6"/>',
+  archivos: '<path d="M3 7.5 12 4l9 3.5-9 3.5z"/><path d="M3 12l9 3.5L21 12"/><path d="M3 16.5 12 20l9-3.5"/>',
+  editor: '<path d="M15.5 3.5 20 8l-9.5 9.5-4.5 1 1-4.5z"/><path d="M13 6l4.5 4.5"/>',
+  lexpy: '<path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="3.4"/>',
+  otelaxwisdom: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v18h4.5A2.5 2.5 0 0 0 20 18.5z"/>',
+  usuarios: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+
+function iconoSvg(clave) {
+  const trazo = ICONOS_NAV[clave];
+  if (!trazo) return '';
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${trazo}</svg>`;
+}
+
 // Construye la barra lateral de navegación según el rol del usuario (100% Blanco Institucional)
 function renderBarraLateral(paginaActiva) {
   const { usuario } = obtenerSesion();
@@ -465,8 +488,8 @@ function renderBarraLateral(paginaActiva) {
         ${g.enlaces
           .map(
             (e) => `
-          <a href="${e.href}" class="${e.id === paginaActiva ? 'activo' : ''}">
-            <span class="icono">${e.icono}</span>
+          <a href="${e.href}" class="${e.id === paginaActiva ? 'activo' : ''}" ${e.id === paginaActiva ? 'aria-current="page"' : ''}>
+            <span class="icono" aria-hidden="true">${iconoSvg(e.id) || e.icono}</span>
             <span>${e.texto}</span>
           </a>`
           )
@@ -776,7 +799,7 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
             .map(
               (e) => `
             <a href="${e.href}" class="drawer-link ${e.id === paginaActiva ? 'activo' : ''}" ${e.id === paginaActiva ? 'aria-current="page"' : ''}>
-              <span style="font-size:1.25rem;">${e.icono}</span>
+              <span class="drawer-icono" aria-hidden="true">${iconoSvg(e.id) || e.icono}</span>
               <span>${e.texto}</span>
             </a>`
             )

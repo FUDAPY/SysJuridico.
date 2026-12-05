@@ -6,6 +6,7 @@ const STATIC_ASSETS = [
   '/index.html',
   '/offline.html',
   '/css/styles.css',
+  '/css/sysjuridico-ui.css',
   '/js/api.js',
   '/manifest.json',
   '/img/icon-192.png',

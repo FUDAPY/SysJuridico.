@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" href="/img/icon-192.png" />
   <title>Editor Forense Judicial | SysJuridico &mdash; Redactor Legal Forense</title>
   <link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/sysjuridico-ui.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&family=Tinos:ital,wght@0,400;0,700;1,400&family=Liberation+Serif&display=swap" rel="stylesheet">
@@ -1127,6 +1128,10 @@
       </div>
 
       <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="lo-save-state" id="loEstadoGuardado" data-estado="guardado" role="status" aria-live="polite" title="Estado de guardado del escrito">
+          <span class="lo-save-dot" aria-hidden="true"></span>
+          <span id="loEstadoGuardadoTexto">Guardado</span>
+        </span>
         <button class="header-action-btn btn-primary" id="btnGuardarEnExpediente" title="Guardar escrito en causa judicial (Ctrl+S)">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
           <span>Guardar</span>
@@ -1565,12 +1570,24 @@
             </div>
           </div>
 
-          <!-- Pestaña 3: Jurisprudencia CSJ -->
+          <!-- Pestaña 3: Jurisprudencia verificable (acervo + catálogo, sin invenciones) -->
           <div id="tabJurisprudencia" class="sidebar-tab-pane" style="display: none;">
-            <label style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 4px;">Buscar Criterios de la CSJ</label>
-            <input type="text" id="inputBuscarCSJ" class="form-input" placeholder="Ej: caducidad 172, usucapión, fianza..." style="font-size: 0.8rem; margin-bottom: 8px;">
-            <div id="listaJurisprudenciaCSJ" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
+            <label for="inputBuscarCSJ" class="sj-campo-label" style="display:block; margin-bottom:4px;">Buscar jurisprudencia</label>
+            <div class="sj-filtros" style="margin-bottom:8px;">
+              <div class="sj-buscador" style="flex:1 1 100%;">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <input type="search" id="inputBuscarCSJ" class="sj-input" placeholder="Hechos, materia o argumento (Ej: prescripción, caducidad Art. 172)" aria-label="Buscar jurisprudencia por hechos, materia o argumento" />
+              </div>
+              <button type="button" class="sj-btn sj-btn--primario sj-btn--sm" id="btnBuscarCSJ">Buscar</button>
+            </div>
+            <p class="sj-section-hint" id="estadoBusquedaCSJ" role="status" aria-live="polite" style="margin:0 0 8px;">
+              Escribí los hechos o la cuestión jurídica. Solo se muestran referencias existentes en el acervo; ninguna se da por verificada sin cotejo.
+            </p>
+            <div id="listaJurisprudenciaCSJ" style="display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto;">
               <!-- Inyectado por JS -->
+            </div>
+            <div id="panelReferenciaSeleccionada" style="margin-top: 10px;">
+              <!-- Ficha contextual de la referencia seleccionada en la foja -->
             </div>
           </div>
 
