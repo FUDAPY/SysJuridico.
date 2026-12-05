@@ -1,8 +1,10 @@
 // SysJurídico - Service Worker PWA (Offline Shell Cache)
-const CACHE_NAME = 'sysjuridico-shell-v2';
+const CACHE_NAME = 'sysjuridico-shell-v3';
+const OFFLINE_FALLBACK = '/offline.html';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
+  '/offline.html',
   '/css/styles.css',
   '/js/api.js',
   '/manifest.json',
@@ -55,11 +57,20 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() =>
-          caches.match(event.request).then((response) =>
-            response || (event.request.mode === 'navigate' ? caches.match('/index.html') : undefined)
-          )
-        )
+        .catch(async () => {
+          const cache = await caches.open(CACHE_NAME);
+          const cached = await cache.match(event.request);
+          if (cached) return cached;
+
+          if (event.request.mode === 'navigate') {
+            const offline = await cache.match(OFFLINE_FALLBACK);
+            if (offline) return offline;
+            const shell = await cache.match('/index.html');
+            if (shell) return shell;
+          }
+
+          return Response.error();
+        })
     );
     return;
   }
@@ -78,4 +89,9 @@ self.addEventListener('fetch', (event) => {
       return cachedResponse || fetchPromise;
     })
   );
+});
+
+// Mensaje desde la interfaz para activar de inmediato una nueva versión del shell.
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

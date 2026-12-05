@@ -19,7 +19,8 @@ test('T11.1 api.js precedes every script using delegated actions in all public p
   );
 
   const htmlFiles = fs.readdirSync(publicDir).filter((name) => name.endsWith('.html'));
-  assert.equal(htmlFiles.length, 13);
+  // 13 páginas de la aplicación + offline.html (fallback del Service Worker 3.0).
+  assert.equal(htmlFiles.length, 14);
 
   for (const htmlFile of htmlFiles) {
     const $ = cheerio.load(fs.readFileSync(path.join(publicDir, htmlFile), 'utf8'));
@@ -154,7 +155,7 @@ test('T11.3 api.js y lexpy.js se ejecutan juntos y agregarBurbuja puede crear ac
 
 test('T11.4 el Service Worker invalida su shell anterior y usa red primero para HTML y JS', () => {
   const sw = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf8');
-  assert.match(sw, /CACHE_NAME\s*=\s*['"]sysjuridico-shell-v2['"]/);
+  assert.match(sw, /CACHE_NAME\s*=\s*['"]sysjuridico-shell-v3['"]/);
   assert.match(sw, /self\.skipWaiting\(\)/);
   assert.match(sw, /self\.clients\.claim\(\)/);
   assert.match(sw, /key\.startsWith\(['"]sysjuridico-shell-['"]\)/);

@@ -70,7 +70,7 @@ async function guardarRequisito() {
     cerrarModalRequisito();
     cargarRequisitos();
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -80,8 +80,8 @@ async function eliminarRequisito(id) {
     await apiFetch(`/requisitos/${id}`, { method: 'DELETE' });
     cargarRequisitos();
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarRequisitos().catch((err) => alert(err.message));
+cargarRequisitos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

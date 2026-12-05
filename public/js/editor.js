@@ -892,7 +892,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       (/todo\s+el\s+(texto|escrito)|completo/i.test(instrucciones) && tieneTextoReal);
 
     if (accion === 'mejorar_todo' && !tieneTextoReal) {
-      alert('La foja de trabajo contiene la plantilla inicial de muestra. Escribe o pega tu escrito antes de usar "Mejorar Todo", o ingresa una instrucción para redactar un escrito nuevo.');
+      mostrarToast('La foja de trabajo contiene la plantilla inicial de muestra. Escribe o pega tu escrito antes de usar "Mejorar Todo", o ingresa una instrucción para redactar un escrito nuevo.');
       return;
     }
 
@@ -1132,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.execCommand('insertHTML', false, cita);
       actualizarMetricas();
     } catch (e) {
-      alert('Error insertando jurisprudencia: ' + e.message);
+      mostrarToast('Error insertando jurisprudencia: ' + e.message);
     }
   };
 
@@ -1284,7 +1284,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const nombre = inputNombreEscrito?.value.trim() || 'Escrito_Judicial.html';
 
     if (!expId) {
-      alert('Por favor selecciona una causa judicial para guardar el escrito.');
+      mostrarToast('Por favor selecciona una causa judicial para guardar el escrito.');
       return;
     }
 
@@ -1311,10 +1311,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         borradorActualId = nuevoId;
       }
 
-      alert(`¡Escrito judicial guardado con éxito en el expediente! (Versión v${nuevaVer})`);
+      mostrarToast(`¡Escrito judicial guardado con éxito en el expediente! (Versión v${nuevaVer})`);
       modalGuardarCaso?.classList.add('oculto');
     } catch (e) {
-      alert('Error guardando en el expediente: ' + e.message);
+      mostrarToast('Error guardando en el expediente: ' + e.message);
     } finally {
       btnConfirmarGuardarCaso.disabled = false;
       btnConfirmarGuardarCaso.textContent = 'Guardar en Expediente';
@@ -1409,7 +1409,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btn = document.getElementById('btnMicCopilot');
     const input = document.getElementById('copilotPrompt');
     if (!window.voiceAssistant || !window.voiceAssistant.estaSoportadoDictado()) {
-      alert('Tu navegador no admite reconocimiento de voz por micrófono.');
+      mostrarToast('Tu navegador no admite reconocimiento de voz por micrófono.');
       return;
     }
 
@@ -1445,7 +1445,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const file = input.files?.[0];
     if (!file) return;
     if (file.size > 12 * 1024 * 1024) {
-      alert('El archivo supera el límite máximo de 12 MB.');
+      mostrarToast('El archivo supera el límite máximo de 12 MB.');
       return;
     }
     const nombreLower = (file.name || '').toLowerCase();
@@ -1455,7 +1455,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       reader.onload = (e) => {
         textoPdfCargado = e.target.result || '';
         archivoPdfCargado = null;
-        alert(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
+        mostrarToast(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
       };
       reader.readAsText(file);
     } else {
@@ -1468,7 +1468,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           bufferBase64: base64,
         };
         textoPdfCargado = '';
-        alert(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
+        mostrarToast(`Archivo "${file.name}" cargado (${Math.round(file.size / 1024)} KB). Presiona "Analizar Causa".`);
       };
       reader.readAsDataURL(file);
     }
@@ -1478,7 +1478,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const resDiv = document.getElementById('resultadoAnalisisPdf');
     const btn = document.getElementById('btnAnalizarPdfGemini');
     if (!textoPdfCargado && !archivoPdfCargado && !expedienteActivo) {
-      alert('Por favor selecciona un archivo PDF o vincula un expediente.');
+      mostrarToast('Por favor selecciona un archivo PDF o vincula un expediente.');
       return;
     }
 
@@ -1656,9 +1656,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
       actualizarMetricas();
       window.cerrarModalVersiones();
-      alert(`¡Versión v${versionNum} restaurada con éxito! (Ahora activa como v${datos.versionActual})`);
+      mostrarToast(`¡Versión v${versionNum} restaurada con éxito! (Ahora activa como v${datos.versionActual})`);
     } catch (err) {
-      alert('Error al restaurar versión: ' + err.message);
+      mostrarToast('Error al restaurar versión: ' + err.message);
     }
   };
 });

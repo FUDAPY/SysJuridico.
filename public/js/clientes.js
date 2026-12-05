@@ -10,10 +10,10 @@ async function cargarClientes(buscar = '') {
     ? clientes
         .map(
           (c) => `<tr>
-            <td>${c.nombreCompleto}</td>
-            <td>${c.cedula}</td>
-            <td>${c.telefono}</td>
-            <td>${c.direccion || '-'}</td>
+            <td>${escapeHtml(c.nombreCompleto)}</td>
+            <td>${escapeHtml(c.cedula)}</td>
+            <td>${escapeHtml(c.telefono)}</td>
+            <td>${escapeHtml(c.direccion || '-')}</td>
             <td>
               ${esAdmin
                 ? `<button class="btn-secundario" ${atributosAccionDelegada('editarCliente', c)}>Editar</button>
@@ -66,8 +66,11 @@ async function guardarCliente() {
     await apiFetch(id ? `/clientes/${id}` : '/clientes', { method: id ? 'PUT' : 'POST', body: datos });
     cerrarModalCliente();
     cargarClientes();
+    mostrarToast(id ? 'Cliente actualizado correctamente.' : 'Cliente registrado correctamente.', {
+      tipo: 'exito',
+    });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -76,9 +79,10 @@ async function eliminarCliente(id) {
   try {
     await apiFetch(`/clientes/${id}`, { method: 'DELETE' });
     cargarClientes();
+    mostrarToast('Cliente eliminado.', { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarClientes().catch((err) => alert(err.message));
+cargarClientes().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

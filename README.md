@@ -234,7 +234,8 @@ El sistema requiere las siguientes variables de configuración en su entorno de 
 | `NODE_ENV` | Sí | Entorno de ejecución (`development` o `production`). |
 | `PORT` | Sí | Puerto TCP de escucha para el servidor HTTP (por defecto `4000`). |
 | `HOST` | No | Dirección IP de enlace de red (por defecto `0.0.0.0`). |
-| `DATABASE_URL` | Sí | Cadena de conexión completa a la base de datos MongoDB. |
+| `DATABASE_URL` | Sí | Cadena de conexión completa a la base de datos MongoDB **incluyendo el nombre de la base** (`.../sysjuridico?...`). Si se omite el nombre, MongoDB usa `test` (vacía) y el sistema aparenta no tener datos. Verificar con `npm run verificar:mongo`. |
+| `DATABASE_URL_RESPALDO` | No | Cadena alternativa que el servidor usa solo si `DATABASE_URL` no responde. Útil en desarrollo local (donde el host interno de Dokploy no resuelve): se apunta a la IP del servidor con el puerto publicado. No definirla en producción. |
 | `JWT_SECRET` | Sí | Frase secreta criptográfica utilizada para firmar los tokens de sesión JWT. |
 | `JWT_EXPIRES_IN` | No | Tiempo de vigencia del token JWT emitido (ej. `7d`, `24h`). |
 | `ADMIN_SEED_EMAIL` | No | Correo electrónico inicial para la creación del usuario administrador predeterminado. |

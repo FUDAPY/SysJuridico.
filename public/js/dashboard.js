@@ -61,10 +61,10 @@ async function inicializarInicio() {
           (e) => `
           <a href="/agenda.html" style="display:block; background:#F8FAFC; padding:10px 14px; border-radius:8px; margin-bottom:8px; text-align:left; border:1px solid #E2E8F0; cursor:pointer; text-decoration:none;" title="Haga clic para ver en el Calendario Judicial">
             <div style="font-weight:600; font-size:0.86rem; color:#0F172A; display:flex; justify-content:space-between; align-items:center;">
-              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">${e.caratula}</span>
+              <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:80%;">${escapeHtml(e.caratula)}</span>
               <span style="font-size:0.75rem; color:#2563EB; font-weight:600;">📅 Ver &rarr;</span>
             </div>
-            <div style="font-size:0.75rem; color:#64748B; margin-top:3px;">${e.ultimaActuacionTexto || 'Actuación procesal'} &bull; ${formatoFecha(e.updatedAt || e.createdAt)}</div>
+            <div style="font-size:0.75rem; color:#64748B; margin-top:3px;">${escapeHtml(e.ultimaActuacionTexto || 'Actuación procesal')} &bull; ${formatoFecha(e.updatedAt || e.createdAt)}</div>
           </a>
         `
         )
@@ -84,10 +84,10 @@ async function inicializarInicio() {
               .map(
                 (m) => `<tr>
                   <td>${formatoFecha(m.fecha)}</td>
-                  <td>${m.concepto}</td>
-                  <td>${m.cliente?.nombreCompleto || '-'}</td>
-                  <td>${m.expediente?.caratula || '-'}</td>
-                  <td><span class="badge ${m.tipo === 'ingreso' ? 'badge-verde' : 'badge-rojo'}">${m.tipo}</span></td>
+                  <td>${escapeHtml(m.concepto)}</td>
+                  <td>${escapeHtml(m.cliente?.nombreCompleto || '-')}</td>
+                  <td>${escapeHtml(m.expediente?.caratula || '-')}</td>
+                  <td><span class="badge ${m.tipo === 'ingreso' ? 'badge-verde' : 'badge-rojo'}">${escapeHtml(m.tipo)}</span></td>
                   <td>${formatoGs(m.monto)}</td>
                 </tr>`
               )
@@ -124,8 +124,8 @@ function manejarBusquedaAI(valor) {
       .map(
         (e) => `
         <div class="search-result-item" ${atributosAccionDelegada('seleccionarExpedienteBusqueda', e._id)}>
-          <div style="font-weight:600; color:#fff;">${e.caratula}</div>
-          <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. ${e.numero}/${e.ano || '2026'}` : 'S/N'} &bull; ${e.juzgado || 'Juzgado'} &bull; Cliente: ${e.cliente?.nombreCompleto || '-'}</div>
+          <div style="font-weight:600; color:#fff;">${escapeHtml(e.caratula)}</div>
+          <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. ${escapeHtml(e.numero)}/${escapeHtml(e.ano || '2026')}` : 'S/N'} &bull; ${escapeHtml(e.juzgado || 'Juzgado')} &bull; Cliente: ${escapeHtml(e.cliente?.nombreCompleto || '-')}</div>
         </div>
       `
       )
@@ -134,7 +134,7 @@ function manejarBusquedaAI(valor) {
     html = `
       <div class="search-result-item" ${atributosAccionDelegada('consultarIAExterna', encodeURIComponent(q))}>
         <div style="color:#60a5fa;">✨ Consultar en doctrina CSJ y legislación con Techapyrã IA...</div>
-        <div style="font-size:0.75rem; color:#94a3b8;">Buscar "${q}" en el acervo jurisprudencial de la CSJ y BACN</div>
+        <div style="font-size:0.75rem; color:#94a3b8;">Buscar "${escapeHtml(q)}" en el acervo jurisprudencial de la CSJ y BACN</div>
       </div>
     `;
   }
@@ -230,7 +230,7 @@ function leerBriefingEnVozAlta() {
   const icono = document.getElementById('iconoVozBriefing');
 
   if (!window.voiceAssistant) {
-    alert('Asistente de voz no disponible en este navegador.');
+    mostrarToast('El asistente de voz no está disponible en este navegador.', { tipo: 'aviso' });
     return;
   }
 
@@ -251,7 +251,7 @@ function alternarMicrofonoPrompt() {
   const input = document.getElementById('inputPromptInicio');
 
   if (!window.voiceAssistant || !window.voiceAssistant.estaSoportadoDictado()) {
-    alert('Tu navegador no admite reconocimiento de voz por micrófono.');
+    mostrarToast('Tu navegador no admite dictado por micrófono.', { tipo: 'aviso' });
     return;
   }
 
@@ -331,7 +331,7 @@ function manejarInputPromptInicio(valor) {
       (e) => `
       <div class="search-result-item" ${atributosAccionDelegada('seleccionarMencionExpediente', e._id, e.caratula)}>
         <strong style="color:#60a5fa;">📁 ${escapeHtml(e.caratula)}</strong>
-        <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. N° ${e.numero}/${e.ano || '2026'}` : 'S/N'} &bull; ${e.juzgado || 'Juzgado'}</div>
+        <div style="font-size:0.75rem; color:#94a3b8;">${e.numero ? `Exp. N° ${escapeHtml(e.numero)}/${escapeHtml(e.ano || '2026')}` : 'S/N'} &bull; ${escapeHtml(e.juzgado || 'Juzgado')}</div>
       </div>
     `
     )
@@ -413,10 +413,13 @@ function cerrarModalCSJ() {
 async function sincronizarCSJInicio() {
   const u = document.getElementById('csjUsuario')?.value?.trim();
   const p = document.getElementById('csjPassword')?.value;
-  if (!u || !p) return alert('Por favor ingresá tu usuario y contraseña del Portal CSJ.');
+  if (!u || !p) {
+    mostrarToast('Ingresá tu usuario y contraseña del Portal CSJ.', { tipo: 'aviso' });
+    return;
+  }
 
   try {
-    alert('Conectando de forma segura con el Portal de Gestión Jurisdiccional CSJ...\nIniciando sincronización.');
+    mostrarToast('Conectando de forma segura con el Portal CSJ…', { tipo: 'info', duracion: 3000 });
     await apiFetch('/expedientes/csj/credenciales', {
       method: 'POST',
       body: { usuarioCSJ: u, passwordCSJ: p },
@@ -424,15 +427,22 @@ async function sincronizarCSJInicio() {
     const resSync = await apiFetch('/expedientes/csj/sincronizar', { method: 'POST' });
     const dataSync = resSync?.data || resSync || {};
     if (dataSync.disponible === false) {
-      alert(dataSync.mensaje || 'Credenciales guardadas. La sincronización directa con el Portal CSJ no está disponible todavía.');
+      mostrarToast(
+        dataSync.mensaje ||
+          'Credenciales guardadas. La sincronización directa con el Portal CSJ no está disponible todavía.',
+        { tipo: 'aviso', duracion: 7000 }
+      );
     } else {
       const total = dataSync.total ?? dataSync.totalExpedientesSincronizados ?? 0;
-      alert(`Sincronización completada exitosamente. Causas actualizadas: ${total}`);
+      mostrarToast(`Sincronización completada. Causas actualizadas: ${total}.`, { tipo: 'exito' });
     }
     cerrarModalCSJ();
     inicializarInicio();
   } catch (err) {
-    alert('Error al sincronizar con CSJ: ' + (err?.message || err));
+    mostrarToast('Error al sincronizar con CSJ: ' + (err?.message || err), {
+      tipo: 'error',
+      duracion: 8000,
+    });
   }
 }
 
@@ -450,7 +460,7 @@ async function verificarEstadoCSJ() {
           <div style="display:flex; align-items:center; gap:12px;">
             <span style="font-size:1.5rem;">✅</span>
             <div>
-              <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:#a7f3d0; font-weight:700;">PORTAL CSJ VINCULADO${usuarioValido ? ` (${usuarioValido})` : ''}</div>
+              <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:#a7f3d0; font-weight:700;">PORTAL CSJ VINCULADO${usuarioValido ? ` (${escapeHtml(usuarioValido)})` : ''}</div>
               <div style="font-size:0.95rem; font-weight:600; color:#fff;">Sincronización automática de causas y notificaciones activa</div>
             </div>
           </div>
@@ -486,7 +496,10 @@ function cerrarModalNuevoExpediente() {
 
 async function guardarExpedienteDesdeInicio() {
   const caratula = document.getElementById('eCaratula')?.value.trim();
-  if (!caratula) return alert('Por favor, ingresá la Carátula del Expediente.');
+  if (!caratula) {
+    mostrarToast('Ingresá la carátula del expediente.', { tipo: 'aviso' });
+    return;
+  }
 
   const monto = Number(document.getElementById('eMontoCuantia')?.value) || 0;
   const datos = {
@@ -508,11 +521,11 @@ async function guardarExpedienteDesdeInicio() {
 
   try {
     await apiFetch('/expedientes', { method: 'POST', body: datos });
-    alert('Expediente y crédito creados exitosamente.');
+    mostrarToast('Expediente y crédito creados correctamente.', { tipo: 'exito' });
     cerrarModalNuevoExpediente();
     inicializarInicio();
   } catch (err) {
-    alert('Error al crear expediente: ' + err.message);
+    mostrarToast('Error al crear expediente: ' + err.message, { tipo: 'error', duracion: 8000 });
   }
 }
 
@@ -526,7 +539,10 @@ function cerrarModalIngreso() {
 async function guardarMovimiento() {
   const concepto = document.getElementById('movConcepto')?.value.trim();
   const monto = Number(document.getElementById('movMonto')?.value) || 0;
-  if (!concepto || monto <= 0) return alert('Ingresá concepto y monto válido.');
+  if (!concepto || monto <= 0) {
+    mostrarToast('Ingresá un concepto y un monto válido.', { tipo: 'aviso' });
+    return;
+  }
 
   try {
     await apiFetch('/movimientos', {
@@ -540,8 +556,9 @@ async function guardarMovimiento() {
     });
     cerrarModalIngreso();
     inicializarInicio();
+    mostrarToast('Ingreso registrado en el Centro Financiero.', { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 

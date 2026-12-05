@@ -55,11 +55,11 @@ function validarPaso(n) {
     const desde = document.getElementById('laFechaIngreso').value;
     const hasta = document.getElementById('laFechaSalida').value;
     if (!desde || !hasta) {
-      alert('Complete las fechas de entrada y salida.');
+      mostrarToast('Complete las fechas de entrada y salida.');
       return false;
     }
     if (hasta <= desde) {
-      alert('La fecha de salida debe ser posterior a la fecha de entrada.');
+      mostrarToast('La fecha de salida debe ser posterior a la fecha de entrada.');
       return false;
     }
     return true;
@@ -69,7 +69,7 @@ function validarPaso(n) {
     const mensual = Number(document.getElementById('lcSueldoMensual').value) || 0;
     const diario = Number(document.getElementById('lcSalarioDiario').value) || 0;
     if (esJornal ? !diario && !mensual : !mensual && !diario) {
-      alert('Indique el salario mensual (o el diario si el trabajador es jornal).');
+      mostrarToast('Indique el salario mensual (o el diario si el trabajador es jornal).');
       return false;
     }
     return true;
@@ -215,7 +215,7 @@ function pintarResultado(data) {
 }
 
 function transferirAEditorJudicial() {
-  if (!ultimoResultado) return alert('Por favor calcule primero la liquidación.');
+  if (!ultimoResultado) return mostrarToast('Por favor calcule primero la liquidación.');
   const trabajador = document.getElementById('liNombre')?.value.trim() || 'Trabajador';
   const empresa = document.getElementById('laEmpresa')?.value.trim() || 'Patronal Demandada';
   const cedula = document.getElementById('liCedula')?.value.trim() || '';
@@ -264,16 +264,16 @@ async function calcular() {
     const data = await apiFetch('/liquidaciones/calcular', { method: 'POST', body: recolectarDatos() });
     pintarResultado(data);
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
 async function guardar() {
   try {
     await apiFetch('/liquidaciones', { method: 'POST', body: recolectarDatos() });
-    alert('Liquidación guardada correctamente en el sistema.');
+    mostrarToast('Liquidación guardada correctamente en el sistema.');
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 

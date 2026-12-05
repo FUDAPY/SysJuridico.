@@ -21,9 +21,9 @@ function pintarTabla() {
     ? filtrados
         .map(
           (c) => `<tr>
-            <td>${nombreClienteCredito(c)}</td>
-            <td>${c.expediente?.caratula || '—'}</td>
-            <td>${c.concepto || '—'}</td>
+            <td>${escapeHtml(nombreClienteCredito(c))}</td>
+            <td>${escapeHtml(c.expediente?.caratula || '—')}</td>
+            <td>${escapeHtml(c.concepto || '—')}</td>
             <td>${formatoGs(c.montoTotal)}</td>
             <td>${formatoGs(c.saldoPendiente)}</td>
             <td>${Number(c.saldoPendiente) > 0
@@ -54,10 +54,10 @@ async function opcionesClientesYExpedientes() {
   const [clientes, expedientes] = await Promise.all([apiFetch('/clientes'), apiFetch('/expedientes')]);
   document.getElementById('crCliente').innerHTML =
     '<option value="">— Sin cliente —</option>' +
-    clientes.map((x) => `<option value="${x._id}">${x.nombreCompleto} (${x.cedula})</option>`).join('');
+    clientes.map((x) => `<option value="${escapeHtml(x._id)}">${escapeHtml(x.nombreCompleto)} (${escapeHtml(x.cedula)})</option>`).join('');
   document.getElementById('crExpediente').innerHTML =
     '<option value="">— Sin expediente —</option>' +
-    expedientes.map((x) => `<option value="${x._id}">${x.caratula}</option>`).join('');
+    expedientes.map((x) => `<option value="${escapeHtml(x._id)}">${escapeHtml(x.caratula)}</option>`).join('');
 }
 
 function abrirModalCredito() {
@@ -103,8 +103,11 @@ async function guardarCredito() {
     await apiFetch(id ? `/creditos/${id}` : '/creditos', { method: id ? 'PUT' : 'POST', body: datos });
     cerrarModalCredito();
     cargarCreditos();
+    mostrarToast(id ? 'Crédito actualizado correctamente.' : 'Crédito registrado correctamente.', {
+      tipo: 'exito',
+    });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -113,8 +116,9 @@ async function eliminarCredito(id) {
   try {
     await apiFetch(`/creditos/${id}`, { method: 'DELETE' });
     cargarCreditos();
+    mostrarToast('Crédito eliminado.', { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -124,8 +128,8 @@ function abrirCobro(credito) {
   creditoCobro = credito;
   const saldo = Number(credito.saldoPendiente) || 0;
   document.getElementById('cobroInfo').innerHTML =
-    `Cliente: <strong>${nombreClienteCredito(credito)}</strong><br />` +
-    `Concepto: ${credito.concepto || '—'}<br />` +
+    `Cliente: <strong>${escapeHtml(nombreClienteCredito(credito))}</strong><br />` +
+    `Concepto: ${escapeHtml(credito.concepto || '—')}<br />` +
     `Saldo pendiente: <strong>${formatoGs(saldo)}</strong>`;
   document.getElementById('cbMonto').value = saldo;
   document.getElementById('cbFecha').value = new Date().toISOString().slice(0, 10);
@@ -150,7 +154,10 @@ const EMPRESA_COBROS = {
 function abrirVentanaTicket(html) {
   const ventana = window.open('', '_blank', 'width=420,height=580');
   if (!ventana) {
-    alert('Por favor habilitá las ventanas emergentes (pop-ups) para imprimir el ticket de cobranza.');
+    mostrarToast('Habilitá las ventanas emergentes (pop-ups) para imprimir el ticket de cobranza.', {
+      tipo: 'aviso',
+      duracion: 7000,
+    });
     return;
   }
   ventana.document.write(html);
@@ -196,10 +203,10 @@ function generarHTMLTicketCobro({ cliente, concepto, expediente, montoCobrado, n
   </div>
   <div class="linea"></div>
   <div class="borde">
-    <b>CLIENTE:</b> ${cliente || 'Cliente Titular'}<br>
-    ${expediente ? `<b>EXPEDIENTE:</b> ${expediente}<br>` : ''}
-    <b>CONCEPTO:</b> ${concepto || 'Amortización de honorarios'}<br>
-    <b>MÉTODO:</b> ${(metodoPago || 'Efectivo').toUpperCase()}
+    <b>CLIENTE:</b> ${escapeHtml(cliente || 'Cliente Titular')}<br>
+    ${expediente ? `<b>EXPEDIENTE:</b> ${escapeHtml(expediente)}<br>` : ''}
+    <b>CONCEPTO:</b> ${escapeHtml(concepto || 'Amortización de honorarios')}<br>
+    <b>MÉTODO:</b> ${escapeHtml((metodoPago || 'Efectivo').toUpperCase())}
   </div>
   <div class="borde">
     <div class="monto-destacado">COBRADO: ${formatoGs(montoCobrado)}</div>
@@ -232,8 +239,14 @@ async function confirmarCobro() {
   if (!creditoCobro) return;
   const monto = Number(document.getElementById('cbMonto').value) || 0;
   const saldo = Number(creditoCobro.saldoPendiente) || 0;
-  if (monto <= 0) return alert('Indique el monto a cobrar.');
-  if (monto > saldo) return alert(`El monto supera el saldo pendiente (${formatoGs(saldo)}).`);
+  if (monto <= 0) {
+    mostrarToast('Indicá el monto a cobrar.', { tipo: 'aviso' });
+    return;
+  }
+  if (monto > saldo) {
+    mostrarToast(`El monto supera el saldo pendiente (${formatoGs(saldo)}).`, { tipo: 'aviso' });
+    return;
+  }
 
   const metodoPago = document.getElementById('cbMetodo').value;
   const fechaCobro = document.getElementById('cbFecha').value;
@@ -264,9 +277,10 @@ async function confirmarCobro() {
     abrirVentanaTicket(ticketHTML);
     creditoCobro = null;
     cargarCreditos();
+    mostrarToast(`Cobro registrado por ${formatoGs(monto)}.`, { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarCreditos().catch((err) => alert(err.message));
+cargarCreditos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

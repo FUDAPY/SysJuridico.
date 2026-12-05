@@ -14,8 +14,8 @@ function pintarTabla() {
     ? filtrados
         .map(
           (a) => `<tr class="archivo-fila-tarjeta">
-            <td data-label="Carpeta / caso"><strong>${a.nombre || '—'}</strong></td>
-            <td data-label="Ubicación física">${a.ubicacion || '—'}</td>
+            <td data-label="Carpeta / caso"><strong>${escapeHtml(a.nombre || '—')}</strong></td>
+            <td data-label="Ubicación física">${escapeHtml(a.ubicacion || '—')}</td>
             <td data-label="Fecha de registro">${formatoFecha(a.createdAt)}</td>
             <td data-label="Acciones">
               ${esAdmin
@@ -65,8 +65,11 @@ async function guardarArchivo() {
     await apiFetch(id ? `/archivos/${id}` : '/archivos', { method: id ? 'PUT' : 'POST', body: datos });
     cerrarModalArchivo();
     cargarArchivos();
+    mostrarToast(id ? 'Registro de archivo actualizado.' : 'Archivo registrado correctamente.', {
+      tipo: 'exito',
+    });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -75,9 +78,10 @@ async function eliminarArchivo(id) {
   try {
     await apiFetch(`/archivos/${id}`, { method: 'DELETE' });
     cargarArchivos();
+    mostrarToast('Registro de archivo eliminado.', { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarArchivos().catch((err) => alert(err.message));
+cargarArchivos().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

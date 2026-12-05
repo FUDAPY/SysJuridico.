@@ -30,13 +30,22 @@ function pintarCalendario(anio, mes) {
   for (let i = 0; i < primerDiaSemana; i += 1) html += '<div></div>';
 
   for (let dia = 1; dia <= diasEnMes; dia += 1) {
-    const eventosDelDia = eventosDelMes.filter((e) => new Date(e.fechaInicio).getDate() === dia);
+    // Compara año, mes y día: evita arrastrar eventos de otros meses que
+    // compartan el mismo número de día (bug de calendario).
+    const eventosDelDia = eventosDelMes.filter((e) => {
+      const fecha = new Date(e.fechaInicio);
+      return (
+        fecha.getFullYear() === anio &&
+        fecha.getMonth() === mes &&
+        fecha.getDate() === dia
+      );
+    });
     html += `<div class="dia-cal">
       <div class="numero">${dia}</div>
       ${eventosDelDia
         .map(
           (e) =>
-            `<div class="evento" title="${e.titulo}" ${atributosAccionDelegada('verEvento', e)}>${new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })} ${e.titulo}</div>`
+            `<div class="evento" title="${escapeHtml(e.titulo)}" ${atributosAccionDelegada('verEvento', e)}>${new Date(e.fechaInicio).toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' })} ${escapeHtml(e.titulo)}</div>`
         )
         .join('')}
     </div>`;
@@ -46,7 +55,12 @@ function pintarCalendario(anio, mes) {
 }
 
 function verEvento(evento) {
-  alert(`${evento.titulo}\nTipo: ${evento.tipo}\nLugar: ${evento.lugar || 'N/D'}\n${evento.descripcion || ''}`);
+  const lugar = evento.lugar || 'N/D';
+  const descripcion = evento.descripcion ? ` — ${evento.descripcion}` : '';
+  mostrarToast(`${evento.titulo} · ${evento.tipo} · ${lugar}${descripcion}`, {
+    tipo: 'info',
+    duracion: 6000,
+  });
 }
 
 function cambiarMes(delta) {
@@ -75,9 +89,10 @@ async function guardarEvento() {
     });
     cerrarModalEvento();
     cargarMes();
+    mostrarToast('Audiencia/plazo agendado correctamente.', { tipo: 'exito' });
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarMes().catch((err) => alert(err.message));
+cargarMes().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

@@ -44,7 +44,7 @@ async function guardarUsuario() {
     cerrarModalUsuario();
     cargarUsuarios();
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -53,7 +53,7 @@ async function alternarActivo(id, nuevoEstado) {
     await apiFetch(`/usuarios/${id}`, { method: 'PUT', body: { activo: nuevoEstado } });
     cargarUsuarios();
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -63,8 +63,8 @@ async function eliminarUsuario(id) {
     await apiFetch(`/usuarios/${id}`, { method: 'DELETE' });
     cargarUsuarios();
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
-cargarUsuarios().catch((err) => alert(err.message));
+cargarUsuarios().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

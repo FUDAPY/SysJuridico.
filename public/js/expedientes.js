@@ -327,10 +327,10 @@ async function eliminarExpediente(id, caratula) {
   }
   try {
     await apiFetch(`/expedientes/${id}`, { method: 'DELETE' });
-    alert('Expediente eliminado correctamente.');
+    mostrarToast('Expediente eliminado correctamente.');
     cargarExpedientes();
   } catch (err) {
-    alert('Error al eliminar expediente: ' + err.message);
+    mostrarToast('Error al eliminar expediente: ' + err.message);
   }
 }
 
@@ -346,7 +346,7 @@ function alternarModoFocus() {
 }
 
 function exportarExpedientesCSV() {
-  if (!listaExpedientesMemoria.length) return alert('No hay expedientes para exportar.');
+  if (!listaExpedientesMemoria.length) return mostrarToast('No hay expedientes para exportar.');
   const encabezados = ['Nro', 'Ano', 'Caratula', 'Juzgado', 'Materia', 'TipoProceso', 'Fase', 'Cliente', 'SaldoPendiente'];
   const filas = listaExpedientesMemoria.map((e) => [
     `"${e.numero || ''}"`,
@@ -521,7 +521,7 @@ function imprimirPlanCompleto() {
 
 function abrirVentanaTicket(html) {
   const ventana = window.open('', '_blank', 'width=420,height=560');
-  if (!ventana) { alert('Permite las ventanas emergentes para imprimir tickets.'); return; }
+  if (!ventana) { mostrarToast('Permite las ventanas emergentes para imprimir tickets.'); return; }
   ventana.document.write(html);
   ventana.document.close();
   ventana.focus();
@@ -565,7 +565,7 @@ function cerrarModalExpediente() {
 async function guardarExpediente() {
   const caratula = document.getElementById('eCaratula')?.value.trim();
   if (!caratula) {
-    return alert('Por favor, ingresá la Carátula del Expediente.');
+    return mostrarToast('Por favor, ingresá la Carátula del Expediente.');
   }
 
   const datos = {
@@ -623,12 +623,12 @@ async function guardarExpediente() {
       }
     }
 
-    alert('Expediente creado y documentación registrada exitosamente.');
+    mostrarToast('Expediente creado y documentación registrada exitosamente.');
     if (fileInput) fileInput.value = '';
     cerrarModalExpediente();
     cargarExpedientes();
   } catch (err) {
-    alert('Error al guardar expediente: ' + err.message);
+    mostrarToast('Error al guardar expediente: ' + err.message);
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -677,9 +677,9 @@ async function subirDocumentoExpediente() {
   if (!expedienteActual) return;
   const input = document.getElementById('inputDocumento');
   const archivo = input.files && input.files[0];
-  if (!archivo) return alert('Seleccione un archivo .doc, .docx o .pdf.');
-  if (!/\.(doc|docx|pdf)$/i.test(archivo.name)) return alert('Solo se permiten archivos .doc, .docx o .pdf.');
-  if (archivo.size > 15 * 1024 * 1024) return alert('El archivo supera el tamaño máximo de 15 MB.');
+  if (!archivo) return mostrarToast('Seleccione un archivo .doc, .docx o .pdf.');
+  if (!/\.(doc|docx|pdf)$/i.test(archivo.name)) return mostrarToast('Solo se permiten archivos .doc, .docx o .pdf.');
+  if (archivo.size > 15 * 1024 * 1024) return mostrarToast('El archivo supera el tamaño máximo de 15 MB.');
 
   const lector = new FileReader();
   lector.onload = async () => {
@@ -692,10 +692,10 @@ async function subirDocumentoExpediente() {
       input.value = '';
       cargarDocumentosExpediente(expedienteActual._id);
     } catch (err) {
-      alert(err.message);
+      mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
     }
   };
-  lector.onerror = () => alert('No se pudo leer el archivo.');
+  lector.onerror = () => mostrarToast('No se pudo leer el archivo.');
   lector.readAsDataURL(archivo);
 }
 
@@ -715,7 +715,7 @@ async function descargarDocumentoExpediente(docId) {
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -726,7 +726,7 @@ async function eliminarDocumentoExpediente(docId) {
     await apiFetch(`/expedientes/${expedienteActual._id}/documentos/${docId}`, { method: 'DELETE' });
     cargarDocumentosExpediente(expedienteActual._id);
   } catch (err) {
-    alert(err.message);
+    mostrarToast(err.message, { tipo: 'error', duracion: 7000 });
   }
 }
 
@@ -806,11 +806,11 @@ async function subirPDFSeleccionado() {
   if (!archivo) return;
 
   if (!/\.(pdf|doc|docx|txt|jpg|png)$/i.test(archivo.name)) {
-    return alert('Formato de archivo no soportado. Seleccione un archivo .pdf, .doc o .docx.');
+    return mostrarToast('Formato de archivo no soportado. Seleccione un archivo .pdf, .doc o .docx.');
   }
 
   if (archivo.size > 25 * 1024 * 1024) {
-    return alert('El archivo supera el límite máximo de 25 MB.');
+    return mostrarToast('El archivo supera el límite máximo de 25 MB.');
   }
 
   const contenedor = document.getElementById('listaPDFsExpediente');
@@ -840,7 +840,7 @@ async function subirPDFSeleccionado() {
     await cargarPDFsModal(modalPDFExpedienteId);
     cargarExpedientes();
   } catch (err) {
-    alert('Error al subir documento: ' + err.message);
+    mostrarToast('Error al subir documento: ' + err.message);
     await cargarPDFsModal(modalPDFExpedienteId);
   }
 }
@@ -863,7 +863,7 @@ async function descargarDocumentoExpedienteDirecto(expId, docId, nombre) {
     enlace.remove();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
   } catch (err) {
-    alert('Error descargando documento: ' + err.message);
+    mostrarToast('Error descargando documento: ' + err.message);
   }
 }
 
@@ -874,7 +874,7 @@ async function eliminarPDFModal(expId, docId) {
     await cargarPDFsModal(expId);
     cargarExpedientes();
   } catch (err) {
-    alert('Error al eliminar: ' + err.message);
+    mostrarToast('Error al eliminar: ' + err.message);
   }
 }
 
@@ -928,7 +928,7 @@ async function guardarCredencialesCSJ() {
   const matriculaCSJ = document.getElementById('csjMatricula')?.value?.trim();
 
   if (!usuarioCSJ || !passwordCSJ) {
-    alert('Ingresa el usuario y la contraseña del portal CSJ.');
+    mostrarToast('Ingresa el usuario y la contraseña del portal CSJ.');
     return;
   }
 
@@ -937,10 +937,10 @@ async function guardarCredencialesCSJ() {
       method: 'POST',
       body: { usuarioCSJ, passwordCSJ, matriculaCSJ },
     });
-    alert('¡Credenciales de la CSJ vinculadas exitosamente con cifrado AES-256!');
+    mostrarToast('¡Credenciales de la CSJ vinculadas exitosamente con cifrado AES-256!');
     verificarEstadoCSJ();
   } catch (err) {
-    alert(`Error: ${err?.message || err}`);
+    mostrarToast(`Error: ${err?.message || err}`);
   }
 }
 
@@ -955,15 +955,15 @@ async function ejecutarSincronizacionCSJ() {
     const res = await apiFetch('/expedientes/csj/sincronizar', { method: 'POST' });
     const data = res?.data || res || {};
     if (data.disponible === false) {
-      alert(data.mensaje || 'La sincronización automática con el Portal CSJ no está disponible actualmente.');
+      mostrarToast(data.mensaje || 'La sincronización automática con el Portal CSJ no está disponible actualmente.');
     } else {
-      alert(`¡Sincronización completada! ${data.total || 0} causas procesadas (${data.sincronizados || 0} actualizadas, ${data.creados || 0} nuevas).`);
+      mostrarToast(`¡Sincronización completada! ${data.total || 0} causas procesadas (${data.sincronizados || 0} actualizadas, ${data.creados || 0} nuevas).`);
     }
     cerrarModalCSJ();
     cargarExpedientes();
     verificarEstadoCSJ();
   } catch (err) {
-    alert(`Error al sincronizar: ${err.message}`);
+    mostrarToast(`Error al sincronizar: ${err.message}`);
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -1068,7 +1068,7 @@ async function ejecutarCompartirExpediente() {
   const usuarioId = select?.value;
 
   if (!usuarioId) {
-    alert('Por favor selecciona un abogado de la lista.');
+    mostrarToast('Por favor selecciona un abogado de la lista.');
     return;
   }
 
@@ -1077,12 +1077,12 @@ async function ejecutarCompartirExpediente() {
       method: 'POST',
       body: { usuarioId },
     });
-    alert('¡Expediente compartido exitosamente!');
+    mostrarToast('¡Expediente compartido exitosamente!');
     if (select) select.value = '';
     await recargarListaUsuariosCompartidos(expedienteACompartirId);
     cargarExpedientes();
   } catch (err) {
-    alert('Error al compartir expediente: ' + err.message);
+    mostrarToast('Error al compartir expediente: ' + err.message);
   }
 }
 
@@ -1097,11 +1097,11 @@ async function ejecutarRevocarComparticion(usuarioId) {
     await recargarListaUsuariosCompartidos(expedienteACompartirId);
     cargarExpedientes();
   } catch (err) {
-    alert('Error al revocar acceso: ' + err.message);
+    mostrarToast('Error al revocar acceso: ' + err.message);
   }
 }
 
 cargarSelects().then(() => {
   cargarExpedientes();
   verificarEstadoCSJ();
-}).catch((err) => alert(err.message));
+}).catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));

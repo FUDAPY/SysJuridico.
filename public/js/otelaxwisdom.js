@@ -183,7 +183,7 @@ async function sincronizarConGithub() {
         ? r.errores.map((e) => (typeof e === 'string' ? e : `[${e.etapa || 'ERROR'}] ${e.error || e.mensaje || JSON.stringify(e)}`)).slice(0, 4).join('\n')
         : (res.mensaje || 'No se pudieron escanear documentos del repositorio.');
 
-      alert(
+      mostrarToast(
         `⚠️ Resultado de Sincronización con Observaciones:\n\n` +
         `• Método: ${r ? r.metodo || 'DESCONOCIDO' : 'FALLO'}\n` +
         `• Total escaneados: ${r ? r.totalEscaneados : 0}\n` +
@@ -191,7 +191,7 @@ async function sincronizarConGithub() {
         `• Errores reportados:\n${listaErr}`
       );
     } else {
-      alert(
+      mostrarToast(
         `✅ Sincronización Oficial Completada (${r.metodo || 'GITHUB'}):\n` +
         `• Total escaneados: ${r.totalEscaneados}\n` +
         `• Nuevos insertados: ${r.insertados}\n` +
@@ -203,7 +203,7 @@ async function sincronizarConGithub() {
 
     await cargarDocumentos();
   } catch (err) {
-    alert(`❌ Error al sincronizar con GitHub: ${err.message}`);
+    mostrarToast(`❌ Error al sincronizar con GitHub: ${err.message}`);
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<span>🔄</span> Sincronizar Acervo (GitHub)';
@@ -309,7 +309,7 @@ async function guardarEstiloEstudio() {
   const btn = document.getElementById('btnGuardarEstilo');
 
   if (!contenido) {
-    alert('El manual de estilo forense no puede quedar vacío.');
+    mostrarToast('El manual de estilo forense no puede quedar vacío.');
     return;
   }
 
@@ -321,9 +321,9 @@ async function guardarEstiloEstudio() {
       method: 'PUT',
       body: { contenido },
     });
-    alert('✅ Manual de Estilo Forense guardado exitosamente. Se aplicará automáticamente en todos los borradores del Editor.');
+    mostrarToast('✅ Manual de Estilo Forense guardado exitosamente. Se aplicará automáticamente en todos los borradores del Editor.');
   } catch (err) {
-    alert(`❌ Error al guardar estilo: ${err.message}`);
+    mostrarToast(`❌ Error al guardar estilo: ${err.message}`);
   } finally {
     btn.disabled = false;
     btn.textContent = '💾 Guardar Estilo Forense';
@@ -422,10 +422,10 @@ async function aprobarDocAuto(filenameEncoded) {
     await apiFetch(`/otelaxwisdom/docs/${encodeURIComponent(filename)}/aprobar`, {
       method: 'PUT',
     });
-    alert('✅ Documento aprobado e integrado oficialmente al acervo.');
+    mostrarToast('✅ Documento aprobado e integrado oficialmente al acervo.');
     await cargarAutoAprendido();
   } catch (err) {
-    alert(`Error al aprobar: ${err.message}`);
+    mostrarToast(`Error al aprobar: ${err.message}`);
   }
 }
 
@@ -483,7 +483,7 @@ async function abrirModalEditar(filenameEncoded) {
     ocultarAvisoSubida();
     document.getElementById('modalDocOtelax').classList.remove('oculto');
   } catch (err) {
-    alert(`Error al abrir documento: ${err.message}`);
+    mostrarToast(`Error al abrir documento: ${err.message}`);
   }
 }
 
@@ -501,12 +501,12 @@ async function guardarDoc() {
   const btn = document.getElementById('btnGuardarDoc');
 
   if (!titulo) {
-    alert('Por favor, ingresa el título del documento.');
+    mostrarToast('Por favor, ingresa el título del documento.');
     document.getElementById('docTitulo').focus();
     return;
   }
   if (!contenido) {
-    alert('El contenido del documento no puede estar vacío.');
+    mostrarToast('El contenido del documento no puede estar vacío.');
     document.getElementById('docContenido').focus();
     return;
   }
@@ -532,7 +532,7 @@ async function guardarDoc() {
     else if (pestanaActiva === 'memoria') await cargarMemoriaEstudio();
     else await cargarAutoAprendido();
   } catch (err) {
-    alert(`Error al guardar: ${err.message}`);
+    mostrarToast(`Error al guardar: ${err.message}`);
   } finally {
     btn.disabled = false;
     btn.textContent = 'Guardar Documento';
@@ -552,7 +552,7 @@ async function eliminarDoc(filenameEncoded) {
     else if (pestanaActiva === 'memoria') await cargarMemoriaEstudio();
     else await cargarAutoAprendido();
   } catch (err) {
-    alert(`Error al eliminar: ${err.message}`);
+    mostrarToast(`Error al eliminar: ${err.message}`);
   }
 }
 
@@ -571,7 +571,7 @@ async function verDocumento(filenameEncoded) {
     document.getElementById('verDocContenido').textContent = doc.contenido || '';
     document.getElementById('modalVerDocOtelax').classList.remove('oculto');
   } catch (err) {
-    alert(`Error al cargar vista: ${err.message}`);
+    mostrarToast(`Error al cargar vista: ${err.message}`);
   }
 }
 
@@ -600,7 +600,7 @@ function procesarArchivoMd(file) {
 
   const extensionValida = /\.(md|markdown|txt)$/i.test(file.name);
   if (!extensionValida) {
-    alert('Por favor selecciona un archivo con formato .md o Markdown.');
+    mostrarToast('Por favor selecciona un archivo con formato .md o Markdown.');
     return;
   }
 
@@ -683,7 +683,7 @@ function procesarArchivoMd(file) {
   };
 
   reader.onerror = function () {
-    alert('Error al leer el archivo desde el disco.');
+    mostrarToast('Error al leer el archivo desde el disco.');
   };
 
   reader.readAsText(file, 'UTF-8');

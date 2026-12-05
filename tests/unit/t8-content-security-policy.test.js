@@ -13,7 +13,8 @@ const {
 
 test('T8.4 cada página HTML recibe una CSP con hashes y sin unsafe-inline para JavaScript', () => {
   const policies = buildContentSecurityPolicies(publicDir);
-  assert.equal(policies.size, 13);
+  // 13 páginas de la aplicación + offline.html (fallback del Service Worker 3.0).
+  assert.equal(policies.size, 14);
 
   for (const [file, policy] of policies) {
     const { directives, header, metrics } = policy;

@@ -42,6 +42,7 @@ const ACCIONES_DELEGADAS_PERMITIDAS = new Set([
   'verDocumento',
   'verEvento',
   'consultarIAExterna',
+  'alternarTema',
 ]);
 const ARGUMENTO_ELEMENTO_DELEGADO = Object.freeze({ elementoDelegado: true });
 
@@ -146,12 +147,31 @@ function cerrarSesion() {
   window.location.href = '/login.html';
 }
 
-// Registro de Service Worker para soporte PWA
+// Registro de Service Worker para soporte PWA (con aviso de nueva versión)
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.warn('[SW] Error al registrar service worker:', err);
-    });
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((registro) => {
+        // Si ya hay una versión nueva esperando, se activa de inmediato.
+        if (registro.waiting) registro.waiting.postMessage({ type: 'SKIP_WAITING' });
+
+        registro.addEventListener('updatefound', () => {
+          const instalando = registro.installing;
+          if (!instalando) return;
+          instalando.addEventListener('statechange', () => {
+            if (instalando.state !== 'installed' || !navigator.serviceWorker.controller) return;
+            instalando.postMessage({ type: 'SKIP_WAITING' });
+            mostrarToast('Nueva versión de SysJurídico disponible. Recargá para actualizar.', {
+              tipo: 'aviso',
+              duracion: 8000,
+            });
+          });
+        });
+      })
+      .catch((err) => {
+        console.warn('[SW] Error al registrar service worker:', err);
+      });
   });
 }
 
@@ -187,35 +207,195 @@ function formatoFecha(fecha) {
   return new Date(fecha).toLocaleDateString('es-PY');
 }
 
-// Tema Único Blanco Institucional Forense — Limpieza activa de modo oscuro
-(function () {
-  try {
-    localStorage.removeItem('sysjuridico_theme');
-    document.documentElement.setAttribute('data-theme', 'light');
-    document.documentElement.classList.remove('dark');
-  } catch {}
-})();
+// ============================================================
+// TEMA VISUAL — Claro institucional (predeterminado) / Oscuro (opt-in)
+// El modo oscuro es una preferencia explícita y persistente del usuario; no se
+// activa por prefers-color-scheme para preservar la identidad blanca
+// institucional en equipos compartidos de estudio jurídico.
+// ============================================================
+const TEMA_CLAVE_ALMACENAMIENTO = 'sysjuridico_theme';
+const TEMAS_VALIDOS = new Set(['light', 'dark']);
+const COLORES_BARRA_ESTADO = { light: '#FFFFFF', dark: '#0F1A2B' };
 
-function obtenerTemaActual() {
-  return 'light';
+function leerTemaGuardado() {
+  try {
+    const guardado = localStorage.getItem(TEMA_CLAVE_ALMACENAMIENTO);
+    return TEMAS_VALIDOS.has(guardado) ? guardado : null;
+  } catch {
+    return null;
+  }
 }
 
-function aplicarTema() {
-  document.documentElement.setAttribute('data-theme', 'light');
+function obtenerTemaActual() {
+  const atributo = document.documentElement.getAttribute
+    ? document.documentElement.getAttribute('data-theme')
+    : null;
+  if (TEMAS_VALIDOS.has(atributo)) return atributo;
+  return leerTemaGuardado() || 'light';
+}
+
+function sincronizarBarraEstado(tema) {
+  const meta = document.querySelector ? document.querySelector('meta[name="theme-color"]') : null;
+  const color = COLORES_BARRA_ESTADO[tema];
+  if (meta && color) meta.setAttribute('content', color);
+}
+
+function pintarBotonTema(boton, tema) {
+  if (!boton) return;
+  const oscuro = tema === 'dark';
+  boton.textContent = oscuro ? '☀️ Modo claro' : '🌙 Modo oscuro';
+  boton.setAttribute('aria-pressed', String(oscuro));
+  boton.setAttribute(
+    'title',
+    oscuro ? 'Cambiar al tema claro institucional' : 'Cambiar al tema oscuro'
+  );
+}
+
+function actualizarBotonesTema() {
+  if (!document.querySelectorAll) return;
+  const tema = obtenerTemaActual();
+  document.querySelectorAll('[data-tema-toggle]').forEach((boton) => pintarBotonTema(boton, tema));
+}
+
+function aplicarTema(tema, { persistir = false } = {}) {
+  const temaFinal = TEMAS_VALIDOS.has(tema) ? tema : 'light';
+  document.documentElement.setAttribute('data-theme', temaFinal);
   document.documentElement.classList.remove('dark');
+  if (persistir) {
+    try {
+      localStorage.setItem(TEMA_CLAVE_ALMACENAMIENTO, temaFinal);
+    } catch {
+      // Almacenamiento no disponible (navegación privada): el tema dura la sesión.
+    }
+  }
+  sincronizarBarraEstado(temaFinal);
+  actualizarBotonesTema();
+  return temaFinal;
 }
 
 function alternarTema() {
-  // Tema oscuro permanentemente deshabilitado
+  const siguiente = obtenerTemaActual() === 'dark' ? 'light' : 'dark';
+  aplicarTema(siguiente, { persistir: true });
+  mostrarToast(
+    siguiente === 'dark' ? 'Modo oscuro activado' : 'Modo claro institucional activado',
+    { tipo: 'info', duracion: 2400 }
+  );
+  return siguiente;
 }
 
-function formatoGs(numero) {
-  return new Intl.NumberFormat('es-PY').format(Math.round(numero || 0)) + ' Gs.';
+// Aplica el tema guardado antes del primer pintado para evitar parpadeos.
+(function inicializarTema() {
+  const tema = leerTemaGuardado() || 'light';
+  document.documentElement.setAttribute('data-theme', tema);
+  document.documentElement.classList.remove('dark');
+  sincronizarBarraEstado(tema);
+})();
+
+// ============================================================
+// NOTIFICACIONES NO BLOQUEANTES (toasts) — alternativa accesible a alert()
+// ============================================================
+const TOAST_DURACION_MS = 4200;
+const TOAST_ICONOS = { info: 'ℹ️', exito: '✅', error: '⚠️', aviso: '🔔' };
+
+function obtenerRegionToasts() {
+  if (!document.body) return null;
+  let region = document.getElementById('regionToasts');
+  if (!region) {
+    region = document.createElement('div');
+    region.id = 'regionToasts';
+    region.className = 'toast-region';
+    region.setAttribute('role', 'status');
+    region.setAttribute('aria-live', 'polite');
+    region.setAttribute('aria-atomic', 'false');
+    document.body.appendChild(region);
+  }
+  return region;
 }
 
-function formatoFecha(fecha) {
-  if (!fecha) return '';
-  return new Date(fecha).toLocaleDateString('es-PY');
+function cerrarToast(toast) {
+  if (!toast) return;
+  if (toast.classList) toast.classList.add('toast--saliendo');
+  setTimeout(() => {
+    if (toast.parentNode) toast.parentNode.removeChild(toast);
+  }, 220);
+}
+
+// Deduce la severidad cuando el llamador no la especifica (compatibilidad con
+// los antiguos alert(mensaje) del frontend heredado).
+function inferirTipoToast(texto) {
+  if (/^(error|no se pudo|no se pudieron|no se puede|falló|fallo|no está disponible)/i.test(texto)) {
+    return 'error';
+  }
+  if (/^(por favor|ingres[áa]|seleccion[áa]|complete|indic[áa]|permite|habilit[áa])/i.test(texto)) {
+    return 'aviso';
+  }
+  return 'info';
+}
+
+function mostrarToast(mensaje, { tipo = null, duracion = TOAST_DURACION_MS } = {}) {
+  const texto = String(mensaje || '').trim();
+  if (!texto) return null;
+
+  const region = obtenerRegionToasts();
+  if (!region) {
+    console.info(`[SysJurídico] ${texto}`);
+    return null;
+  }
+
+  const tipoFinal = tipo && TOAST_ICONOS[tipo] ? tipo : inferirTipoToast(texto);
+  const toast = document.createElement('div');
+  toast.className = `toast toast--${tipoFinal}`;
+  toast.setAttribute('role', tipoFinal === 'error' ? 'alert' : 'status');
+
+  const icono = document.createElement('span');
+  icono.className = 'toast__icono';
+  icono.setAttribute('aria-hidden', 'true');
+  icono.textContent = TOAST_ICONOS[tipoFinal];
+
+  const cuerpo = document.createElement('span');
+  cuerpo.className = 'toast__texto';
+  cuerpo.textContent = texto;
+
+  const cerrar = document.createElement('button');
+  cerrar.type = 'button';
+  cerrar.className = 'toast__cerrar';
+  cerrar.setAttribute('aria-label', 'Cerrar notificación');
+  cerrar.textContent = '×';
+  cerrar.addEventListener('click', () => cerrarToast(toast));
+
+  toast.appendChild(icono);
+  toast.appendChild(cuerpo);
+  toast.appendChild(cerrar);
+  region.appendChild(toast);
+
+  if (duracion > 0) setTimeout(() => cerrarToast(toast), duracion);
+  return toast;
+}
+
+window.mostrarToast = mostrarToast;
+window.cerrarToast = cerrarToast;
+
+// ============================================================
+// ACCESIBILIDAD GLOBAL: enlace de salto al contenido principal
+// ============================================================
+function inyectarEnlaceSaltarContenido() {
+  if (!document.body || document.getElementById('enlaceSaltarContenido')) return;
+
+  const destino =
+    document.querySelector('.contenido') ||
+    document.querySelector('.app-main') ||
+    document.querySelector('main');
+  if (!destino) return;
+
+  if (!destino.id) destino.id = 'contenidoPrincipal';
+  destino.setAttribute('tabindex', '-1');
+
+  const enlace = document.createElement('a');
+  enlace.id = 'enlaceSaltarContenido';
+  enlace.className = 'enlace-saltar-contenido';
+  enlace.href = `#${destino.id}`;
+  enlace.textContent = 'Saltar al contenido principal';
+  document.body.insertBefore(enlace, document.body.firstChild);
 }
 
 // Construye la barra lateral de navegación según el rol del usuario (100% Blanco Institucional)
@@ -256,6 +436,7 @@ function renderBarraLateral(paginaActiva) {
   const contenedor = document.getElementById('barra-lateral');
   if (!contenedor) {
     inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario);
+    actualizarBotonesTema();
     return;
   }
 
@@ -272,7 +453,7 @@ function renderBarraLateral(paginaActiva) {
         <img src="/img/logo.jpg" alt="Logo LIN GROUP & Asociados" data-fallback-src="/877114.jpg" />
         <div class="marca-nombre" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">LIN GROUP<small>Asociados • SysJurídico</small></div>
       </div>
-      <button ${atributosAccionDelegada('alternarSidebar')} title="Ocultar barra lateral" style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:6px; color:#64748B; width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; flex-shrink:0">
+      <button ${atributosAccionDelegada('alternarSidebar')} title="Ocultar barra lateral" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:6px; color:var(--texto-muted); width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; flex-shrink:0">
         ◀
       </button>
     </div>
@@ -300,20 +481,23 @@ function renderBarraLateral(paginaActiva) {
         <span id="badgeCuotaTokens" style="font-weight:600; color:var(--verde-texto); background:var(--verde-bg); padding:1px 6px; border-radius:10px;">Medido</span>
       </div>
       <div id="textoConsumoTokens" style="font-size:0.75rem; font-weight:600; color:var(--texto);">Cargando cuota...</div>
-      <div style="width:100%; height:4px; background:#E2E8F0; border-radius:4px; margin-top:5px; overflow:hidden;">
+      <div style="width:100%; height:4px; background:var(--borde); border-radius:4px; margin-top:5px; overflow:hidden;">
         <div id="barraProgresoTokens" style="width:1%; height:100%; background:var(--azul-accent); border-radius:4px; transition:width 300ms ease;"></div>
       </div>
     </div>
     <div class="usuario-actual">
       <div class="user-card">
-        <div class="user-avatar">${iniciales}</div>
+        <div class="user-avatar">${escapeHtml(iniciales)}</div>
         <div style="flex:1; overflow:hidden">
-          <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${usuario.nombre}</strong>
-          <span style="font-size:0.75rem; color:var(--dorado); text-transform:uppercase; font-weight:700">${usuario.rol}</span>
+          <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(usuario.nombre)}</strong>
+          <span style="font-size:0.75rem; color:var(--dorado); text-transform:uppercase; font-weight:700">${escapeHtml(usuario.rol)}</span>
         </div>
       </div>
       <button class="salir" ${atributosAccionDelegada('cerrarSesion')}>
         <span>🚪</span> Cerrar sesión
+      </button>
+      <button type="button" class="btn-tema" data-tema-toggle ${atributosAccionDelegada('alternarTema')}>
+        🌙 Modo oscuro
       </button>
     </div>
     <div style="padding: 12px 14px 16px; font-size: 0.7rem; color: var(--texto-muted); text-align: center; border-top: 1px solid var(--borde); line-height: 1.4;">
@@ -325,6 +509,7 @@ function renderBarraLateral(paginaActiva) {
   inyectarWidgetLexpyFlotante(paginaActiva);
   inyectarPieDePaginaGlobal();
   inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario);
+  actualizarBotonesTema();
   cargarEstadoTokens();
 }
 
@@ -460,7 +645,8 @@ function escapeHtml(str) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // Inyecta el botón hamburguesa global en la barra o pantalla
@@ -564,11 +750,11 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
       <section class="drawer-movil-sheet" role="dialog" aria-modal="true" aria-labelledby="drawerMovilTitulo" tabindex="-1">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--borde); padding-bottom:12px; margin-bottom:12px;">
           <div style="display:flex; align-items:center; gap:10px;">
-            <div class="user-avatar" style="width:36px; height:36px; font-size:0.9rem;">${(usuario.nombre || 'U').slice(0, 2).toUpperCase()}</div>
+            <div class="user-avatar" style="width:36px; height:36px; font-size:0.9rem;">${escapeHtml((usuario.nombre || 'U').slice(0, 2).toUpperCase())}</div>
             <div>
               <strong id="drawerMovilTitulo" style="display:block; font-size:0.95rem; color:var(--texto);">Más opciones</strong>
               <strong style="display:block; font-size:0.9rem; color:var(--texto);">${escapeHtml(usuario.nombre)}</strong>
-              <small style="color:var(--dorado); font-weight:700; text-transform:uppercase;">${usuario.rol}</small>
+              <small style="color:var(--dorado); font-weight:700; text-transform:uppercase;">${escapeHtml(usuario.rol)}</small>
             </div>
           </div>
           <button type="button" class="btn-cerrar-drawer-movil" aria-label="Cerrar menú" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:50%; width:44px; height:44px; font-size:1.1rem; cursor:pointer; color:var(--texto-muted);">&times;</button>
@@ -580,7 +766,7 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
             <span id="drawerBadgeTokens" style="font-weight:600; font-size:0.7rem; color:var(--verde-texto); background:var(--verde-bg); padding:2px 8px; border-radius:10px;">Medido</span>
           </div>
           <div id="drawerTextoTokens" style="font-size:0.8rem; font-weight:600; color:var(--texto);">Cargando cuota...</div>
-          <div style="width:100%; height:5px; background:#E2E8F0; border-radius:4px; margin-top:6px; overflow:hidden;">
+          <div style="width:100%; height:5px; background:var(--borde); border-radius:4px; margin-top:6px; overflow:hidden;">
             <div id="drawerBarraTokens" style="width:1%; height:100%; background:var(--azul-accent); border-radius:4px;"></div>
           </div>
         </div>
@@ -597,7 +783,11 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
             .join('')}
         </div>
 
-        <button type="button" class="btn-cerrar-sesion-movil boton w-full" style="background:var(--rojo-bg); color:var(--rojo-texto); border:1px solid #FECACA; font-weight:600; padding:10px; border-radius:10px; margin-top:8px; min-height:44px;">
+        <button type="button" class="btn-tema btn-tema--drawer" data-tema-toggle ${atributosAccionDelegada('alternarTema')}>
+          🌙 Modo oscuro
+        </button>
+
+        <button type="button" class="btn-cerrar-sesion-movil boton w-full" style="background:var(--rojo-bg); color:var(--rojo-texto); border:1px solid var(--borde); font-weight:600; padding:10px; border-radius:10px; margin-top:8px; min-height:44px;">
           🚪 Cerrar sesión
         </button>
       </section>
@@ -732,6 +922,9 @@ async function cargarEstadoTokens() {
 
 document.addEventListener('DOMContentLoaded', () => {
   inyectarBotonHamburguesa();
+  inyectarEnlaceSaltarContenido();
+  actualizarBotonesTema();
+  sincronizarBarraEstado(obtenerTemaActual());
   setTimeout(() => {
     inyectarPieDePaginaGlobal();
     verificarPerfilForenseObligatorio();
