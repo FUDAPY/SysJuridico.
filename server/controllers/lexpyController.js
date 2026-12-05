@@ -324,20 +324,32 @@ const diagnosticoIA = asyncHandler(async (req, res) => {
     try {
       const r = await consultarFreeLlmApi({
         messages: [
-          { role: 'system', content: 'Responde en una sola línea, sin preámbulos.' },
+          {
+            role: 'system',
+            content: 'Eres un asistente jurídico. Responde en una sola línea, sin explicar tu razonamiento.',
+          },
           { role: 'user', content: 'Responde exactamente: OK' },
         ],
         temperatura: 0,
-        maxTokens: 16,
+        // Los modelos de razonamiento consumen tokens antes de emitir la respuesta:
+        // con un límite muy bajo se cortan a mitad de su cadena de pensamiento y la
+        // prueba parecería un fallo del motor.
+        maxTokens: 96,
         tarea: 'CHAT',
       });
+      const texto = String(r.text || '');
+      const razonamientoExpuesto = /thinking process|chain of thought|cadena de pensamiento|<thinking>/i.test(texto);
       pruebaInferencia = {
         ok: true,
         modelo: r.model,
         latenciaMs: r.latencyMs || (Date.now() - t0),
         tokens: r.usage?.estimado === true ? null : { totalTokens: r.usage?.totalTokens ?? null },
         tokensEstimados: r.usage?.estimado === true ? { totalTokens: r.usage.totalTokens } : null,
-        respuesta: String(r.text || '').slice(0, 120),
+        razonamientoExpuesto,
+        advertencia: razonamientoExpuesto
+          ? 'El modelo primario expone su cadena de pensamiento en la respuesta; revise el orden de TASK_MODELS.CHAT en aiModelRouterService.'
+          : null,
+        respuesta: texto.slice(0, 160),
       };
     } catch (error) {
       pruebaInferencia = {
