@@ -187,6 +187,107 @@ function removeUnsupportedCitationClaims(generatedText, verification) {
     .trim();
 }
 
+const MARCA_CITA_PENDIENTE = '⚠️ [CITA PENDIENTE DE VERIFICACIÓN]';
+
+function escaparRegex(texto) {
+  return String(texto).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Sustituye cada cita sin respaldo por una marca visible de pendiente de verificación.
+ * Preserva el resto del escrito (a diferencia del filtro por oraciones) y elimina del
+ * texto la referencia no verificada, de modo que jamás se presente una cita falsa.
+ */
+function marcarCitacionesNoVerificadas(texto, verification) {
+  const citas = [...(verification.unverified || []), ...(verification.partiallyIncorrect || [])];
+  let resultado = String(texto || '');
+  let total = 0;
+  const vistas = new Set();
+
+  for (const cita of citas) {
+    const crudo = String(cita.raw || '').trim();
+    if (crudo.length < 4) continue;
+    const clave = normalizeText(crudo);
+    if (!clave || vistas.has(clave)) continue;
+    vistas.add(clave);
+
+    const patron = new RegExp(escaparRegex(crudo).replace(/\s+/g, '\\s+'), 'gi');
+    const coincidencias = resultado.match(patron);
+    if (coincidencias && coincidencias.length) {
+      resultado = resultado.replace(patron, MARCA_CITA_PENDIENTE);
+      total += coincidencias.length;
+    }
+  }
+
+  // Los números de artículo asociados a una cita no verificada no siempre aparecen como
+  // cita independiente (extractCitations los vincula a la norma), por lo que se marcan
+  // también de forma explícita para que no quede un "artículo N" sin respaldo.
+  for (const cita of citas) {
+    for (const articulo of cita.articles || []) {
+      const numero = String(articulo).trim();
+      if (!numero) continue;
+      const patronArticulo = new RegExp(`(?:art[íi]culos?|arts?\\.?)\\s*${escaparRegex(numero)}\\b`, 'gi');
+      const coincidencias = resultado.match(patronArticulo);
+      if (coincidencias && coincidencias.length) {
+        resultado = resultado.replace(patronArticulo, MARCA_CITA_PENDIENTE);
+        total += coincidencias.length;
+      }
+    }
+  }
+
+  return { texto: resultado, total };
+}
+
+/**
+ * Sanea afirmaciones con citas no respaldadas SIN destruir la respuesta completa.
+ *
+ * `removeUnsupportedCitationClaims` elimina toda oración que mencione una cita no
+ * verificada. En respuestas forenses densas en normas (p. ej. un párrafo que cita el
+ * Código Procesal Civil sin evidencia recuperada) eso puede vaciar todo el contenido
+ * y dejar únicamente la nota de fuentes: la peor salida posible para el abogado.
+ *
+ * Estrategia:
+ *  1. Si el filtro conserva la mayor parte del texto, se aplica tal cual.
+ *  2. Si vaciaría el documento, se conserva el escrito y cada cita no verificada se
+ *     sustituye por `[CITA PENDIENTE DE VERIFICACIÓN]`, señalando qué verificar.
+ *
+ * @returns {{ texto: string, omisionesAplicadas: boolean, citasMarcadas: number, retenido: number, motivo: string }}
+ */
+function sanearCitaciones(generatedText, verification, { umbralRetencion = 0.6 } = {}) {
+  const original = String(generatedText || '');
+  const longitudOriginal = original.trim().length;
+  if (!longitudOriginal) {
+    return { texto: '', omisionesAplicadas: false, citasMarcadas: 0, retenido: 0, motivo: 'SIN_TEXTO' };
+  }
+
+  const limpio = removeUnsupportedCitationClaims(original, verification);
+  const longitudLimpia = limpio.trim().length;
+  const retenido = longitudLimpia / longitudOriginal;
+
+  if (longitudLimpia && retenido >= umbralRetencion) {
+    return {
+      texto: limpio,
+      omisionesAplicadas: true,
+      citasMarcadas: 0,
+      retenido: Number(retenido.toFixed(2)),
+      motivo: 'OMISIONES_APLICADAS',
+    };
+  }
+
+  const marcado = marcarCitacionesNoVerificadas(original, verification);
+  if (marcado.total > 0 && marcado.texto.trim()) {
+    return {
+      texto: marcado.texto,
+      omisionesAplicadas: false,
+      citasMarcadas: marcado.total,
+      retenido: Number((marcado.texto.trim().length / longitudOriginal).toFixed(2)),
+      motivo: 'CITAS_MARCADAS',
+    };
+  }
+
+  return { texto: original, omisionesAplicadas: false, citasMarcadas: 0, retenido: 1, motivo: 'CONSERVADO_POR_INTEGRIDAD' };
+}
+
 function citationKey(citation) {
   const raw = normalizeText(citation.raw)
     .replace(/\b(ley|decreto|acordada)\s+(?:n|no|numero)\s+/g, '$1 ')
@@ -196,7 +297,7 @@ function citationKey(citation) {
   return `${raw}|${articles.join(',')}`;
 }
 
-function buildCitationAuditBlock(verification) {
+function buildCitationAuditBlock(verification, { omitidas = true, marcadas = 0 } = {}) {
   if (!verification.citations.length) return '\n\n**Control posterior de citas:** Sin citas jurídicas explícitas detectadas; no se declara procedencia verificable adicional.';
 
   const statusByKey = new Map();
@@ -224,11 +325,19 @@ function buildCitationAuditBlock(verification) {
     ),
     ...partial.map(({ citation }) => `- ⚠️ ${citation.raw}: parcialmente incorrecta; no confirmar como comprobada.`),
   ];
-  if (unsupportedCount) {
-    lines.push(`- Se omitieron ${unsupportedCount} cita(s) sin respaldo suficiente en la evidencia recuperada.`);
+  if (marcadas > 0) {
+    lines.push(`- ⚠️ ${marcadas} cita(s) sin respaldo suficiente fueron sustituidas por \`[CITA PENDIENTE DE VERIFICACIÓN]\` dentro del texto: verificar y completar antes de presentar.`);
+  }
+
+  if (unsupportedCount && marcadas === 0) {
+    lines.push(
+      omitidas
+        ? `- Se omitieron ${unsupportedCount} cita(s) sin respaldo suficiente en la evidencia recuperada.`
+        : `- ⚠️ ${unsupportedCount} cita(s) sin respaldo suficiente en la evidencia recuperada: el texto se conservó íntegro, verificar y completar antes de presentar el escrito.`
+    );
   }
   if (!lines.length) lines.push('- No se pudo verificar ninguna cita con la evidencia recuperada.');
   return `\n\n**Control posterior de citas:**\n${lines.join('\n')}`;
 }
 
-module.exports = { extractCitations, evidenceMatchesCitation, verifyGeneratedCitations, removeUnsupportedCitationClaims, buildCitationAuditBlock };
+module.exports = { extractCitations, evidenceMatchesCitation, verifyGeneratedCitations, removeUnsupportedCitationClaims, sanearCitaciones, buildCitationAuditBlock };

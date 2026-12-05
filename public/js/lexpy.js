@@ -119,7 +119,13 @@ const NOMBRES_FUENTE = {
   otelaxwisdom: 'Techapyrã IA · Motor OtelaxWisdom',
   externo_csj: 'CSJ Paraguay (Scraping oficial)',
   externo_baselegal: 'BaseLegal Paraguay (Scraping)',
+  web_institucional_oficial: 'Portal oficial de la República del Paraguay (consulta en vivo)',
+  web_en_vivo: 'Búsqueda web en vivo',
+  expedientes_y_documentos: 'Expediente y documentos del caso',
+  archivo_adjunto_chat: 'Archivo adjunto al chat',
+  memoria_agente: 'Memoria procesal del estudio',
   ia_generativa: 'Techapyrã IA',
+  temporalmente_no_disponible: 'Motor de IA no disponible',
 };
 
 function agregarBurbuja(texto, esUsuario, fuente, metadatos) {
@@ -155,7 +161,14 @@ function agregarBurbuja(texto, esUsuario, fuente, metadatos) {
     etiqueta.className = 'fuente-tag';
     const docs = metadatos?.documentosConsultados?.length ? ` &bull; ${metadatos.documentosConsultados.length} norma(s)` : '';
     const cacheInfo = metadatos?.desdeCache ? ' &bull; ⚡ Caché Normativo (0 tokens)' : '';
-    etiqueta.innerHTML = `<span>📌</span> Fuente: <strong>${NOMBRES_FUENTE[fuente] || fuente}</strong>${docs}${cacheInfo}`;
+    // Trazabilidad real de la inferencia: modelo, latencia y consumo informado por el proveedor.
+    const motor = metadatos?.modeloIA ? ` &bull; ⚙️ ${escaparHtml(metadatos.modeloIA)}` : '';
+    const latenciaMs = Number(metadatos?.latenciaMs);
+    const latencia = Number.isFinite(latenciaMs) && latenciaMs > 0 ? ` &bull; ⏱️ ${(latenciaMs / 1000).toFixed(1)}s` : '';
+    const tokens = Number(metadatos?.tokensConsumidos) > 0
+      ? ` &bull; ${Number(metadatos.tokensConsumidos).toLocaleString('es-PY')} tokens`
+      : (metadatos?.consumoIA === 'NO_DISPONIBLE' ? ' &bull; tokens: No disponible' : '');
+    etiqueta.innerHTML = `<span>📌</span> Fuente: <strong>${NOMBRES_FUENTE[fuente] || fuente}</strong>${docs}${cacheInfo}${motor}${latencia}${tokens}`;
     contenedor.appendChild(etiqueta);
   }
   contenedor.scrollTop = contenedor.scrollHeight;
@@ -186,7 +199,7 @@ async function guardarRespuestaEnCronologia(btn) {
   const expId = document.getElementById('selectExpedienteChat')?.value;
 
   if (!expId) {
-    alert('Por favor selecciona un expediente en la parte superior del chat para guardar esta respuesta en su cronología.');
+    mostrarToast('Por favor selecciona un expediente en la parte superior del chat para guardar esta respuesta en su cronología.');
     document.getElementById('selectExpedienteChat')?.focus();
     return;
   }
@@ -208,9 +221,9 @@ async function guardarRespuestaEnCronologia(btn) {
     });
     btn.textContent = '✓ Asentado en Causa';
     setTimeout(() => { btn.textContent = '📌 Guardar en Cronología'; btn.disabled = false; }, 2500);
-    alert('¡Hito guardado con éxito en la memoria persistente del expediente!');
+    mostrarToast('¡Hito guardado con éxito en la memoria persistente del expediente!');
   } catch (err) {
-    alert('Error al guardar en cronología: ' + err.message);
+    mostrarToast('Error al guardar en cronología: ' + err.message);
     btn.disabled = false;
     btn.textContent = '📌 Guardar en Cronología';
   }
@@ -247,7 +260,7 @@ function quitarArchivoAdjunto(index) {
 async function procesarArchivosLocales(archivos) {
   for (const file of archivos) {
     if (file.size > 25 * 1024 * 1024) {
-      alert(`El archivo ${file.name} supera el límite de 25 MB.`);
+      mostrarToast(`El archivo ${file.name} supera el límite de 25 MB.`);
       continue;
     }
 
@@ -474,7 +487,7 @@ function copiarBorrador() {
   const texto = document.getElementById('resultadoBorrador').textContent;
   if (!texto) return;
   navigator.clipboard.writeText(texto).then(() => {
-    alert('¡Escrito copiado al portapapeles!');
+    mostrarToast('¡Escrito copiado al portapapeles!');
   });
 }
 

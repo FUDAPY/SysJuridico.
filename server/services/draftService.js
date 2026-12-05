@@ -63,16 +63,34 @@ ${textoBase}
     prompt = `${base}.\n\nContexto e información disponible para el documento:\n${datosContexto}\n\nInstrucciones: ${instrucciones || 'Redacta conforme a derecho.'}\n\nPor favor genera el texto completo del documento listo para revisión y presentación, en formato Markdown o texto limpio sin preámbulos ni saludos.`;
   }
 
-  const borrador = await generarRespuestaIA({ prompt, contexto: '', system, usuarioId });
+  const detalle = await generarRespuestaIA({ prompt, contexto: '', system, usuarioId, retornarDetalle: true });
+  const borrador = detalle?.texto || null;
 
   if (!borrador || !borrador.trim()) {
     throw new Error('El motor de IA no pudo generar la redacción solicitada.');
   }
 
+  const usage = detalle?.usage || null;
+  const totalTokens = Number(usage?.totalTokens) > 0 ? Number(usage.totalTokens) : null;
+  const tokensReales = usage && usage.estimado !== true && totalTokens
+    ? {
+        promptTokens: Number(usage.promptTokens) || 0,
+        completionTokens: Number(usage.completionTokens) || 0,
+        totalTokens,
+      }
+    : null;
+
   return {
     ok: true,
     borrador: borrador.trim(),
     tipoDocumento,
+    metaIA: {
+      proveedor: detalle?.proveedor || null,
+      modelo: detalle?.modelo || null,
+      latenciaMs: Number.isFinite(Number(detalle?.latenciaMs)) ? Number(detalle.latenciaMs) : null,
+      tokens: tokensReales,
+      consumo: tokensReales ? 'REAL' : 'NO_DISPONIBLE',
+    },
   };
 }
 

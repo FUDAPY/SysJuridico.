@@ -41,6 +41,10 @@ async function consultarFreeLlmApi({ messages, temperatura, maxTokens, tarea }) 
       const usage = response.data?.usage || {};
       const promptText = messages.map((message) => message.content || '').join('\n');
       const latencyMs = Date.now() - startedAt;
+      // FreeLLMAPI/OpenAI-compatible no siempre informa consumo real: si falta, se
+      // estima por longitud para la cuota interna y se marca `estimado` para que la
+      // interfaz muestre «No disponible» en lugar de una cifra inventada.
+      const usageReal = Number.isFinite(Number(usage.total_tokens)) && Number(usage.total_tokens) > 0;
       const result = {
         text,
         model: candidate.id,
@@ -49,6 +53,7 @@ async function consultarFreeLlmApi({ messages, temperatura, maxTokens, tarea }) 
           promptTokens: usage.prompt_tokens || Math.ceil(promptText.length / 4),
           completionTokens: usage.completion_tokens || Math.ceil(text.length / 4),
           totalTokens: usage.total_tokens || Math.ceil(promptText.length / 4) + Math.ceil(text.length / 4),
+          estimado: !usageReal,
         },
       };
       console.info(JSON.stringify({
@@ -210,6 +215,7 @@ async function generarRespuestaIA({
           promptTokens: pTokens,
           completionTokens: cTokens,
           totalTokens: totTokens,
+          estimado: !u?.total_tokens,
         };
       } catch (error) {
         const status = error.response?.status;
@@ -250,6 +256,7 @@ async function generarRespuestaIA({
               promptTokens: pTokens,
               completionTokens: cTokens,
               totalTokens: totTokens,
+              estimado: !u?.total_tokens,
             };
           } catch (reintentoError) {
             console.error('[Techapyrã IA - FreeLLMAPI] Falló reintento con auto:fast:', reintentoError.response?.data?.error?.message || reintentoError.message);
@@ -429,6 +436,7 @@ async function generarRespuestaIA({
       return {
         texto: textoResultado,
         usage: usageCapturado,
+        usageEstimado: usageCapturado?.estimado === true,
         proveedor,
         modelo: modeloUsado,
         latenciaMs,

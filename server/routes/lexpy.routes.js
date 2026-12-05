@@ -1,6 +1,6 @@
 const express = require('express');
 const { protect, authorize } = require('../middleware/auth');
-const { chat, listarSesiones, obtenerSesion, validarAprendizaje, redactar, asistenteEditor, obtenerNorma } = require('../controllers/lexpyController');
+const { chat, listarSesiones, obtenerSesion, validarAprendizaje, redactar, asistenteEditor, obtenerNorma, diagnosticoIA } = require('../controllers/lexpyController');
 
 const router = express.Router();
 
@@ -14,6 +14,7 @@ router.get('/sesiones/:id', obtenerSesion);
 router.post('/validar', authorize('admin'), validarAprendizaje);
 router.post('/redactar', redactar);
 router.get('/norma/:id', obtenerNorma);
+router.get('/diagnostico', authorize('admin'), diagnosticoIA);
 
 module.exports = router;
 

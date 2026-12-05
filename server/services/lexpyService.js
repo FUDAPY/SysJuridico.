@@ -12,7 +12,7 @@ const { ejecutarFallbackInstitucional } = require('./institutionalWebFallback');
 const { buildTechapyraPrompt } = require('../config/techapyraSystemPrompt');
 const { classifyLegalTask, buildRouterRules } = require('./legalTaskRouterService');
 const { esMismoSubtemaJuridico } = require('./legalQueryService');
-const { verifyGeneratedCitations, removeUnsupportedCitationClaims, buildCitationAuditBlock } = require('./citationVerifierService');
+const { verifyGeneratedCitations, sanearCitaciones, buildCitationAuditBlock } = require('./citationVerifierService');
 const { buscarContextoExpedientesYPDFs } = require('./expedientesContextService');
 const {
   verificarDisponibilidadTokens,
@@ -156,8 +156,17 @@ function notaDeFuentes({ aprendizajes = [], baseLegal = [], externa = null, docs
   const items = [];
 
   docsOtelax.forEach((d) => {
-    const rutaParam = encodeURIComponent(d.relPath || d.filename || '');
-    items.push(`- 🏛️ **[${d.titulo}](/otelaxwisdom.html?ver=${rutaParam})** (${d.tipo}) — *OtelaxWisdom Local*`);
+    const rutaLocal = d.relPath || d.filename || '';
+    const urlFuente = d.urlProcedencia || d.url_fuente || d.fuenteOriginal || '';
+    const etiqueta = d.titulo || 'Documento OtelaxWisdom';
+    if (rutaLocal) {
+      items.push(`- 🏛️ **[${etiqueta}](/otelaxwisdom.html?ver=${encodeURIComponent(rutaLocal)})** (${d.tipo}) — *OtelaxWisdom Local*`);
+    } else if (urlFuente) {
+      items.push(`- 🏛️ **[${etiqueta}](${urlFuente})** (${d.tipo}) — *OtelaxWisdom · fuente oficial*`);
+    } else {
+      // Sin ruta ni URL verificable no se emite un enlace roto: se cita en texto plano.
+      items.push(`- 🏛️ **${etiqueta}** (${d.tipo}) — *OtelaxWisdom Local*`);
+    }
   });
 
   if (fallbackWeb && fallbackWeb.encontrado) {
@@ -185,6 +194,33 @@ function notaDeFuentes({ aprendizajes = [], baseLegal = [], externa = null, docs
 
   if (!items.length) return '';
   return `\n\n---\n### Fuentes consultadas\n${items.join('\n')}`;
+}
+
+/**
+ * Traza verificable de la inferencia: modelo, proveedor, latencia y consumo.
+ * Sólo reporta tokens cuando el proveedor los informa; si hubo estimación por
+ * longitud se expone aparte para que la interfaz muestre «No disponible».
+ */
+function construirMetaIA(detalle) {
+  if (!detalle) return null;
+  const usage = detalle.usage || null;
+  const total = Number(usage?.totalTokens) > 0 ? Number(usage.totalTokens) : null;
+  const tokensReales = usage && usage.estimado !== true && total
+    ? {
+        promptTokens: Number(usage.promptTokens) || 0,
+        completionTokens: Number(usage.completionTokens) || 0,
+        totalTokens: total,
+      }
+    : null;
+
+  return {
+    proveedor: detalle.proveedor || null,
+    modelo: detalle.modelo || null,
+    latenciaMs: Number.isFinite(Number(detalle.latenciaMs)) ? Number(detalle.latenciaMs) : null,
+    tokens: tokensReales,
+    tokensEstimados: tokensReales ? null : (total ? { totalTokens: total } : null),
+    consumo: tokensReales ? 'REAL' : 'NO_DISPONIBLE',
+  };
 }
 
 const SYSTEM_PROMPT_TECHAPYRA = `Eres Techapyrã IA, el asistente jurídico profesional y experto legal de SysJurídico, impulsado por el Motor de Sabiduría OtelaxWisdom. Tu cometido es brindar asesoramiento técnico-jurídico, elaborar escritos forenses y fundamentar estrategias procesales bajo el derecho positivo vigente de la República del Paraguay.
@@ -441,29 +477,39 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
     reglasAdicionales: buildRouterRules(routerResult),
   });
 
-  const respuestaIA = await generarRespuestaIA({
+  const detalleIA = await generarRespuestaIA({
     prompt: promptFinal,
     contexto: contexto || null,
     system: systemPrompt,
     activarGrounding: requiereAvisoFallback,
     usuarioId,
     rol: usuarioRol,
+    retornarDetalle: true,
   });
+  const respuestaIA = detalleIA?.texto || null;
 
   if (respuestaIA) {
     const nota = notaDeFuentes({ aprendizajes, baseLegal, externa, docsOtelax, fallbackWeb });
     const respuestaConNota = nota && !respuestaIA.includes('Fuentes consultadas') ? respuestaIA + nota : respuestaIA;
 
     const verification = verifyGeneratedCitations(respuestaConNota, docsOtelax);
-    const cleanedResponse = removeUnsupportedCitationClaims(respuestaConNota, verification);
-    const respuesta = cleanedResponse + buildCitationAuditBlock(verification);
+    const saneado = sanearCitaciones(respuestaConNota, verification);
+    const respuesta = saneado.texto + buildCitationAuditBlock(verification, { omitidas: saneado.omisionesAplicadas, marcadas: saneado.citasMarcadas });
 
     return {
       respuesta,
       fuente: fuenteRespuesta || 'ia_generativa',
-      docsOtelax: docsOtelax.map((d) => ({ titulo: d.titulo, tipo: d.tipo, relPath: d.relPath, url_fuente: d.url_fuente })),
+      docsOtelax: docsOtelax.map((d) => ({
+        titulo: d.titulo,
+        tipo: d.tipo,
+        relPath: d.relPath,
+        url_fuente: d.url_fuente,
+        urlProcedencia: d.urlProcedencia || null,
+        documentoId: d.documentoId ? String(d.documentoId) : null,
+      })),
       fallbackWeb: fallbackWeb ? { titulo: fallbackWeb.titulo, url_fuente: fallbackWeb.url_fuente, fuente: fallbackWeb.fuente } : null,
       routerJurídico: routerResult,
+      metaIA: construirMetaIA(detalleIA),
       verificacionCitas: {
         estado: verification.status,
         verificadas: verification.verified.length,
@@ -471,6 +517,10 @@ ${(fallbackWeb.fragmento || '').slice(0, 3000)}
         noVerificadas: verification.unverified.length,
         citas: verification.citations,
         trazabilidad: verification.verified.flatMap((citation) => citation.evidence || []),
+        omisionesAplicadas: saneado.omisionesAplicadas,
+        citasMarcadas: saneado.citasMarcadas,
+        textoConservado: !saneado.omisionesAplicadas,
+        retenido: saneado.retenido,
       },
     };
   }
@@ -702,12 +752,15 @@ async function procesarAsistenteEditor({
     contextoExpedientes: datosCausa,
   });
 
-  const textoGenerado = await generarRespuestaIA({
+  const detalleEditor = await generarRespuestaIA({
     prompt: promptFinal,
     contexto: null,
     system,
     usuarioId,
+    retornarDetalle: true,
   });
+
+  const textoGenerado = detalleEditor?.texto || null;
 
   if (!textoGenerado || !textoGenerado.trim()) {
     throw new Error('El motor de IA no pudo generar la redacción solicitada.');
@@ -716,6 +769,7 @@ async function procesarAsistenteEditor({
   return {
     textoGenerado: textoGenerado.trim(),
     accion,
+    metaIA: construirMetaIA(detalleEditor),
     expediente: expedienteData
       ? {
           id: expedienteData._id,

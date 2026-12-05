@@ -181,6 +181,7 @@ const chat = asyncHandler(async (req, res) => {
     tipoHito: archivosProcesados.length ? 'ANALISIS_ARCHIVO' : 'CONSULTA_CHAT',
   }).catch((err) => console.warn('[LexPY] Error enrutando memoria:', err.message));
 
+  const metaIA = resultado.metaIA || null;
   res.json({
     success: true,
     data: {
@@ -188,7 +189,13 @@ const chat = asyncHandler(async (req, res) => {
       fuente,
       sesionId: sesion._id,
       desdeCache: !!resultado.desdeCache,
-      tokensConsumidos: resultado.tokensConsumidos !== undefined ? resultado.tokensConsumidos : null,
+      tokensConsumidos: metaIA?.tokens?.totalTokens ?? (resultado.tokensConsumidos !== undefined ? resultado.tokensConsumidos : null),
+      tokensEstimados: metaIA?.tokensEstimados || null,
+      consumoIA: metaIA?.consumo || 'NO_DISPONIBLE',
+      modeloIA: metaIA?.modelo || null,
+      proveedorIA: metaIA?.proveedor || null,
+      latenciaMs: metaIA?.latenciaMs ?? null,
+      verificacionCitas: resultado.verificacionCitas || null,
       docsOtelax: resultado.docsOtelax || [],
       fallbackWeb: resultado.fallbackWeb || null,
     },
@@ -288,6 +295,70 @@ const obtenerNorma = asyncHandler(async (req, res) => {
   res.json({ success: true, data: norma });
 });
 
+// GET /api/lexpy/diagnostico?probar=1 -> Verificación real del motor FreeLLMAPI (solo admin)
+// Devuelve modelos realmente descubiertos por /v1/models y, con ?probar=1, ejecuta
+// una inferencia mínima real reportando modelo, latencia y tokens sólo si el proveedor los informa.
+const diagnosticoIA = asyncHandler(async (req, res) => {
+  const aiModelRouter = require('../services/aiModelRouterService');
+  const { consultarFreeLlmApi } = require('../services/aiProviderService');
+
+  const inicio = Date.now();
+  const modelos = await aiModelRouter.discoverModels({ forceRefresh: true });
+  const proveedor = (process.env.LEXPY_AI_PROVIDER || '').toLowerCase().trim() || 'freellmapi';
+  const headers = aiModelRouter.getHeaders();
+  const cadena = async (tarea) => (await aiModelRouter.getModelChain(tarea)).map((modelo) => modelo.id);
+
+  const configurado = {
+    proveedor,
+    baseUrl: aiModelRouter.getBaseUrl(),
+    apiKeyPresente: Boolean(headers.Authorization),
+    modelosDescubiertos: Array.isArray(modelos) ? modelos.length : null,
+    muestraModelos: Array.isArray(modelos) ? modelos.slice(0, 8).map((m) => String(m.id || m.name || '')) : [],
+    cadenaChat: await cadena('CHAT'),
+    cadenaEditor: await cadena('EDITOR'),
+  };
+
+  let pruebaInferencia = null;
+  if (String(req.query.probar || '') === '1') {
+    const t0 = Date.now();
+    try {
+      const r = await consultarFreeLlmApi({
+        messages: [
+          { role: 'system', content: 'Responde en una sola línea, sin preámbulos.' },
+          { role: 'user', content: 'Responde exactamente: OK' },
+        ],
+        temperatura: 0,
+        maxTokens: 16,
+        tarea: 'CHAT',
+      });
+      pruebaInferencia = {
+        ok: true,
+        modelo: r.model,
+        latenciaMs: r.latencyMs || (Date.now() - t0),
+        tokens: r.usage?.estimado === true ? null : { totalTokens: r.usage?.totalTokens ?? null },
+        tokensEstimados: r.usage?.estimado === true ? { totalTokens: r.usage.totalTokens } : null,
+        respuesta: String(r.text || '').slice(0, 120),
+      };
+    } catch (error) {
+      pruebaInferencia = {
+        ok: false,
+        codigo: error.response?.status ? `HTTP_${error.response.status}` : (error.code || 'ERROR_INFERENCIA'),
+        detalle: String(error.message || '').slice(0, 200),
+      };
+    }
+  }
+
+  res.json({
+    success: true,
+    data: {
+      estado: Array.isArray(modelos) && modelos.length > 0 ? 'OPERATIVO' : 'SIN_MODELOS',
+      duracionDescubrimientoMs: Date.now() - inicio,
+      configurado,
+      pruebaInferencia,
+    },
+  });
+});
+
 module.exports = {
   chat,
   listarSesiones,
@@ -296,5 +367,6 @@ module.exports = {
   redactar,
   asistenteEditor,
   obtenerNorma,
+  diagnosticoIA,
 };
 
