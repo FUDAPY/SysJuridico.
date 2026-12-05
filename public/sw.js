@@ -1,18 +1,23 @@
 // SysJurídico - Service Worker PWA (Offline Shell Cache)
-const CACHE_NAME = 'sysjuridico-shell-v3';
+const CACHE_NAME = 'sysjuridico-shell-v4';
 const OFFLINE_FALLBACK = '/offline.html';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/offline.html',
   '/css/styles.css',
+  '/css/tokens.css',
+  '/css/layout.css',
+  '/css/components.css',
   '/css/sysjuridico-ui.css',
   '/js/api.js',
+  '/js/layoutShell.js',
   '/manifest.json',
   '/img/icon-192.png',
   '/img/icon-512.png',
   '/img/logo.jpg',
   '/img/fondo.jpg',
+  '/img/poder_judicial.jpg',
   '/img/logo.ico'
 ];
 

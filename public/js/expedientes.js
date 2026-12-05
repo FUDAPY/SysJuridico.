@@ -196,6 +196,14 @@ function quitarFiltroEspecial() {
 }
 
 async function cargarExpedientes() {
+  // La búsqueda global (Ctrl + K) puede llegar como parámetro de URL.
+  const parametrosIniciales = new URLSearchParams(window.location.search);
+  const busquedaInicial = parametrosIniciales.get('buscar');
+  const campoBusquedaInicial = document.getElementById('fBuscar');
+  if (busquedaInicial && campoBusquedaInicial && !campoBusquedaInicial.value) {
+    campoBusquedaInicial.value = busquedaInicial;
+  }
+
   const params = new URLSearchParams();
   const buscar = document.getElementById('fBuscar')?.value;
   const juzgado = document.getElementById('fJuzgado')?.value;

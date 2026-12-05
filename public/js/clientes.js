@@ -85,4 +85,54 @@ async function eliminarCliente(id) {
   }
 }
 
-cargarClientes().catch((err) => mostrarToast(err.message, { tipo: 'error', duracion: 7000 }));
+// ---------------------------------------------------------------------------
+// Selector segmentado Persona física / jurídica.
+// Solo adapta etiquetas y ayudas visuales: el payload enviado al backend sigue
+// siendo exactamente { nombreCompleto, cedula, telefono, direccion }.
+// ---------------------------------------------------------------------------
+const ETIQUETAS_TIPO_CLIENTE = {
+  fisica: {
+    nombre: 'Nombre y apellido',
+    nombrePlaceholder: 'Ej: Juan Pérez',
+    documento: 'Cédula de identidad',
+    documentoPlaceholder: 'Ej: 3.456.789',
+  },
+  juridica: {
+    nombre: 'Razón social',
+    nombrePlaceholder: 'Ej: Inversiones del Este S.A.',
+    documento: 'RUC',
+    documentoPlaceholder: 'Ej: 80012345-6',
+  },
+};
+
+function aplicarTipoCliente(tipo) {
+  const configuracion = ETIQUETAS_TIPO_CLIENTE[tipo] || ETIQUETAS_TIPO_CLIENTE.fisica;
+  const labelNombre = document.getElementById('labelNombreCliente');
+  const labelDocumento = document.getElementById('labelDocumentoCliente');
+  const campoNombre = document.getElementById('fNombre');
+  const campoDocumento = document.getElementById('fCedula');
+
+  if (labelNombre) labelNombre.textContent = configuracion.nombre;
+  if (labelDocumento) labelDocumento.textContent = configuracion.documento;
+  if (campoNombre) campoNombre.placeholder = configuracion.nombrePlaceholder;
+  if (campoDocumento) campoDocumento.placeholder = configuracion.documentoPlaceholder;
+
+  document.querySelectorAll('[data-tipo-cliente]').forEach((boton) => {
+    boton.setAttribute('aria-pressed', String(boton.dataset.tipoCliente === tipo));
+  });
+}
+
+document.querySelectorAll('[data-tipo-cliente]').forEach((boton) => {
+  boton.addEventListener('click', () => aplicarTipoCliente(boton.dataset.tipoCliente));
+});
+
+// La búsqueda global (Ctrl + K) puede llegar como parámetro de URL.
+const busquedaDesdeURL = new URLSearchParams(window.location.search).get('buscar');
+if (busquedaDesdeURL) {
+  const campoBusqueda = document.getElementById('buscador');
+  if (campoBusqueda) campoBusqueda.value = busquedaDesdeURL;
+}
+
+cargarClientes(busquedaDesdeURL || '').catch((err) =>
+  mostrarToast(err.message, { tipo: 'error', duracion: 7000 })
+);

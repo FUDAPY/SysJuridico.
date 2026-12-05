@@ -215,7 +215,7 @@ function formatoFecha(fecha) {
 // ============================================================
 const TEMA_CLAVE_ALMACENAMIENTO = 'sysjuridico_theme';
 const TEMAS_VALIDOS = new Set(['light', 'dark']);
-const COLORES_BARRA_ESTADO = { light: '#FFFFFF', dark: '#0F1A2B' };
+const COLORES_BARRA_ESTADO = { light: '#141821', dark: '#0F1420' };
 
 function leerTemaGuardado() {
   try {
@@ -413,6 +413,7 @@ const ICONOS_NAV = {
   lexpy: '<path d="M12 3v3M12 18v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M3 12h3M18 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="3.4"/>',
   otelaxwisdom: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H11v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M20 5.5A2.5 2.5 0 0 0 17.5 3H13v18h4.5A2.5 2.5 0 0 0 20 18.5z"/>',
   usuarios: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  mas: '<path d="M4 7h16M4 12h16M4 17h16"/>',
 };
 
 function iconoSvg(clave) {
@@ -430,28 +431,30 @@ function renderBarraLateral(paginaActiva) {
     {
       titulo: 'Operaciones',
       enlaces: [
-        { href: '/index.html', texto: 'Inicio / Asistente', id: 'resumen', icono: '🏠' },
+        { href: '/index.html', texto: 'Inicio', id: 'resumen', icono: '🏠' },
         { href: '/expedientes.html', texto: 'Expedientes', id: 'expedientes', icono: '📁' },
         { href: '/clientes.html', texto: 'Clientes', id: 'clientes', icono: '👥' },
-        { href: '/agenda.html', texto: 'Agenda & Plazos', id: 'agenda', icono: '📅' },
+        { href: '/agenda.html', texto: 'Agenda y plazos', id: 'agenda', icono: '📅' },
       ],
     },
     {
-      titulo: 'Finanzas & Trámites',
+      titulo: 'Producción jurídica',
       enlaces: [
-        { href: '/creditos.html', texto: 'Créditos / Cobros', id: 'creditos', icono: '💰' },
-        { href: '/liquidacion.html', texto: 'Liquidación MTESS', id: 'liquidacion', icono: '🧮' },
-        { href: '/requisitos.html', texto: 'Requisitos & Trámites', id: 'requisitos', icono: '🧾' },
-        { href: '/archivos.html', texto: 'Ubicación Archivos', id: 'archivos', icono: '🗂️' },
-      ],
-    },
-    {
-      titulo: 'Inteligencia & Red',
-      enlaces: [
-        { href: '/editor.html', texto: 'Editor Judicial', id: 'editor', icono: '📝' },
+        { href: '/archivos.html', texto: 'Archivo y documentos', id: 'archivos', icono: '🗂️' },
+        { href: '/editor.html', texto: 'Editor judicial', id: 'editor', icono: '📝' },
         { href: '/lexpy.html', texto: 'Techapyrã IA', id: 'lexpy', icono: '🤖' },
+      ],
+    },
+    {
+      titulo: 'Herramientas del estudio',
+      enlaces: [
+        { href: '/creditos.html', texto: 'Créditos y cobros', id: 'creditos', icono: '💰' },
+        { href: '/liquidacion.html', texto: 'Liquidación MTESS', id: 'liquidacion', icono: '🧮' },
+        { href: '/requisitos.html', texto: 'Requisitos y trámites', id: 'requisitos', icono: '🧾' },
         { href: '/otelaxwisdom.html', texto: 'OtelaxWisdom', id: 'otelaxwisdom', icono: '📚' },
-        ...(usuario.rol === 'admin' ? [{ href: '/usuarios.html', texto: 'Usuarios & Equipo', id: 'usuarios', icono: '⚙️' }] : []),
+        ...(usuario.rol === 'admin'
+          ? [{ href: '/usuarios.html', texto: 'Usuarios y equipo', id: 'usuarios', icono: '⚙️' }]
+          : []),
       ],
     },
   ];
@@ -471,16 +474,14 @@ function renderBarraLateral(paginaActiva) {
     .toUpperCase();
 
   contenedor.innerHTML = `
-    <div class="logo-marca" style="display:flex; align-items:center; justify-content:space-between">
-      <div style="display:flex; align-items:center; gap:10px; overflow:hidden">
-        <img src="/img/logo.jpg" alt="Logo LIN GROUP & Asociados" data-fallback-src="/877114.jpg" />
-        <div class="marca-nombre" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">LIN GROUP<small>Asociados • SysJurídico</small></div>
-      </div>
-      <button ${atributosAccionDelegada('alternarSidebar')} title="Ocultar barra lateral" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:6px; color:var(--texto-muted); width:28px; height:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:0.8rem; flex-shrink:0">
-        ◀
+    <div class="logo-marca">
+      <img src="/img/logo.jpg" alt="Lin Group y Asociados" data-fallback-src="/877114.jpg" />
+      <div class="marca-nombre">LIN GROUP<small>Asociados · SysJurídico</small></div>
+      <button type="button" class="sj-sidebar-toggle" ${atributosAccionDelegada('alternarSidebar')} aria-label="Colapsar barra lateral" title="Colapsar barra lateral">
+        <span aria-hidden="true">‹</span>
       </button>
     </div>
-    <nav>
+    <nav aria-label="Módulos del estudio">
       ${grupos
         .map(
           (g) => `
@@ -498,34 +499,39 @@ function renderBarraLateral(paginaActiva) {
         )
         .join('')}
     </nav>
-    <div id="chipTokensSidebar" style="margin: 8px 12px; padding: 8px 10px; background: var(--bg-subtle); border: 1px solid var(--borde); border-radius: 8px; font-size: 0.72rem; color: var(--texto-secundario);">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-        <span style="font-weight:700; color:var(--azul-accent); font-size:0.68rem; text-transform:uppercase;">Inferencia IA</span>
-        <span id="badgeCuotaTokens" style="font-weight:600; color:var(--verde-texto); background:var(--verde-bg); padding:1px 6px; border-radius:10px;">Medido</span>
+    <div id="chipTokensSidebar" class="sj-chip-tokens">
+      <div class="sj-chip-tokens__cabecera">
+        <span class="sj-chip-tokens__titulo">Inferencia IA</span>
+        <span id="badgeCuotaTokens" class="sj-chip-tokens__badge">Medido</span>
       </div>
-      <div id="textoConsumoTokens" style="font-size:0.75rem; font-weight:600; color:var(--texto);">Cargando cuota...</div>
-      <div style="width:100%; height:4px; background:var(--borde); border-radius:4px; margin-top:5px; overflow:hidden;">
-        <div id="barraProgresoTokens" style="width:1%; height:100%; background:var(--azul-accent); border-radius:4px; transition:width 300ms ease;"></div>
+      <div id="textoConsumoTokens" class="sj-chip-tokens__texto">Cargando cuota…</div>
+      <div class="sj-chip-tokens__barra">
+        <div id="barraProgresoTokens" class="sj-chip-tokens__progreso"></div>
       </div>
     </div>
     <div class="usuario-actual">
       <div class="user-card">
         <div class="user-avatar">${escapeHtml(iniciales)}</div>
-        <div style="flex:1; overflow:hidden">
-          <strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis">${escapeHtml(usuario.nombre)}</strong>
-          <span style="font-size:0.75rem; color:var(--dorado); text-transform:uppercase; font-weight:700">${escapeHtml(usuario.rol)}</span>
+        <div class="user-datos">
+          <strong>${escapeHtml(usuario.nombre || 'Profesional')}</strong>
+          <span class="user-rol">${escapeHtml(usuario.rol || 'abogado')}</span>
+          ${usuario.email ? `<span class="user-email">${escapeHtml(usuario.email)}</span>` : ''}
         </div>
       </div>
-      <button class="salir" ${atributosAccionDelegada('cerrarSesion')}>
-        <span>🚪</span> Cerrar sesión
+      <a class="sj-sidebar-config" href="/index.html" title="Credenciales CSJ, cuota de IA y configuración del estudio">
+        <span class="icono" aria-hidden="true">${iconoSvg('usuarios')}</span>
+        <span>Configuración del estudio</span>
+      </a>
+      <button type="button" class="salir" ${atributosAccionDelegada('cerrarSesion')}>
+        <span aria-hidden="true">⏻</span> Cerrar sesión
       </button>
       <button type="button" class="btn-tema" data-tema-toggle ${atributosAccionDelegada('alternarTema')}>
         🌙 Modo oscuro
       </button>
     </div>
-    <div style="padding: 12px 14px 16px; font-size: 0.7rem; color: var(--texto-muted); text-align: center; border-top: 1px solid var(--borde); line-height: 1.4;">
-      Todos los derechos reservados.<br>
-      Hecho por <a href="https://zetti.grupooh.online" target="_blank" rel="noopener noreferrer" style="color: var(--azul-accent); font-weight: 700; text-decoration: none;">ZETTI DIGITAL PY</a>
+    <div class="sj-sidebar-legal">
+      © ${new Date().getFullYear()} Lin Group y Asociados · SysJurídico<br>
+      Hecho por <a href="https://zetti.grupooh.online" target="_blank" rel="noopener noreferrer">ZETTI DIGITAL PY</a>
     </div>
   `;
 
@@ -697,11 +703,14 @@ function inyectarWidgetLexpyFlotante(paginaActiva) {
   btn.href = '/lexpy.html';
   btn.className = 'widget-lexpy-btn';
   btn.title = 'Consultar a Techapyrã IA';
-  btn.innerHTML = '🤖';
+  btn.setAttribute('aria-label', 'Consultar a Techapyrã IA');
+  // Ícono de asistente en trazo fino; el color y el fondo los define layout.css.
+  btn.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4.5" y="7" width="15" height="12" rx="3"/><path d="M12 3v4"/><circle cx="9" cy="13" r="1.2"/><circle cx="15" cy="13" r="1.2"/><path d="M9.5 16.5h5"/></svg>';
   document.body.appendChild(btn);
 }
 
-// Inyecta pie de página institucional de ZETTI DIGITAL PY al final de las vistas
+// Inyecta pie de página institucional al final de las vistas
 function inyectarPieDePaginaGlobal() {
   if (document.getElementById('piePaginaZetti') || document.getElementById('piePaginaOtelax')) return;
   const target = document.querySelector('.contenido') || document.querySelector('.app-main') || document.querySelector('main');
@@ -710,13 +719,24 @@ function inyectarPieDePaginaGlobal() {
   const footer = document.createElement('footer');
   footer.id = 'piePaginaZetti';
   footer.className = 'pie-pagina-sistema';
-  footer.innerHTML = `
-    <div>© ${new Date().getFullYear()} SysJurídico &bull; Todos los derechos reservados.</div>
-    <div style="margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;">
-      <span>Sistema hecho por</span>
-      <a href="https://zetti.grupooh.online" target="_blank" rel="noopener noreferrer" style="font-weight: 700; color: var(--azul-accent);">ZETTI DIGITAL PY</a>
-    </div>
-  `;
+
+  const linea1 = document.createElement('div');
+  linea1.textContent = `© ${new Date().getFullYear()} Lin Group y Asociados · SysJurídico · Todos los derechos reservados.`;
+
+  const linea2 = document.createElement('div');
+  linea2.className = 'pie-pagina-sistema__creditos';
+  const prefijo = document.createElement('span');
+  prefijo.textContent = 'Sistema hecho por ';
+  const enlace = document.createElement('a');
+  enlace.href = 'https://zetti.grupooh.online';
+  enlace.target = '_blank';
+  enlace.rel = 'noopener noreferrer';
+  enlace.textContent = 'ZETTI DIGITAL PY';
+  linea2.appendChild(prefijo);
+  linea2.appendChild(enlace);
+
+  footer.appendChild(linea1);
+  footer.appendChild(linea2);
   target.appendChild(footer);
 }
 
@@ -730,23 +750,23 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
   nav.setAttribute('aria-label', 'Navegación principal');
   nav.innerHTML = `
     <a href="/index.html" class="bottom-nav-item ${paginaActiva === 'resumen' ? 'activo' : ''}" aria-label="Inicio" ${paginaActiva === 'resumen' ? 'aria-current="page"' : ''}>
-      <span class="nav-icon">🏠</span>
+      <span class="nav-icon" aria-hidden="true">${iconoSvg('inicio')}</span>
       <span class="nav-label">Inicio</span>
     </a>
-    <a href="/lexpy.html" class="bottom-nav-item ${paginaActiva === 'lexpy' ? 'activo' : ''}" aria-label="Chat IA" ${paginaActiva === 'lexpy' ? 'aria-current="page"' : ''}>
-      <span class="nav-icon">🤖</span>
-      <span class="nav-label">Chat IA</span>
-    </a>
-    <a href="/editor.html" class="bottom-nav-item ${paginaActiva === 'editor' ? 'activo' : ''}" aria-label="Editor" ${paginaActiva === 'editor' ? 'aria-current="page"' : ''}>
-      <span class="nav-icon">📝</span>
-      <span class="nav-label">Editor</span>
-    </a>
     <a href="/expedientes.html" class="bottom-nav-item ${paginaActiva === 'expedientes' ? 'activo' : ''}" aria-label="Expedientes" ${paginaActiva === 'expedientes' ? 'aria-current="page"' : ''}>
-      <span class="nav-icon">📁</span>
+      <span class="nav-icon" aria-hidden="true">${iconoSvg('expedientes')}</span>
       <span class="nav-label">Expedientes</span>
     </a>
-    <button type="button" class="bottom-nav-item ${['resumen', 'lexpy', 'editor', 'expedientes'].includes(paginaActiva) ? '' : 'activo'}" id="btnMenuDrawerMovil" aria-haspopup="dialog" aria-controls="drawerMovilOverlay" aria-expanded="false">
-      <span class="nav-icon" aria-hidden="true">☰</span>
+    <a href="/lexpy.html" class="bottom-nav-item ${paginaActiva === 'lexpy' ? 'activo' : ''}" aria-label="Techapyrã IA" ${paginaActiva === 'lexpy' ? 'aria-current="page"' : ''}>
+      <span class="nav-icon" aria-hidden="true">${iconoSvg('lexpy')}</span>
+      <span class="nav-label">Techapyrã</span>
+    </a>
+    <a href="/editor.html" class="bottom-nav-item ${paginaActiva === 'editor' ? 'activo' : ''}" aria-label="Editor judicial" ${paginaActiva === 'editor' ? 'aria-current="page"' : ''}>
+      <span class="nav-icon" aria-hidden="true">${iconoSvg('editor')}</span>
+      <span class="nav-label">Editor</span>
+    </a>
+    <button type="button" class="bottom-nav-item ${['resumen', 'lexpy', 'editor', 'expedientes'].includes(paginaActiva) ? '' : 'activo'}" id="btnMenuDrawerMovil" aria-haspopup="dialog" aria-controls="drawerMovilOverlay" aria-expanded="false" aria-label="Más opciones">
+      <span class="nav-icon" aria-hidden="true">${iconoSvg('mas')}</span>
       <span class="nav-label">Más</span>
     </button>
   `;
@@ -771,26 +791,26 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
 
     drawer.innerHTML = `
       <section class="drawer-movil-sheet" role="dialog" aria-modal="true" aria-labelledby="drawerMovilTitulo" tabindex="-1">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--borde); padding-bottom:12px; margin-bottom:12px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div class="user-avatar" style="width:36px; height:36px; font-size:0.9rem;">${escapeHtml((usuario.nombre || 'U').slice(0, 2).toUpperCase())}</div>
-            <div>
-              <strong id="drawerMovilTitulo" style="display:block; font-size:0.95rem; color:var(--texto);">Más opciones</strong>
-              <strong style="display:block; font-size:0.9rem; color:var(--texto);">${escapeHtml(usuario.nombre)}</strong>
-              <small style="color:var(--dorado); font-weight:700; text-transform:uppercase;">${escapeHtml(usuario.rol)}</small>
+        <div class="drawer-movil-cabecera">
+          <div class="drawer-movil-identidad">
+            <div class="user-avatar">${escapeHtml((usuario.nombre || 'U').slice(0, 2).toUpperCase())}</div>
+            <div class="drawer-movil-datos">
+              <strong id="drawerMovilTitulo">Más opciones</strong>
+              <span class="drawer-movil-nombre">${escapeHtml(usuario.nombre || '')}</span>
+              <small class="drawer-movil-rol">${escapeHtml(usuario.rol || 'abogado')}</small>
             </div>
           </div>
-          <button type="button" class="btn-cerrar-drawer-movil" aria-label="Cerrar menú" style="background:var(--bg-subtle); border:1px solid var(--borde); border-radius:50%; width:44px; height:44px; font-size:1.1rem; cursor:pointer; color:var(--texto-muted);">&times;</button>
+          <button type="button" class="btn-cerrar-drawer-movil" aria-label="Cerrar menú">&times;</button>
         </div>
 
-        <div style="margin-bottom:12px; padding:10px 12px; background:var(--bg-subtle); border:1px solid var(--borde); border-radius:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <span style="font-weight:700; color:var(--azul-accent); font-size:0.75rem;">USO DE INFERENCIA IA</span>
-            <span id="drawerBadgeTokens" style="font-weight:600; font-size:0.7rem; color:var(--verde-texto); background:var(--verde-bg); padding:2px 8px; border-radius:10px;">Medido</span>
+        <div class="drawer-tokens">
+          <div class="drawer-tokens__cabecera">
+            <span class="drawer-tokens__titulo">Uso de inferencia IA</span>
+            <span id="drawerBadgeTokens" class="drawer-tokens__badge">Medido</span>
           </div>
-          <div id="drawerTextoTokens" style="font-size:0.8rem; font-weight:600; color:var(--texto);">Cargando cuota...</div>
-          <div style="width:100%; height:5px; background:var(--borde); border-radius:4px; margin-top:6px; overflow:hidden;">
-            <div id="drawerBarraTokens" style="width:1%; height:100%; background:var(--azul-accent); border-radius:4px;"></div>
+          <div id="drawerTextoTokens" class="drawer-tokens__texto">Cargando cuota…</div>
+          <div class="drawer-tokens__barra">
+            <div id="drawerBarraTokens" class="drawer-tokens__progreso"></div>
           </div>
         </div>
 
@@ -810,8 +830,8 @@ function inyectarBarraNavegacionMovil(paginaActiva, grupos, usuario) {
           🌙 Modo oscuro
         </button>
 
-        <button type="button" class="btn-cerrar-sesion-movil boton w-full" style="background:var(--rojo-bg); color:var(--rojo-texto); border:1px solid var(--borde); font-weight:600; padding:10px; border-radius:10px; margin-top:8px; min-height:44px;">
-          🚪 Cerrar sesión
+        <button type="button" class="btn-cerrar-sesion-movil">
+          Cerrar sesión
         </button>
       </section>
     `;

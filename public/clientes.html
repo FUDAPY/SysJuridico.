@@ -14,6 +14,9 @@
 <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
 <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
 <link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/tokens.css" />
+<link rel="stylesheet" href="/css/layout.css" />
+<link rel="stylesheet" href="/css/components.css" />
 <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 </head>
 <body>
@@ -67,12 +70,21 @@
         <button onclick="cerrarModalCliente()" style="background:transparent; border:none; font-size:1.3rem; cursor:pointer; color:var(--texto-muted)">&times;</button>
       </div>
       <input type="hidden" id="clienteId" />
-      
-      <label>Nombre Completo / Razón Social</label>
-      <input id="fNombre" placeholder="Ej: Juan Perez / Inversiones S.A." />
-      
-      <label style="margin-top:12px">Cédula de Identidad o RUC</label>
-      <input id="fCedula" placeholder="Ej: 3.456.789 / 80012345-6" />
+
+      <div class="sj-segmentado" role="group" aria-label="Tipo de cliente">
+        <button type="button" class="sj-segmentado__opcion" data-tipo-cliente="fisica" aria-pressed="true">
+          Persona física
+        </button>
+        <button type="button" class="sj-segmentado__opcion" data-tipo-cliente="juridica" aria-pressed="false">
+          Persona jurídica
+        </button>
+      </div>
+
+      <label id="labelNombreCliente">Nombre y apellido</label>
+      <input id="fNombre" placeholder="Ej: Juan Pérez" autocomplete="off" />
+
+      <label id="labelDocumentoCliente" class="sj-campo-secundario">Cédula de identidad</label>
+      <input id="fCedula" placeholder="Ej: 3.456.789" autocomplete="off" />
       
       <label style="margin-top:12px">Teléfono de Contacto</label>
       <input id="fTelefono" placeholder="Ej: 0981 123456" />
@@ -88,6 +100,7 @@
   </div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/layoutShell.js"></script>
   <script src="/js/clientes.js"></script>
 </body>
 </html>

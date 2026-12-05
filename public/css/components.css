@@ -1,0 +1,1173 @@
+/* ==========================================================================
+   SYSJURÍDICO — CAPA 3: COMPONENTES
+   Reestiliza los componentes ya presentes en las vistas (tarjetas, botones,
+   tablas, badges, modales, toasts) y agrega primitivas nuevas (pills, tabs
+   segmentadas, estados vacíos, paleta de comandos).
+
+   Se carga después de layout.css y antes de sysjuridico-ui.css.
+   No modifica contratos DOM: los IDs y clases leídos por los scripts se
+   conservan intactos.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. CONTROLES DE FORMULARIO
+   -------------------------------------------------------------------------- */
+label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+input,
+select,
+textarea {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  min-height: 40px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--brand-gold);
+  box-shadow: 0 0 0 3px var(--brand-gold-soft);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--brand-navy);
+  min-height: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. BOTONES
+   -------------------------------------------------------------------------- */
+.btn-primario,
+.btn-secundario,
+.btn-peligro,
+.btn-dorado,
+.boton {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 0.85rem;
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.01em;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease,
+    box-shadow 160ms ease;
+  transform: none;
+}
+
+.btn-primario {
+  background: var(--brand-navy);
+  border: 1px solid var(--brand-navy);
+  color: var(--text-on-dark);
+  padding: 9px 16px;
+  box-shadow: none;
+}
+
+.btn-primario:hover {
+  background: var(--brand-navy-hover);
+  border-color: var(--brand-navy-hover);
+  box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.6);
+}
+
+.btn-secundario {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 9px 16px;
+}
+
+.btn-secundario:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.btn-peligro {
+  background: var(--status-danger-bg);
+  border: 1px solid rgba(185, 28, 28, 0.2);
+  color: var(--status-danger-text);
+  padding: 8px 14px;
+}
+
+.btn-peligro:hover {
+  background: #fee2e2;
+  border-color: rgba(185, 28, 28, 0.35);
+}
+
+.btn-dorado {
+  background: var(--brand-gold);
+  border: 1px solid var(--brand-gold);
+  color: #191307;
+  padding: 9px 16px;
+}
+
+.btn-dorado:hover {
+  background: var(--brand-gold-hover);
+  border-color: var(--brand-gold-hover);
+}
+
+.btn-sm {
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  min-height: 34px;
+}
+
+button:active,
+.boton:active,
+.btn-primario:active,
+.btn-secundario:active {
+  transform: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. TOPBAR OPERATIVA (encabezado de sección en las vistas heredadas)
+   -------------------------------------------------------------------------- */
+.topbar-operativa {
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg-canvas);
+}
+
+body.sj-cmdk-abierto {
+  overflow: hidden;
+}
+
+
+.topbar-titulo h1,
+.topbar-titulo h2 {
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.topbar-subtitulo {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  max-width: 70ch;
+}
+
+.topbar-acciones {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   4. TARJETAS Y MÉTRICAS
+   -------------------------------------------------------------------------- */
+.tarjeta {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 20px 22px;
+  margin-bottom: 16px;
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.tarjeta:hover {
+  box-shadow: var(--shadow-sm);
+  border-color: var(--border-strong);
+}
+
+.grid-metricas {
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.metrica {
+  border-left: 3px solid var(--brand-navy);
+  border-radius: var(--radius-md);
+}
+
+.metrica.dorada {
+  border-left-color: var(--brand-gold);
+}
+
+.metrica.verde {
+  border-left-color: var(--status-success-text);
+}
+
+.metrica.roja {
+  border-left-color: var(--status-danger-text);
+}
+
+.metrica .etiqueta {
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.metrica .valor {
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--text-primary);
+}
+
+.metrica .subtexto {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+/* Tarjetas KPI del Dashboard */
+.kpi-cards-grid {
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-top: 2px solid var(--brand-navy);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+  padding: 16px 18px;
+  color: var(--text-primary);
+}
+
+.kpi-card:hover {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.kpi-card.novedades {
+  border-top-color: var(--status-info-text);
+}
+
+.kpi-card.caducidad {
+  border-top-color: var(--status-danger-text);
+  background: var(--bg-surface);
+}
+
+.kpi-card.plazos {
+  border-top-color: var(--status-success-text);
+}
+
+.kpi-card.impulsar {
+  border-top-color: var(--brand-gold);
+  background: var(--bg-surface);
+}
+
+.kpi-titulo {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.kpi-valor {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+}
+
+.kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+/* Tarjetas de prioridad del Dashboard */
+.prioridad-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: none;
+  padding: 16px 18px;
+  color: var(--text-primary);
+}
+
+.prioridad-card.alerta-novedad {
+  background: var(--status-warning-bg);
+  border-color: rgba(180, 83, 9, 0.24);
+}
+
+.prioridad-card.alerta-inactivo {
+  background: var(--status-danger-bg);
+  border-color: rgba(185, 28, 28, 0.22);
+}
+
+/* Banner de configuración CSJ del Dashboard */
+.banner-csj-azul {
+  background: var(--bg-sidebar) !important;
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-xs) !important;
+  padding: 16px 20px !important;
+  color: var(--text-on-dark) !important;
+}
+
+.banner-csj-azul .paso-badge {
+  color: var(--brand-gold) !important;
+  font-size: 0.66rem !important;
+  letter-spacing: 0.14em !important;
+}
+
+.banner-csj-azul h3 {
+  color: var(--text-on-dark) !important;
+  font-size: 1.05rem !important;
+  font-weight: 600 !important;
+}
+
+.banner-csj-azul p {
+  color: var(--text-on-dark-muted) !important;
+  font-size: 0.82rem !important;
+}
+
+.banner-csj-azul button {
+  background: var(--brand-gold) !important;
+  border: 1px solid transparent !important;
+  color: #191307 !important;
+  font-weight: 600 !important;
+  border-radius: var(--radius-sm) !important;
+  min-height: var(--toque-min);
+  padding: 0 16px !important;
+}
+
+.banner-csj-azul button:hover {
+  background: var(--brand-gold-hover) !important;
+}
+
+/* Panel técnico de gobernanza de tokens: secundario y discreto. */
+#cardConsumoTokensAdmin {
+  background: var(--bg-subtle) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: none !important;
+  border-radius: var(--radius-md) !important;
+}
+
+/* --------------------------------------------------------------------------
+   5. TABLAS LIMPIAS
+   -------------------------------------------------------------------------- */
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  font-size: 0.855rem;
+}
+
+th,
+td {
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 11px 14px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+th {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-top: 1px solid var(--border-subtle);
+}
+
+th:first-child {
+  border-top-left-radius: var(--radius-sm);
+  border-left: 1px solid var(--border-subtle);
+}
+
+th:last-child {
+  border-top-right-radius: var(--radius-sm);
+  border-right: 1px solid var(--border-subtle);
+}
+
+tbody tr {
+  background: var(--bg-surface);
+  transition: background-color 140ms ease;
+}
+
+tbody tr:hover {
+  background: var(--bg-subtle);
+}
+
+td {
+  color: var(--text-secondary);
+}
+
+td strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+td[data-num],
+.sj-col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   6. BADGES Y PÍLDORAS
+   -------------------------------------------------------------------------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+
+.badge::before {
+  content: none;
+}
+
+.badge-verde {
+  background: var(--status-success-bg);
+  border-color: rgba(21, 128, 61, 0.24);
+  color: var(--status-success-text);
+}
+
+.badge-rojo {
+  background: var(--status-danger-bg);
+  border-color: rgba(185, 28, 28, 0.24);
+  color: var(--status-danger-text);
+}
+
+.badge-azul {
+  background: var(--status-info-bg);
+  border-color: rgba(29, 78, 216, 0.22);
+  color: var(--status-info-text);
+}
+
+.badge-dorado {
+  background: var(--brand-gold-soft);
+  border-color: rgba(184, 146, 74, 0.34);
+  color: #7a5c22;
+}
+
+[data-theme='dark'] .badge-dorado {
+  color: var(--brand-gold);
+}
+
+/* Filtros en píldoras */
+.sj-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.sj-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.sj-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.sj-pill[aria-pressed='true'],
+.sj-pill.activo {
+  background: var(--brand-navy);
+  border-color: var(--brand-navy);
+  color: var(--text-on-dark);
+}
+
+.sj-pill__contador {
+  font-size: 0.7rem;
+  font-weight: 700;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Selector segmentado */
+.sj-segmentado {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.sj-segmentado__opcion {
+  min-height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sj-segmentado__opcion[aria-pressed='true'],
+.sj-segmentado__opcion.activo {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Separación vertical de campos consecutivos en formularios densos. */
+.sj-campo-secundario {
+  margin-top: 12px;
+}
+
+
+/* --------------------------------------------------------------------------
+   7. MODALES
+   -------------------------------------------------------------------------- */
+.modal-fondo {
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  padding: 20px;
+}
+
+.modal {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  padding: 24px;
+  width: min(100%, 560px);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.modal h3 {
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   8. ESTADOS VACÍOS
+   -------------------------------------------------------------------------- */
+.sj-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 44px 24px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
+
+.sj-vacio__icono {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.sj-vacio__icono svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sj-vacio h3,
+.sj-vacio h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sj-vacio p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  max-width: 46ch;
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   9. PALETA DE COMANDOS (Ctrl + K)
+   -------------------------------------------------------------------------- */
+.sj-cmdk {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 16px;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.sj-cmdk[data-abierto='true'] {
+  display: flex;
+}
+
+.sj-cmdk__panel {
+  width: min(100%, 560px);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: min(70vh, 520px);
+}
+
+.sj-cmdk__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sj-cmdk__cabecera svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.sj-cmdk__entrada {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  min-height: 32px;
+  padding: 0;
+}
+
+.sj-cmdk__entrada:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.sj-cmdk__lista {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.sj-cmdk__grupo {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding: 10px 10px 6px;
+}
+
+.sj-cmdk__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--toque-min);
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.sj-cmdk__item[aria-selected='true'] {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.sj-cmdk__item .sj-cmdk__meta {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sj-cmdk__sin-resultados {
+  padding: 22px 14px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.sj-cmdk__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.sj-cmdk__pie kbd {
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-right: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   10. NOTIFICACIONES (toasts)
+   -------------------------------------------------------------------------- */
+.toast {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brand-navy);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-modal);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.toast--exito {
+  border-left-color: var(--status-success-text);
+}
+
+.toast--error {
+  border-left-color: var(--status-danger-text);
+}
+
+.toast--aviso {
+  border-left-color: var(--status-warning-text);
+}
+
+.toast--info {
+  border-left-color: var(--info-linea, var(--brand-navy));
+}
+
+.toast__cerrar {
+  color: var(--text-muted);
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.toast__cerrar:hover {
+  color: var(--text-primary);
+}
+
+/* --------------------------------------------------------------------------
+   11. BARRA DE CONSULTA FLOTANTE (Dashboard)
+   -------------------------------------------------------------------------- */
+.prompt-bar-flotante {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-modal);
+  padding: 8px 10px;
+}
+
+.prompt-bar-flotante input {
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.prompt-bar-flotante .btn-adjuntar {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 1rem;
+}
+
+.prompt-bar-flotante .btn-adjuntar:hover {
+  background: var(--bg-subtle);
+  color: var(--brand-navy);
+}
+
+.prompt-bar-flotante .btn-enviar-ai {
+  background: var(--brand-navy);
+  color: var(--text-on-dark);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 0.84rem;
+  min-height: 36px;
+  padding: 0 16px;
+}
+
+.prompt-bar-flotante .btn-enviar-ai:hover {
+  background: var(--brand-navy-hover);
+}
+
+/* --------------------------------------------------------------------------
+   12. ASISTENTE (lexpy.html): lectura principal limpia y aireada
+   Especificidad elevada para convivir con los estilos de vista de la página.
+   -------------------------------------------------------------------------- */
+.chat-mensajes {
+  padding: 18px 16px;
+  gap: 14px;
+}
+
+.chat-burbuja {
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  padding: 13px 16px;
+  max-width: min(100%, 72ch);
+  box-shadow: none;
+}
+
+body .chat-burbuja.chat-usuario {
+  background: var(--brand-navy);
+  color: var(--text-on-dark);
+  border: 1px solid var(--brand-navy);
+  margin-left: auto;
+}
+
+body .chat-burbuja.chat-asistente {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+body .chat-burbuja.chat-asistente strong {
+  color: var(--text-primary);
+}
+
+body .chat-caja {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+body .chat-header {
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+body .chat-footer,
+body .chat-entrada {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+}
+
+body .chat-entrada-input {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  font-family: inherit;
+}
+
+body .chat-quick-action,
+body .sugerencia-chip {
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  min-height: 36px;
+}
+
+body .chat-quick-action:hover,
+body .sugerencia-chip:hover {
+  border-color: var(--brand-gold);
+  color: var(--text-primary);
+}
+
+body .fuente-enlace {
+  color: var(--status-info-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   13. INICIO (Dashboard): jerarquía jurídica primero, métricas técnicas al final
+   El orden se resuelve por CSS para no alterar el HTML ni los IDs que consume
+   dashboard.js.
+   -------------------------------------------------------------------------- */
+#vistaAsistenteJuridico {
+  display: flex;
+  flex-direction: column;
+}
+
+#vistaAsistenteJuridico > .kpi-cards-grid {
+  order: 10;
+}
+
+#vistaAsistenteJuridico > div:nth-child(4) {
+  order: 20;
+}
+
+#vistaAsistenteJuridico > div:nth-child(5) {
+  order: 22;
+}
+
+#vistaAsistenteJuridico > .prioridades-layout {
+  order: 30;
+}
+
+#vistaAsistenteJuridico > #cardConsumoTokensAdmin {
+  order: 80;
+}
+
+#vistaAsistenteJuridico > .briefing-card {
+  order: 90;
+}
+
+.briefing-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Los degradados heredados del briefing se neutralizan a la paleta corporativa. */
+body .briefing-card div[style*='linear-gradient'] {
+  background: var(--brand-navy) !important;
+  color: var(--text-on-dark) !important;
+}
+
+.subtitulo-icono {
+  background: var(--bg-subtle) !important;
+  color: var(--brand-navy) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.badge-pill-csj,
+.badge-pill-ai,
+.badge-pill-hora {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  border-radius: var(--radius-pill) !important;
+  font-size: 0.7rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+  padding: 3px 10px !important;
+  box-shadow: none !important;
+}
+
+.badge-pill-csj::before,
+.badge-pill-ai::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+  vertical-align: middle;
+}
+
+.search-container-ai input {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  border-radius: var(--radius-sm) !important;
+  min-height: 40px;
+  box-shadow: var(--shadow-xs) !important;
+}
+
+.search-container-ai input:focus {
+  border-color: var(--brand-gold) !important;
+  box-shadow: 0 0 0 3px var(--brand-gold-soft) !important;
+}
+
+.search-results-dropdown {
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+.search-result-item:hover {
+  background: var(--bg-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+/* Tarjetas de plantillas judiciales del Inicio */
+#vistaAsistenteJuridico .tarjeta[href] {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#vistaAsistenteJuridico .tarjeta[href]:hover {
+  border-color: var(--brand-gold) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+
+/* --------------------------------------------------------------------------
+   14. EDITOR JUDICIAL: foja serif y panel de foco en grafito
+   La hoja conserva los márgenes judiciales CSJ definidos en la vista; aquí
+   solo se ajusta la tipografía y el contraste del panel lateral.
+   -------------------------------------------------------------------------- */
+body .hoja-pagina-lo {
+  font-family: var(--font-foja);
+  color: #111827;
+  border: 1px solid #d8dde6;
+  border-radius: 2px;
+  box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.45);
+}
+
+body .hoja-pagina-lo h1,
+body .hoja-pagina-lo h2,
+body .hoja-pagina-lo h3,
+body .hoja-pagina-lo h4 {
+  font-family: var(--font-foja);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+body .lo-canvas-scroller {
+  background: #eef1f6;
+}
+
+body .lo-header-wrapper {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+/* Cabecera del panel de Techapyrã IA en grafito: franja de foco sobria. */
+body .lo-sidebar-header {
+  background: var(--bg-panel-dark);
+  border-bottom: 1px solid var(--border-dark);
+}
+
+body .lo-sidebar-header h1,
+body .lo-sidebar-header h2,
+body .lo-sidebar-header h3,
+body .lo-sidebar-header h4,
+body .lo-sidebar-header strong {
+  color: var(--text-on-dark);
+}
+
+body .lo-sidebar-header button {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-dark);
+  color: var(--text-on-dark-muted);
+  border-radius: var(--radius-sm);
+}
+
+body .lo-sidebar-header button:hover {
+  color: var(--text-on-dark);
+  background: var(--bg-panel-dark-hover);
+}
+
+body .lo-sidebar-tabs {
+  background: var(--bg-panel-dark);
+  border-bottom: 1px solid var(--border-dark);
+}
+
+body .lo-tab-btn {
+  color: var(--text-on-dark-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+body .lo-tab-btn:hover {
+  color: var(--text-on-dark);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body .lo-tab-btn.active {
+  color: var(--brand-gold);
+  background: rgba(184, 146, 74, 0.14);
+  border-bottom-color: var(--brand-gold);
+}
+
+/* Indicador honesto de guardado del editor. */
+body .lo-save-state {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+body .lo-save-dot {
+  background: var(--brand-gold);
+}
+
+/* --------------------------------------------------------------------------
+   15. AJUSTES FINALES DE COMPOSICIÓN
+   -------------------------------------------------------------------------- */
+/* El sidebar ya expone su propio control de colapso: el botón flotante
+   duplicado se retira para no superponerse a la topbar. */
+body .btn-hamburguesa-flotante {
+  display: none !important;
+}
+
+body > .sj-auth {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+/* En pantallas de lectura amplia el contenido respira con márgenes moderados. */
+@media (min-width: 1440px) {
+  .contenido {
+    max-width: 1480px;
+  }
+}

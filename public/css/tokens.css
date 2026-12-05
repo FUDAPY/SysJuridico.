@@ -1,0 +1,205 @@
+/* ==========================================================================
+   SYSJURÍDICO — CAPA 1: TOKENS DE DISEÑO
+   Identidad corporativa sobria inspirada en Lin Group y Asociados.
+   Se carga DESPUÉS de /css/styles.css y ANTES de layout.css y components.css.
+
+   Reglas de esta capa:
+   - Solo declaración de variables y valores base. Sin componentes.
+   - Redefine las variables heredadas de styles.css (SysJurídico 3.0) para que
+     toda la interfaz existente adopte la nueva identidad sin reescribir reglas.
+   - No toca contratos DOM ni JavaScript.
+   ========================================================================== */
+
+:root {
+  /* ---------- Superficies oscuras (sidebar, paneles de foco, membrete) ----- */
+  --bg-sidebar: #141821;
+  --bg-sidebar-hover: #1e2433;
+  --bg-sidebar-active: rgba(184, 146, 74, 0.14);
+  --bg-panel-dark: #181d27;
+  --bg-panel-dark-hover: #202634;
+
+  /* ---------- Superficies claras (lienzo operativo) ----------------------- */
+  --bg-canvas: #f8f9fb;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f1f5f9;
+
+  /* ---------- Acentos de marca ------------------------------------------- */
+  --brand-gold: #b8924a;
+  --brand-gold-hover: #9e7b39;
+  --brand-gold-soft: rgba(184, 146, 74, 0.12);
+  --brand-navy: #1e293b;
+  --brand-navy-hover: #0f172a;
+
+  /* ---------- Tipografía y bordes ---------------------------------------- */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --text-on-dark: #f8fafc;
+  --text-on-dark-muted: #94a3b8;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --border-dark: rgba(255, 255, 255, 0.08);
+
+  /* ---------- Estados semánticos sobrios --------------------------------- */
+  --status-success-bg: #ecfdf5;
+  --status-success-text: #15803d;
+  --status-warning-bg: #fffbeb;
+  --status-warning-text: #b45309;
+  --status-danger-bg: #fef2f2;
+  --status-danger-text: #b91c1c;
+  --status-info-bg: #eff6ff;
+  --status-info-text: #1d4ed8;
+
+  /* ---------- Radios y sombras minimalistas ------------------------------ */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.06);
+  --shadow-modal: 0 20px 48px rgba(15, 23, 42, 0.18);
+
+  /* ---------- Tipografía ------------------------------------------------ */
+  --font-ui: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  /* La foja judicial usa serif clásica; nunca se aplica al chrome de la app. */
+  --font-foja: Georgia, 'Times New Roman', 'Liberation Serif', serif;
+
+  /* ---------- Métricas del shell ---------------------------------------- */
+  --sidebar-w: 248px;
+  --sidebar-w-colapsado: 72px;
+  --topbar-h: 60px;
+  --bottom-nav-h: 62px;
+  --toque-min: 44px;
+
+  /* ---------- Overlay institucional (Palacio de Justicia) ---------------- */
+  --overlay-institucional: linear-gradient(
+    90deg,
+    rgba(20, 24, 33, 0.92) 0%,
+    rgba(20, 24, 33, 0.68) 60%,
+    rgba(20, 24, 33, 0.45) 100%
+  );
+}
+
+/* ==========================================================================
+   ALIAS DE COMPATIBILIDAD
+   Las vistas heredadas de SysJurídico 3.0 consumen estos nombres. Se remapean
+   a la paleta corporativa para propagar la identidad sin reescribir cada regla.
+   ========================================================================== */
+:root {
+  --azul-primary: var(--brand-navy);
+  --azul-accent: var(--brand-navy);
+  --azul-accent-hover: var(--brand-navy-hover);
+  --azul-light: #f1f5f9;
+  --azul: var(--brand-navy);
+  --azul-claro: var(--brand-navy);
+
+  --dorado: var(--brand-gold);
+  --dorado-hover: var(--brand-gold-hover);
+  --dorado-glow: rgba(184, 146, 74, 0.24);
+
+  --verde: #15803d;
+  --verde-bg: var(--status-success-bg);
+  --verde-texto: var(--status-success-text);
+  --rojo: #b91c1c;
+  --rojo-bg: var(--status-danger-bg);
+  --rojo-texto: var(--status-danger-text);
+  --amber: #b45309;
+  --amber-bg: var(--status-warning-bg);
+  --amber-texto: var(--status-warning-text);
+  --azul-tag-bg: var(--status-info-bg);
+  --azul-tag-texto: var(--status-info-text);
+
+  --bg-app: var(--bg-canvas);
+  --bg-card: var(--bg-surface);
+  --bg-card-hover: var(--bg-surface);
+  --bg-input: var(--bg-surface);
+  --borde: var(--border-subtle);
+  --borde-focus: var(--brand-gold);
+
+  --texto: var(--text-primary);
+  --texto-secundario: var(--text-secondary);
+  --fuente-titulos: var(--font-display);
+  --fuente-cuerpo: var(--font-ui);
+
+  --sombra-sm: var(--shadow-xs);
+  --sombra: var(--shadow-sm);
+  --sombra-lg: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --sombra-modal: var(--shadow-modal);
+
+  --radius: var(--radius-md);
+  --radius-pill: 9999px;
+  --trans: all 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   UTILIDADES DE TIPOGRAFÍA NUMÉRICA
+   Alineación en columna para KPIs, fechas, importes y números de expediente.
+   Se aplica por selector acotado; nunca al cuerpo de párrafos.
+   ========================================================================== */
+.sj-num,
+.kpi-valor,
+.metrica .valor,
+.sj-tabla td[data-num],
+.sj-dato-num,
+#kpiNovedades,
+#kpiCaducidad,
+#kpiPlazos,
+#kpiImpulsar,
+#cantCausasActivas,
+#cantSeguimiento,
+#cantUltActuaciones,
+#valHora {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
+}
+
+/* ==========================================================================
+   MODO OSCURO (opt-in explícito del usuario)
+   El sidebar conserva su grafito; el lienzo pasa a un azul noche sobrio.
+   Se declaran aquí para no depender del orden de las hojas heredadas.
+   ========================================================================== */
+[data-theme='dark'] {
+  --bg-canvas: #0f1420;
+  --bg-surface: #161c28;
+  --bg-subtle: #1b2231;
+  --text-primary: #e9eef7;
+  --text-secondary: #b8c3d6;
+  --text-muted: #8d9bb0;
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  --bg-sidebar: #10141c;
+  --bg-sidebar-hover: #1a202c;
+  --bg-panel-dark: #141a24;
+
+  --azul-light: #1b2231;
+  --azul-tag-bg: rgba(37, 99, 235, 0.18);
+  --azul-tag-texto: #bfdbfe;
+
+  --verde-bg: rgba(21, 128, 61, 0.16);
+  --verde-texto: #86efac;
+  --rojo-bg: rgba(185, 28, 28, 0.16);
+  --rojo-texto: #fca5a5;
+  --amber-bg: rgba(180, 83, 9, 0.18);
+  --amber-texto: #fcd34d;
+
+  --status-success-bg: rgba(21, 128, 61, 0.16);
+  --status-success-text: #86efac;
+  --status-danger-bg: rgba(185, 28, 28, 0.16);
+  --status-danger-text: #fca5a5;
+  --status-warning-bg: rgba(180, 83, 9, 0.18);
+  --status-warning-text: #fcd34d;
+  --status-info-bg: rgba(37, 99, 235, 0.18);
+  --status-info-text: #bfdbfe;
+
+  --bg-app: var(--bg-canvas);
+  --bg-card: var(--bg-surface);
+  --bg-card-hover: var(--bg-surface);
+  --bg-input: var(--bg-surface);
+  --borde: var(--border-subtle);
+  --texto: var(--text-primary);
+  --texto-secundario: var(--text-secondary);
+  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sombra: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --sombra-lg: 0 8px 24px rgba(0, 0, 0, 0.42);
+}

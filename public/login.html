@@ -2,179 +2,103 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8" />
-<title>Acceso Seguro - SysJurídico</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0a3d62" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="SysJurídico" />
-  <link rel="manifest" href="/manifest.json" />
-  <link rel="apple-touch-icon" href="/img/icon-192.png" />
+<title>Acceso seguro | Lin Group y Asociados · SysJurídico</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+<meta name="theme-color" content="#141821" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="SysJurídico" />
+<meta name="description" content="Acceso corporativo al sistema de gestión jurídica e inteligencia procesal de Lin Group y Asociados." />
+<link rel="manifest" href="/manifest.json" />
+<link rel="apple-touch-icon" href="/img/icon-192.png" />
 <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
 <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
 <link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/tokens.css" />
+<link rel="stylesheet" href="/css/layout.css" />
+<link rel="stylesheet" href="/css/components.css" />
 <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
-<style>
-  html, body { height: 100%; }
-  body {
-    margin: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 100vh;
-    font-family: var(--fuente-cuerpo);
-    background: radial-gradient(circle at top right, #16283f 0%, #0d1b2a 100%);
-    position: relative;
-    overflow: hidden;
-  }
-  .circulo-fondo {
-    position: absolute;
-    width: 600px;
-    height: 600px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(37, 99, 235, 0.15) 0%, transparent 70%);
-    top: -200px;
-    right: -200px;
-    pointer-events: none;
-  }
-  .circulo-fondo-2 {
-    position: absolute;
-    width: 500px;
-    height: 500px;
-    border-radius: 50%;
-    background: radial-gradient(circle, rgba(201, 162, 39, 0.12) 0%, transparent 70%);
-    bottom: -150px;
-    left: -150px;
-    pointer-events: none;
-  }
-  .caja-login {
-    background: var(--bg-card);
-    border: 1px solid var(--borde);
-    border-radius: 24px;
-    padding: 42px 36px;
-    width: 100%;
-    max-width: 420px;
-    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.65);
-    position: relative;
-    z-index: 10;
-  }
-  .caja-login .logo {
-    width: 82px;
-    height: 82px;
-    object-fit: cover;
-    border-radius: 20px;
-    display: block;
-    margin: 0 auto 16px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    border: 2px solid var(--dorado);
-  }
-  .caja-login h1 {
-    font-family: var(--fuente-titulos);
-    color: var(--texto);
-    font-size: 1.6rem;
-    text-align: center;
-    margin: 0 0 4px;
-    letter-spacing: -0.02em;
-    font-weight: 800;
-  }
-  .caja-login .sub {
-    text-align: center;
-    color: var(--dorado);
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    margin: 0 0 20px;
-  }
-  .caja-login p.intro {
-    color: var(--texto-muted);
-    font-size: 0.88rem;
-    text-align: center;
-    margin: 0 0 24px;
-  }
-  .caja-login label { display: block; margin-bottom: 6px; }
-  .caja-login input { margin-bottom: 16px; }
-  .caja-login button { width: 100%; margin-top: 8px; }
-  .error {
-    background: var(--rojo-bg);
-    color: var(--rojo-texto);
-    border: 1px solid rgba(239, 68, 68, 0.2);
-    border-radius: 10px;
-    padding: 10px;
-    font-size: 0.85rem;
-    margin-bottom: 14px;
-    display: none;
-    text-align: center;
-  }
-  .pie {
-    text-align: center;
-    margin-top: 24px;
-    font-size: 0.74rem;
-    color: var(--texto-muted);
-    line-height: 1.6;
-    border-top: 1px solid var(--borde);
-    padding-top: 14px;
-  }
-</style>
 </head>
 <body>
-  <div class="circulo-fondo"></div>
-  <div class="circulo-fondo-2"></div>
-
-  <div class="caja-login">
-    <img class="logo" src="/img/logo.jpg" alt="LIN GROUP & Asociados" onerror="this.src='/877114.jpg'" />
-    <h1>LIN GROUP</h1>
-    <div class="sub">Asociados &bull; SysJurídico</div>
-    <p class="intro">Ingrese sus credenciales corporativas para acceder al despacho digital</p>
-    
-    <div class="error" id="mensajeError"></div>
-
-    <label>Correo Electrónico</label>
-    <input type="email" id="email" placeholder="abogado@lingroup.com" />
-    
-    <label>Contraseña</label>
-    <input type="password" id="password" placeholder="••••••••" />
-    
-    <button class="btn-primario" onclick="iniciarSesion()">
-      <span>🔐</span> Ingresar al Despacho
-    </button>
-    
-    <div class="pie">
-      LIN GROUP &amp; Asociados &bull; Asunción &bull; CDE<br />
-      Todos los derechos reservados &bull; Sistema hecho por <a href="https://zetti.grupooh.online" target="_blank" rel="noopener noreferrer" style="color:var(--azul-claro); font-weight:700; text-decoration:none;">ZETTI DIGITAL PY</a>
+<main class="sj-auth">
+  <aside class="sj-auth__marca">
+    <div>
+      <img class="sj-auth__logo" src="/img/logo.jpg" alt="Lin Group y Asociados" data-fallback-src="/877114.jpg" />
+      <h1>Lin Group y Asociados<span>Estudio Jurídico</span></h1>
+      <p>Sistema de Gestión Jurídica e Inteligencia Procesal</p>
+      <ul>
+        <li>Gestión integral de expedientes, plazos y clientes.</li>
+        <li>Redacción judicial asistida con verificación de citas.</li>
+        <li>Seguimiento de causas y sincronización con el Portal CSJ.</li>
+      </ul>
     </div>
-  </div>
+    <div class="sj-auth__pie">
+      Asunción &middot; Ciudad del Este &middot; Paraguay<br />
+      Sistema desarrollado por
+      <a href="https://zetti.grupooh.online" target="_blank" rel="noopener noreferrer">ZETTI DIGITAL PY</a>
+    </div>
+  </aside>
 
-  <script src="/js/api.js"></script>
-  <script>
-    async function iniciarSesion() {
-      const email = document.getElementById('email').value.trim();
-      const password = document.getElementById('password').value;
-      const mensajeError = document.getElementById('mensajeError');
-      mensajeError.style.display = 'none';
+  <section class="sj-auth__panel">
+    <div class="sj-auth__tarjeta">
+      <h2>Acceso al despacho</h2>
+      <p class="sj-auth__intro">Ingresá con tus credenciales corporativas para acceder al estudio digital.</p>
 
-      try {
-        const respuesta = await fetch(`${API_BASE}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email, password }),
-        });
-        const json = await respuesta.json();
-        if (!respuesta.ok) throw new Error(json.message || 'Credenciales inválidas.');
+      <div class="sj-alerta-error" id="mensajeError" role="alert" aria-live="assertive"></div>
 
-        localStorage.setItem('token', json.token);
-        localStorage.setItem('usuario', JSON.stringify(json.usuario));
-        window.location.href = '/index.html';
-      } catch (err) {
-        mensajeError.textContent = err.message;
-        mensajeError.style.display = 'block';
-      }
-    }
+      <form id="formLogin" novalidate>
+        <div class="sj-campo">
+          <label for="email">Correo electrónico</label>
+          <div class="sj-campo__control">
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="abogado@lingroup.com"
+              autocomplete="username"
+              inputmode="email"
+              required
+            />
+          </div>
+        </div>
 
-    document.getElementById('password').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') iniciarSesion();
-    });
-  </script>
+        <div class="sj-campo">
+          <label for="password">Contraseña</label>
+          <div class="sj-campo__control sj-campo__control--con-accion">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              class="sj-toggle-password"
+              id="btnTogglePassword"
+              aria-label="Mostrar contraseña"
+              aria-pressed="false"
+              aria-controls="password"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.6-6.5 9.5-6.5S21.5 12 21.5 12s-3.6 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="sj-auth__enviar" id="btnIngresar">Ingresar al despacho</button>
+      </form>
+
+      <div class="sj-auth__legal">
+        Acceso restringido a profesionales autorizados del estudio.<br />
+        Toda actividad queda registrada conforme a la normativa procesal vigente.
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/js/api.js"></script>
+<script src="/js/login.js"></script>
 </body>
 </html>

@@ -1,0 +1,1650 @@
+/* ==========================================================================
+   SYSJURÍDICO — CAPA 2: SHELL DE NAVEGACIÓN Y LAYOUT
+   Sidebar grafito fija (escritorio), topbar minimalista, bottom nav móvil,
+   cajón "Más", vistas divididas y foja judicial.
+
+   Se carga después de tokens.css y antes de components.css.
+   No modifica contratos DOM: reutiliza .barra-lateral, .contenido,
+   .bottom-nav-bar, .drawer-*, .prompt-bar-flotante y .widget-lexpy-btn.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. LIENZO Y SHELL
+   -------------------------------------------------------------------------- */
+body {
+  font-family: var(--font-ui);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* La marca de agua judicial heredada se neutraliza: el lienzo corporativo
+   debe permanecer limpio detrás de tablas y formularios. */
+body::before {
+  display: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. SIDEBAR GRAFITO (escritorio ≥1024px)
+   -------------------------------------------------------------------------- */
+.barra-lateral,
+body:not(.sidebar-colapsado) .barra-lateral {
+  width: var(--sidebar-w) !important;
+  min-width: var(--sidebar-w) !important;
+  max-width: var(--sidebar-w) !important;
+  background: var(--bg-sidebar) !important;
+  color: var(--text-on-dark);
+  border-right: 1px solid var(--border-dark) !important;
+  box-shadow: none !important;
+  padding: 18px 12px 12px !important;
+}
+
+.barra-lateral .logo-marca {
+  border-bottom: 1px solid var(--border-dark) !important;
+  padding: 0 4px 16px !important;
+  margin-bottom: 10px !important;
+  gap: 10px !important;
+}
+
+/* Logo integrado: circular, sin recuadro blanco tosco ni sombra dura. */
+.barra-lateral .logo-marca img {
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(184, 146, 74, 0.55) !important;
+  background: var(--bg-sidebar-hover);
+  box-shadow: none !important;
+  object-fit: cover;
+}
+
+.barra-lateral .logo-marca .marca-nombre {
+  color: var(--text-on-dark) !important;
+  font-size: 0.98rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.15 !important;
+}
+
+.barra-lateral .logo-marca .marca-nombre small {
+  color: var(--brand-gold) !important;
+  font-size: 0.62rem !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  margin-top: 3px !important;
+}
+
+.barra-lateral .seccion-titulo {
+  color: var(--text-on-dark-muted) !important;
+  font-size: 0.62rem !important;
+  letter-spacing: 0.16em !important;
+  padding: 10px 10px 6px !important;
+  margin: 0 !important;
+  opacity: 0.75;
+}
+
+.barra-lateral nav {
+  gap: 2px !important;
+  padding: 0 !important;
+}
+
+.barra-lateral nav a,
+.barra-lateral .nav-item,
+.barra-lateral .module-card {
+  color: var(--text-on-dark-muted) !important;
+
+.barra-lateral nav a:hover,
+.barra-lateral .nav-item:hover,
+.barra-lateral .module-card:hover {
+  background-color: var(--bg-sidebar-hover) !important;
+  color: var(--text-on-dark) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.barra-lateral nav a.activo {
+  background: var(--bg-sidebar-active) !important;
+  color: var(--text-on-dark) !important;
+  font-weight: 600 !important;
+  border: 1px solid rgba(184, 146, 74, 0.22) !important;
+  box-shadow: none !important;
+}
+
+.barra-lateral nav a.activo::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 18%;
+  bottom: 18%;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-gold);
+}
+
+.barra-lateral nav a.activo .icono {
+  color: var(--brand-gold);
+}
+
+.barra-lateral nav a span.icono {
+  width: 20px !important;
+  color: inherit;
+}
+
+.barra-lateral nav a .icono svg,
+.drawer-link .drawer-icono svg,
+.bottom-nav-item .nav-icon svg,
+#btnWidgetLexpy svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  display: block;
+}
+
+/* Chip de cuota de inferencia dentro del sidebar oscuro. */
+#chipTokensSidebar {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid var(--border-dark) !important;
+  border-radius: var(--radius-sm) !important;
+  margin: 10px 2px 8px !important;
+  padding: 9px 10px !important;
+}
+
+#chipTokensSidebar span:first-child {
+  color: var(--brand-gold) !important;
+}
+
+#textoConsumoTokens {
+  color: var(--text-on-dark) !important;
+}
+
+#badgeCuotaTokens,
+#drawerBadgeTokens {
+  background: rgba(184, 146, 74, 0.18) !important;
+  color: var(--brand-gold) !important;
+}
+
+#chipTokensSidebar > div:last-child {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. PIE DEL SIDEBAR: identidad del profesional y cierre de sesión
+   -------------------------------------------------------------------------- */
+.barra-lateral .usuario-actual {
+  border-top: 1px solid var(--border-dark) !important;
+  padding-top: 12px !important;
+  color: var(--text-on-dark-muted) !important;
+}
+
+.barra-lateral .usuario-actual .user-card {
+  margin-bottom: 8px !important;
+}
+
+.barra-lateral .usuario-actual .user-avatar {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  background: var(--bg-sidebar-hover) !important;
+  border: 1px solid var(--border-dark) !important;
+  color: var(--brand-gold) !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.02em;
+}
+
+.barra-lateral .usuario-actual strong {
+  color: var(--text-on-dark) !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+}
+
+.barra-lateral .usuario-actual span[style] {
+  color: var(--text-on-dark-muted) !important;
+}
+
+.barra-lateral button.salir {
+  background: transparent !important;
+  border: 1px solid var(--border-dark) !important;
+  color: var(--text-on-dark-muted) !important;
+  border-radius: var(--radius-sm) !important;
+  padding: 8px 10px !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
+  min-height: 36px;
+}
+
+.barra-lateral button.salir:hover {
+  background: rgba(185, 28, 28, 0.18) !important;
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  color: #fca5a5 !important;
+}
+
+.barra-lateral .btn-tema {
+  background: transparent !important;
+  border: 1px solid var(--border-dark) !important;
+  color: var(--text-on-dark-muted) !important;
+  border-radius: var(--radius-sm) !important;
+  font-size: 0.78rem !important;
+  min-height: 36px;
+}
+
+.barra-lateral .btn-tema:hover {
+  background: var(--bg-sidebar-hover) !important;
+  color: var(--text-on-dark) !important;
+}
+
+.barra-lateral > div:last-child {
+  border-top: 1px solid var(--border-dark) !important;
+  color: var(--text-on-dark-muted) !important;
+  font-size: 0.66rem !important;
+  padding: 10px 8px 4px !important;
+}
+
+.barra-lateral > div:last-child a {
+  color: var(--brand-gold) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. SIDEBAR COLAPSADO (riel de iconos de 72px)
+   -------------------------------------------------------------------------- */
+body.sidebar-colapsado .barra-lateral {
+  width: var(--sidebar-w-colapsado) !important;
+  min-width: var(--sidebar-w-colapsado) !important;
+  max-width: var(--sidebar-w-colapsado) !important;
+  padding: 18px 10px 12px !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+
+body.sidebar-colapsado .barra-lateral .logo-marca {
+  justify-content: center;
+  padding: 0 0 14px !important;
+}
+
+body.sidebar-colapsado .barra-lateral .logo-marca .marca-nombre,
+body.sidebar-colapsado .barra-lateral .seccion-titulo,
+body.sidebar-colapsado .barra-lateral .usuario-actual .user-card > div:last-child,
+body.sidebar-colapsado .barra-lateral .usuario-actual strong,
+body.sidebar-colapsado .barra-lateral .usuario-actual span,
+body.sidebar-colapsado .barra-lateral #chipTokensSidebar,
+body.sidebar-colapsado .barra-lateral .sj-sidebar-config,
+body.sidebar-colapsado .barra-lateral button.salir span:not(.icono),
+body.sidebar-colapsado .barra-lateral .btn-tema,
+body.sidebar-colapsado .barra-lateral > div:last-child {
+  display: none !important;
+}
+
+body.sidebar-colapsado .barra-lateral nav a {
+  justify-content: center;
+  padding: 11px 0 !important;
+  gap: 0 !important;
+}
+
+body.sidebar-colapsado .barra-lateral nav a > span:not(.icono) {
+  display: none;
+}
+
+body.sidebar-colapsado .barra-lateral nav a.activo::before {
+  left: -10px;
+}
+
+body.sidebar-colapsado .barra-lateral .usuario-actual .user-card {
+  justify-content: center;
+}
+
+body.sidebar-colapsado .barra-lateral button.salir {
+  justify-content: center;
+}
+
+/* Botón hamburguesa: integrado al riel, nunca sobre el contenido */
+.btn-hamburguesa-flotante {
+  top: 12px !important;
+  left: calc(var(--sidebar-w) + 14px) !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: var(--radius-sm) !important;
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+  box-shadow: var(--shadow-xs) !important;
+  font-size: 1rem !important;
+}
+
+body.sidebar-colapsado .btn-hamburguesa-flotante {
+  left: calc(var(--sidebar-w-colapsado) + 14px) !important;
+}
+
+.btn-hamburguesa-flotante:hover {
+  background: var(--bg-subtle) !important;
+  color: var(--brand-navy) !important;
+  border-color: var(--border-strong) !important;
+  transform: none !important;
+}
+
+.contenido {
+  padding: clamp(14px, 2vw, 28px) clamp(14px, 2.4vw, 32px);
+  background: var(--bg-canvas);
+}
+
+/* --------------------------------------------------------------------------
+   5. TOPBAR MINIMALISTA (60px, superficie blanca)
+   -------------------------------------------------------------------------- */
+.sj-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--topbar-h);
+  padding: 0 clamp(12px, 2.2vw, 28px);
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.sj-topbar__migas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sj-topbar__migas .sj-miga {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sj-topbar__migas .sj-separador {
+  color: var(--border-strong);
+  font-size: 0.8rem;
+}
+
+.sj-topbar__titulo {
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+}
+
+.sj-topbar__acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sj-boton-icono {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.sj-boton-icono:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+  color: var(--brand-navy);
+}
+
+.sj-boton-icono svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sj-busqueda-global {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  min-width: 190px;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.sj-busqueda-global:hover {
+  background: var(--bg-surface);
+  border-color: var(--brand-gold);
+  color: var(--text-secondary);
+}
+
+.sj-busqueda-global .sj-busqueda-global__texto {
+  flex: 1;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sj-busqueda-global kbd {
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* Indicador compacto de estado (CSJ / IA) */
+.sj-estado-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.sj-estado-chip__punto {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.sj-estado-chip[data-estado='ok'] .sj-estado-chip__punto {
+  background: var(--status-success-text);
+}
+
+.sj-estado-chip[data-estado='alerta'] .sj-estado-chip__punto {
+  background: var(--status-warning-text);
+}
+
+.sj-estado-chip[data-estado='error'] .sj-estado-chip__punto {
+  background: var(--status-danger-text);
+}
+
+/* --------------------------------------------------------------------------
+   6. HERO INSTITUCIONAL (Dashboard)
+   Imagen del Palacio de Justicia siempre bajo overlay grafito, nunca como
+   fondo ruidoso detrás de tablas o formularios.
+   -------------------------------------------------------------------------- */
+.sj-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  min-height: 130px;
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  color: var(--text-on-dark);
+  background-color: var(--bg-sidebar);
+  box-shadow: var(--shadow-xs);
+}
+
+.sj-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--overlay-institucional), url('/img/fondo.jpg');
+  background-size: cover;
+  background-position: center 42%;
+}
+
+.sj-hero__saludo {
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-weight: 600;
+  margin: 0 0 4px;
+  color: var(--text-on-dark);
+  letter-spacing: -0.015em;
+}
+
+.sj-hero__meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-hero__meta .sj-hero__fecha {
+  text-transform: capitalize;
+}
+
+.sj-hero__pildora {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(248, 250, 252, 0.24);
+  background: rgba(248, 250, 252, 0.1);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-on-dark);
+}
+
+.sj-hero__pildora[data-estado='ok'] {
+  border-color: rgba(134, 239, 172, 0.4);
+  color: #bbf7d0;
+}
+
+.sj-hero__pildora[data-estado='alerta'] {
+  border-color: rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+}
+
+.sj-hero__acciones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sj-hero .sj-btn-hero {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--toque-min);
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.sj-hero .sj-btn-hero--primario {
+  background: var(--brand-gold);
+  color: #191307;
+}
+
+.sj-hero .sj-btn-hero--primario:hover {
+  background: var(--brand-gold-hover);
+}
+
+.sj-hero .sj-btn-hero--secundario {
+  background: rgba(248, 250, 252, 0.08);
+  border-color: rgba(248, 250, 252, 0.28);
+  color: var(--text-on-dark);
+}
+
+.sj-hero .sj-btn-hero--secundario:hover {
+  background: rgba(248, 250, 252, 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   7. VISTAS DIVIDIDAS (maestro-detalle, editor, asistente)
+   -------------------------------------------------------------------------- */
+.sj-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  gap: 20px;
+  align-items: start;
+}
+
+.sj-split--editor {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
+}
+
+.sj-split__lateral {
+  position: sticky;
+  top: calc(var(--topbar-h) + 16px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Panel oscuro de foco (Techapyrã IA dentro del Editor y del Asistente) */
+.sj-panel-oscuro {
+  background: var(--bg-panel-dark);
+  border: 1px solid var(--border-dark);
+  border-radius: var(--radius-lg);
+  color: var(--text-on-dark);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sj-panel-oscuro h2,
+.sj-panel-oscuro h3,
+.sj-panel-oscuro h4 {
+  color: var(--text-on-dark);
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.sj-panel-oscuro p,
+.sj-panel-oscuro small,
+.sj-panel-oscuro label {
+  color: var(--text-on-dark-muted);
+  font-size: 0.8rem;
+}
+
+.sj-panel-oscuro input,
+.sj-panel-oscuro textarea,
+.sj-panel-oscuro select {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-dark);
+  color: var(--text-on-dark);
+  border-radius: var(--radius-sm);
+}
+
+.sj-panel-oscuro input::placeholder,
+.sj-panel-oscuro textarea::placeholder {
+  color: rgba(148, 163, 184, 0.8);
+}
+
+.sj-panel-oscuro .btn-primario,
+.sj-btn-dorado {
+  background: var(--brand-gold);
+  color: #191307;
+  border-color: transparent;
+}
+
+.sj-panel-oscuro .btn-primario:hover,
+.sj-btn-dorado:hover {
+  background: var(--brand-gold-hover);
+}
+
+.sj-panel-oscuro .btn-secundario {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--border-dark);
+  color: var(--text-on-dark);
+}
+
+/* --------------------------------------------------------------------------
+   8. FOJA JUDICIAL (hoja de redacción con tipografía serif)
+   -------------------------------------------------------------------------- */
+.sj-foja,
+#hojaEditor {
+  background: #ffffff;
+  color: #111827;
+  font-family: var(--font-foja);
+  font-size: 1.02rem;
+  line-height: 1.75;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 30px -18px rgba(15, 23, 42, 0.35);
+  padding: 48px 56px;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.sj-foja h1,
+.sj-foja h2,
+.sj-foja h3,
+.sj-foja h4,
+#hojaEditor h1,
+#hojaEditor h2,
+#hojaEditor h3,
+#hojaEditor h4 {
+  font-family: var(--font-foja);
+  color: #111827;
+}
+
+.sj-foja-membrete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid #d8dde6;
+  font-family: var(--font-ui);
+  color: #475569;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sj-foja-membrete img {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(184, 146, 74, 0.5);
+}
+
+.sj-lienzo-foja {
+  background: #eef1f6;
+  border-radius: var(--radius-lg);
+  padding: clamp(12px, 2.4vw, 32px);
+}
+
+/* --------------------------------------------------------------------------
+   9. ACCESO RÁPIDO FLOTANTE A TECHAPYRÃ IA
+   -------------------------------------------------------------------------- */
+.widget-lexpy-btn {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 50% !important;
+  background: var(--bg-sidebar) !important;
+  border: 1px solid rgba(184, 146, 74, 0.45) !important;
+  color: var(--brand-gold) !important;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.45) !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  right: 20px !important;
+  bottom: 20px !important;
+  z-index: 940 !important;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.widget-lexpy-btn:hover {
+  background: var(--bg-sidebar-hover) !important;
+  transform: translateY(-2px) !important;
+}
+
+.widget-lexpy-btn svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --------------------------------------------------------------------------
+   10. ACCESO — LAYOUT DIVIDIDO (login.html)
+   Izquierda: Palacio de Justicia bajo overlay grafito + identidad del estudio.
+   Derecha: tarjeta limpia de inicio de sesión.
+   -------------------------------------------------------------------------- */
+.sj-auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  width: 100%;
+  background: var(--bg-canvas);
+}
+
+.sj-auth__marca {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: clamp(28px, 4vw, 56px);
+  color: var(--text-on-dark);
+  background-color: var(--bg-sidebar);
+}
+
+.sj-auth__marca::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--overlay-institucional), url('/img/poder_judicial.jpg');
+  background-size: cover;
+  background-position: center;
+}
+
+.sj-auth__marca img.sj-auth__logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid rgba(184, 146, 74, 0.6);
+}
+
+.sj-auth__marca h1 {
+  color: var(--text-on-dark);
+  font-size: clamp(1.5rem, 2.6vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 18px 0 10px;
+}
+
+.sj-auth__marca h1 span {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--brand-gold);
+  margin-top: 10px;
+}
+
+.sj-auth__marca p {
+  color: var(--text-on-dark-muted);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  max-width: 40ch;
+  margin: 0;
+}
+
+.sj-auth__marca ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 22px 0 0;
+  padding: 0;
+  font-size: 0.82rem;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-auth__marca ul li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.sj-auth__marca ul li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+  margin-top: 0.5em;
+  flex-shrink: 0;
+}
+
+.sj-auth__pie {
+  font-size: 0.72rem;
+  color: rgba(148, 163, 184, 0.9);
+  line-height: 1.7;
+}
+
+.sj-auth__pie a {
+  color: var(--brand-gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.sj-auth__panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(20px, 4vw, 48px);
+}
+
+.sj-auth__tarjeta {
+  width: 100%;
+  max-width: 408px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
+  padding: clamp(24px, 3vw, 34px);
+}
+
+.sj-auth__tarjeta h2 {
+  font-size: 1.28rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 6px;
+}
+
+.sj-auth__tarjeta .sj-auth__intro {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0 0 22px;
+  line-height: 1.55;
+}
+
+.sj-campo {
+  margin-bottom: 14px;
+}
+
+.sj-campo label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.sj-campo__control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sj-campo__control input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.sj-campo__control input:focus {
+  outline: none;
+  border-color: var(--brand-gold);
+  box-shadow: 0 0 0 3px var(--brand-gold-soft);
+}
+
+.sj-campo__control--con-accion input {
+  padding-right: 52px;
+}
+
+.sj-toggle-password {
+  position: absolute;
+  right: 4px;
+  width: var(--toque-min);
+  height: var(--toque-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.sj-toggle-password:hover {
+  color: var(--brand-navy);
+  background: var(--bg-subtle);
+}
+
+.sj-toggle-password svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sj-alerta-error {
+  display: none;
+  align-items: flex-start;
+  gap: 8px;
+  background: var(--status-danger-bg);
+  border: 1px solid rgba(185, 28, 28, 0.24);
+  color: var(--status-danger-text);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin-bottom: 14px;
+}
+
+.sj-alerta-error[data-visible='true'] {
+  display: flex;
+}
+
+.sj-auth__enviar {
+  width: 100%;
+  min-height: var(--toque-min);
+  margin-top: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--brand-navy);
+  color: var(--text-on-dark);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.sj-auth__enviar:hover {
+  background: var(--brand-navy-hover);
+}
+
+.sj-auth__enviar:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.sj-auth__legal {
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   11. NAVEGACIÓN MÓVIL (< 1024px): bottom nav fija y cajón "Más"
+   En tablet y móvil el sidebar se retira por completo; la navegación se
+   resuelve con la barra inferior y el cajón, sin scroll horizontal.
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  body:not(.sidebar-colapsado) .barra-lateral,
+  body.sidebar-colapsado .barra-lateral,
+  .btn-hamburguesa-flotante {
+    display: none !important;
+  }
+
+  .sj-topbar {
+    height: 54px;
+    padding: 0 14px;
+  }
+
+  .sj-busqueda-global {
+    min-width: 0;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+    background: transparent;
+    border-color: transparent;
+  }
+
+  .sj-busqueda-global__texto,
+  .sj-busqueda-global kbd {
+    display: none;
+  }
+
+  .bottom-nav-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
+    z-index: 990;
+    display: flex;
+    align-items: stretch;
+    justify-content: stretch;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    box-shadow: 0 -6px 18px -12px rgba(15, 23, 42, 0.35);
+  }
+
+  .bottom-nav-item {
+    display: flex;
+    flex: 1 1 20%;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: var(--toque-min);
+    padding: 4px 2px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .bottom-nav-item .nav-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 22px;
+  }
+
+  .bottom-nav-item .nav-label {
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .bottom-nav-item.activo {
+    color: var(--brand-navy);
+  }
+
+  .bottom-nav-item.activo::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    width: 24px;
+    height: 2.5px;
+    border-radius: 0 0 3px 3px;
+    background: var(--brand-gold);
+  }
+
+  .bottom-nav-item.activo .nav-icon {
+    color: var(--brand-gold);
+  }
+
+  .contenido {
+    padding-bottom: calc(var(--bottom-nav-h) + 18px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .widget-lexpy-btn {
+    bottom: calc(var(--bottom-nav-h) + 16px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 16px !important;
+    width: 48px !important;
+    height: 48px !important;
+  }
+
+  .prompt-bar-flotante {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(var(--bottom-nav-h) + 12px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .drawer-movil-sheet {
+    background: var(--bg-surface) !important;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
+    border-top: 1px solid var(--border-subtle);
+    padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .drawer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .drawer-link {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: var(--toque-min);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .drawer-link.activo {
+    border-color: rgba(184, 146, 74, 0.4);
+    background: var(--brand-gold-soft);
+    color: var(--text-primary);
+  }
+
+  .drawer-link .drawer-icono {
+    display: inline-flex;
+    color: var(--text-muted);
+  }
+
+  .drawer-link.activo .drawer-icono {
+    color: var(--brand-gold);
+  }
+}
+
+/* Tablet: las vistas divididas se apilan antes de llegar a móvil. */
+@media (max-width: 900px) {
+  .sj-auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sj-auth__marca {
+    min-height: 210px;
+    padding: 24px;
+    gap: 14px;
+  }
+
+  .sj-auth__marca ul {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .sj-split,
+  .sj-split--editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sj-split__lateral {
+    position: static;
+  }
+}
+
+@media (max-width: 768px) {
+  .sj-hero {
+    padding: 16px 16px;
+    min-height: 0;
+    gap: 14px;
+  }
+
+  .sj-hero__acciones {
+    width: 100%;
+  }
+
+  .sj-hero .sj-btn-hero {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .sj-foja,
+  #hojaEditor {
+    padding: 26px 20px;
+    font-size: 0.98rem;
+  }
+
+  .sj-lienzo-foja {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 430px) {
+  .sj-hero {
+    border-radius: var(--radius-md);
+    padding: 14px;
+  }
+
+  .sj-auth__panel {
+    padding: 16px 14px 28px;
+  }
+
+  .sj-auth__tarjeta {
+    padding: 22px 18px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   13. PIEZAS DEL SIDEBAR: toggle, chip de cuota, identidad y configuración
+   -------------------------------------------------------------------------- */
+.barra-lateral .sj-sidebar-toggle {
+  margin-left: auto;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-dark);
+  background: transparent;
+  color: var(--text-on-dark-muted);
+  font-size: 0.85rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.barra-lateral .sj-sidebar-toggle:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-on-dark);
+}
+
+.sj-chip-tokens {
+  margin: 10px 2px 8px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-dark);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.72rem;
+}
+
+.sj-chip-tokens__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.sj-chip-tokens__titulo {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-gold);
+}
+
+.sj-chip-tokens__badge {
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(184, 146, 74, 0.18);
+  color: var(--brand-gold);
+}
+
+.sj-chip-tokens__texto {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-on-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.sj-chip-tokens__barra {
+  width: 100%;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.sj-chip-tokens__progreso {
+  width: 1%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand-gold);
+  transition: width 300ms ease;
+}
+
+.barra-lateral .user-datos {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.barra-lateral .user-datos strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra-lateral .user-rol {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-gold);
+}
+
+.barra-lateral .user-email {
+  font-size: 0.68rem;
+  color: var(--text-on-dark-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra-lateral .sj-sidebar-config {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 7px 10px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-dark);
+  color: var(--text-on-dark-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.barra-lateral .sj-sidebar-config:hover {
+  background: var(--bg-sidebar-hover);
+  color: var(--text-on-dark);
+}
+
+.barra-lateral .sj-sidebar-config .icono {
+  display: inline-flex;
+  width: 18px;
+  justify-content: center;
+}
+
+.sj-sidebar-legal {
+  border-top: 1px solid var(--border-dark);
+  padding: 10px 8px 4px;
+  text-align: center;
+  font-size: 0.64rem;
+  line-height: 1.5;
+  color: var(--text-on-dark-muted);
+}
+
+.sj-sidebar-legal a {
+  color: var(--brand-gold);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* --------------------------------------------------------------------------
+   14. CAJÓN MÓVIL "MÁS" (superficie clara)
+   -------------------------------------------------------------------------- */
+.drawer-movil-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.drawer-movil-identidad {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.drawer-movil-identidad .user-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--brand-navy);
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.drawer-movil-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.drawer-movil-datos strong {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.drawer-movil-nombre {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.drawer-movil-rol {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brand-gold);
+}
+
+.btn-cerrar-drawer-movil {
+  width: var(--toque-min);
+  height: var(--toque-min);
+  min-height: var(--toque-min);
+  border-radius: 50%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.drawer-tokens {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+.drawer-tokens__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.drawer-tokens__titulo {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.drawer-tokens__badge {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.drawer-tokens__texto {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-tokens__barra {
+  width: 100%;
+  height: 5px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: var(--border-subtle);
+  overflow: hidden;
+}
+
+.drawer-tokens__progreso {
+  width: 1%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--brand-gold);
+  transition: width 300ms ease;
+}
+
+.btn-cerrar-sesion-movil {
+  width: 100%;
+  min-height: var(--toque-min);
+  margin-top: 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(185, 28, 28, 0.24);
+  background: var(--status-danger-bg);
+  color: var(--status-danger-text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pie-pagina-sistema__creditos {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+
+/* --------------------------------------------------------------------------
+   12. IMPRESIÓN: el chrome de la aplicación nunca se imprime.
+   -------------------------------------------------------------------------- */
+@media print {
+
+  .barra-lateral,
+  .sj-topbar,
+  .bottom-nav-bar,
+  .drawer-movil-overlay,
+  .widget-lexpy-btn,
+  .btn-hamburguesa-flotante,
+  .prompt-bar-flotante,
+  .sj-hero,
+  .pie-pagina-sistema {
+    display: none !important;
+  }
+
+  .sj-foja,
+  #hojaEditor {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+    max-width: none;
+  }
+}
+
+
+
+
+
+
+
+  border-radius: var(--radius-sm) !important;
+  padding: 9px 10px !important;
+  font-size: 0.855rem !important;
+  font-weight: 500 !important;
+  gap: 11px !important;
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  transform: none !important;
+  box-shadow: none !important;
+}

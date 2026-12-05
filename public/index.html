@@ -14,6 +14,9 @@
 <link rel="icon" type="image/x-icon" href="/img/logo.ico" />
 <link rel="icon" type="image/jpeg" href="/img/logo.jpg" />
 <link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/tokens.css" />
+<link rel="stylesheet" href="/css/layout.css" />
+<link rel="stylesheet" href="/css/components.css" />
 <link rel="stylesheet" href="/css/sysjuridico-ui.css" />
 <style>
   /* Estilos específicos de la vista Inicio (Images 2 & 3 de expedientes.click) */
@@ -385,6 +388,25 @@
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido" style="padding-bottom: 70px;">
+    <!-- Hero institucional compacto: Palacio de Justicia bajo overlay grafito -->
+    <section class="sj-hero" id="heroInstitucional" aria-label="Resumen del día">
+      <div class="sj-hero__texto">
+        <h1 class="sj-hero__saludo" id="heroSaludo">Buen día</h1>
+        <div class="sj-hero__meta">
+          <span class="sj-hero__fecha" id="heroFecha"></span>
+          <span class="sj-hero__pildora" id="heroEstadoCSJ" data-estado="cargando">
+            <span class="sj-estado-chip__punto" aria-hidden="true"></span>
+            <span id="heroEstadoCSJTexto">Consultando estado CSJ…</span>
+          </span>
+        </div>
+      </div>
+      <div class="sj-hero__acciones">
+        <button type="button" class="sj-btn-hero sj-btn-hero--primario" data-sj-accion="nuevo-expediente">
+          + Nuevo expediente
+        </button>
+        <a class="sj-btn-hero sj-btn-hero--secundario" href="/lexpy.html">Consultar Techapyrã IA</a>
+      </div>
+    </section>
     <!-- Banner de Configuración CSJ (Images 2 & 3) -->
     <div class="banner-csj-azul" id="bannerCSJ">
       <div style="display:flex; align-items:flex-start; gap:14px; flex:1;">
@@ -901,6 +923,7 @@
   </div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/layoutShell.js"></script>
   <script src="/js/voiceAssistant.js"></script>
   <script src="/js/dashboard.js"></script>
 </body>
