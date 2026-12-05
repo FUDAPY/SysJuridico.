@@ -317,7 +317,7 @@
   .prompt-bar-flotante {
     position: fixed;
     bottom: 14px;
-    left: calc(260px + 20px);
+    left: calc(var(--sidebar-w, 248px) + 20px);
     right: 24px;
     background: #FFFFFF;
     border: 1px solid var(--borde);
@@ -328,6 +328,9 @@
     gap: 10px;
     box-shadow: var(--sombra-modal);
     z-index: 100;
+  }
+  body.sidebar-colapsado .prompt-bar-flotante {
+    left: calc(var(--sidebar-w-colapsado, 72px) + 20px);
   }
   @media (max-width: 768px) {
     .contenido {
@@ -384,7 +387,7 @@
   }
 </style>
 </head>
-<body>
+<body class="sj-con-prompt-bar">
   <div class="barra-lateral" id="barra-lateral"></div>
 
   <div class="contenido" style="padding-bottom: 70px;">

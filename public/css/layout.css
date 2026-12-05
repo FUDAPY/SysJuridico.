@@ -416,6 +416,96 @@ body.sidebar-colapsado .btn-hamburguesa-flotante {
 }
 
 /* --------------------------------------------------------------------------
+   4.b SIDEBAR FIJO EN ESCRITORIO (≥1024px)
+   El sidebar deja de ser `sticky`: ocupa exactamente el alto del viewport
+   (100dvh) y no se desplaza con el scroll, por lo que nunca deja un corte
+   blanco abajo. La cabecera y el pie quedan anclados y sólo la navegación
+   tiene scroll interno cuando la pantalla es baja.
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  body:not(.sidebar-colapsado) .barra-lateral,
+  body.sidebar-colapsado .barra-lateral {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    z-index: 40 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  /* Cabecera (logo + colapsar): siempre visible, no se encoge. */
+  .barra-lateral .logo-marca {
+    flex: 0 0 auto;
+  }
+
+  /* Navegación: único bloque con scroll propio y discreto. */
+  .barra-lateral nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  /* Pie del sidebar anclado al fondo del viewport. */
+  .barra-lateral #chipTokensSidebar,
+  .barra-lateral .usuario-actual,
+  .barra-lateral .sj-sidebar-legal {
+    flex: 0 0 auto;
+  }
+
+  .barra-lateral .usuario-actual {
+    margin-top: auto;
+  }
+
+  /* El contenido arranca después del sidebar fijo, sin scroll horizontal. */
+  .contenido {
+    margin-left: var(--sidebar-w) !important;
+    margin-right: 0 !important;
+    width: auto !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+  }
+
+  body.sidebar-colapsado .contenido {
+    margin-left: var(--sidebar-w-colapsado) !important;
+  }
+
+  /* La barra inferior de consulta respeta el ancho real del sidebar. */
+  body.sj-con-prompt-bar .prompt-bar-flotante {
+    left: calc(var(--sidebar-w) + 20px) !important;
+  }
+
+  body.sj-con-prompt-bar.sidebar-colapsado .prompt-bar-flotante {
+    left: calc(var(--sidebar-w-colapsado) + 20px) !important;
+  }
+
+  /* El FAB de Techapyrã IA nunca tapa el botón "Consultar". */
+  body.sj-con-prompt-bar .widget-lexpy-btn {
+    bottom: 84px !important;
+    right: 20px !important;
+  }
+}
+
+/* Refuerzo sin depender de la clase del body: si la vista monta una barra de
+   consulta fija, el FAB sube por encima de ella. */
+body:has(.prompt-bar-flotante) .widget-lexpy-btn {
+  bottom: 84px !important;
+}
+
+@media (max-width: 1023px) {
+  body.sj-con-prompt-bar .widget-lexpy-btn {
+    bottom: calc(var(--bottom-nav-h) + 96px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
    5. TOPBAR MINIMALISTA (60px, superficie blanca)
    -------------------------------------------------------------------------- */
 .sj-topbar {
